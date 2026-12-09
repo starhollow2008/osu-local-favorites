@@ -4,27 +4,16 @@ import { ENRICH_RATE_LIMIT_MS, enrichBeatmapData } from "./enrichment.js";
 import { getFavorites } from "./storage.js";
 
 // ═══ Global re-enrichment (Settings → Library Maintenance) ═══
-// Re-fetches every favorited map's full data, one request at a time and
-// rate-limited via ENRICH_RATE_LIMIT_MS. Exposed through a couple of
-// module-level state vars + ID-lookups (rather than closures) so progress
-// keeps rendering correctly even if the settings view is torn down and
-// rebuilt (e.g. re.render on unrelated state changes) while a run is live.
-let _reenrichRunning = false;
+let _manualEnrichmentRunning = false;
 let _reenrichCancelFlag = false;
 let _reenrichDone = 0;
 let _reenrichTotal = 0;
+let _reenrichFailed = 0;
 
-// Read-only accessor for other modules (data/enrichment.js,
-// ui/settings.js) that need to know whether a global re-enrichment
-// pass is currently in flight, without holding a live, writable binding
-// into this module's private state.
 export function isReenrichRunning() {
-  return _reenrichRunning;
+  return _manualEnrichmentRunning;
 }
 
-// Pushes current progress into the Settings panel's progress bar, if it's
-// currently mounted. Safe to call even when the panel/settings view isn't
-// open - the elements simply won't be found and this becomes a no-op.
 export function updateReenrichmentUI(finished, cancelled) {
   const btn = document.getElementById("osu-fav-reenrich-btn");
   const progressWrap = document.getElementById("osu-fav-reenrich-progress");
@@ -32,50 +21,42 @@ export function updateReenrichmentUI(finished, cancelled) {
   const text = document.getElementById("osu-fav-reenrich-text");
   const pct = _reenrichTotal ? Math.round((_reenrichDone / _reenrichTotal) * 100) : 0;
 
-  if (progressWrap) progressWrap.style.display = _reenrichRunning || finished || cancelled ? "block" : "none";
+  if (progressWrap) progressWrap.style.display = _manualEnrichmentRunning || finished || cancelled ? "block" : "none";
   if (bar) bar.style.width = pct + "%";
   if (text) {
-    if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal})`;
-    else if (finished) text.textContent = `Done - refreshed ${_reenrichDone}/${_reenrichTotal} maps`;
-    else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})`;
+    if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal}), ${_reenrichFailed} failed`;
+    else if (finished) text.textContent = `Done - refreshed ${_reenrichDone - _reenrichFailed}, ${_reenrichFailed} failed`;
+    else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})${_reenrichFailed ? `, ${_reenrichFailed} failed` : ""}`;
   }
   if (btn) {
     btn.disabled = false;
-    btn.textContent = _reenrichRunning
-      ? "Cancel re-enrichment"
-      : `Re-enrich all maps (${Object.keys(getFavorites()).length})`;
+    btn.textContent = _manualEnrichmentRunning ? "Cancel re-enrichment" : `Re-enrich all maps (${Object.keys(getFavorites()).length})`;
   }
 }
 
 export function runGlobalReenrichment() {
-  if (_reenrichRunning) return;
+  if (_manualEnrichmentRunning) return;
   const ids = Object.keys(getFavorites());
-  if (ids.length === 0) {
-    showOsuFavToast("No favorites to re-enrich");
-    return;
-  }
-  _reenrichRunning = true;
+  if (!ids.length) return showOsuFavToast("No favorites to re-enrich");
+  _manualEnrichmentRunning = true;
   _reenrichCancelFlag = false;
   _reenrichDone = 0;
   _reenrichTotal = ids.length;
+  _reenrichFailed = 0;
   updateReenrichmentUI(false, false);
 
   function next(i) {
-    if (_reenrichCancelFlag) {
-      _reenrichRunning = false;
-      updateReenrichmentUI(false, true);
+    if (_reenrichCancelFlag || i >= ids.length) {
+      const cancelled = _reenrichCancelFlag;
+      _manualEnrichmentRunning = false;
+      updateReenrichmentUI(!cancelled, cancelled);
+      if (!cancelled) showOsuFavToast(`Re-enrichment complete: ${_reenrichDone - _reenrichFailed} refreshed, ${_reenrichFailed} failed`);
       scheduleAutoBackup();
       return;
     }
-    if (i >= ids.length) {
-      _reenrichRunning = false;
-      updateReenrichmentUI(true, false);
-      showOsuFavToast("Re-enrichment complete!");
-      scheduleAutoBackup();
-      return;
-    }
-    enrichBeatmapData(ids[i]).then(() => {
+    enrichBeatmapData(ids[i]).then((ok) => {
       _reenrichDone++;
+      if (!ok && getFavorites()[ids[i]]) _reenrichFailed++;
       updateReenrichmentUI(false, false);
       setTimeout(() => next(i + 1), ENRICH_RATE_LIMIT_MS);
     });
@@ -84,6 +65,5 @@ export function runGlobalReenrichment() {
 }
 
 export function cancelGlobalReenrichment() {
-  if (_reenrichRunning) _reenrichCancelFlag = true;
+  if (_manualEnrichmentRunning) _reenrichCancelFlag = true;
 }
-

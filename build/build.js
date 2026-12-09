@@ -13,7 +13,7 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const vm = require("vm");
 const { checkImportsResolve, checkRealEsmLoad, checkFreeReferences } = require("./check-wiring");
 const { bundle } = require("./bundle");
 const { renderCommentsMarkdown } = require("./lib/comments");
@@ -90,23 +90,17 @@ async function main() {
   // ── 5. the bundled output is itself valid, runnable JS ────────────────
   gate(5, "Bundled output parses and runs");
   if (!failedGate && result.code) {
-    fs.mkdirSync(DIST, { recursive: true });
-    const tmp = path.join(DIST, ".build-check.js");
-    fs.writeFileSync(tmp, result.code);
     try {
-      execFileSync(process.execPath, ["--check", tmp], { stdio: "pipe" });
-      ok("syntax check (node --check) clean");
+      new vm.Script(result.code, { filename: OUT });
+      ok("syntax check clean");
       const smoke = smokeTest(result.code);
       if (smoke) {
         bad(`bundle threw while evaluating: ${smoke}`);
         failedGate = { n: 5, name: "Bundled output parses and runs", count: 1 };
       } else ok("evaluates end-to-end under a stub DOM without throwing");
     } catch (err) {
-      const msg = (err.stderr || Buffer.from("")).toString().trim().split("\n").slice(0, 4).join("\n    ");
-      bad(`bundled output is not valid JS:\n    ${msg}`);
+      bad(`bundled output failed validation: ${err.message}`);
       failedGate = { n: 5, name: "Bundled output parses and runs", count: 1 };
-    } finally {
-      fs.existsSync(tmp) && fs.unlinkSync(tmp);
     }
   } else {
     console.log(`${DIM}  skipped - an earlier gate failed${RESET}`);
@@ -120,8 +114,23 @@ async function main() {
     process.exit(1);
   }
   if (CHECK_ONLY) {
+    const doc = renderCommentsMarkdown(result.comments.sections, {
+      userscript: path.basename(OUT),
+    });
+    const stale = [];
+    if (!fs.existsSync(OUT) || fs.readFileSync(OUT, "utf8") !== result.code) {
+      stale.push("dist/osu-local-favorites.user.js is stale - run node build/build.js");
+    }
+    if (!fs.existsSync(COMMENTS_OUT) || fs.readFileSync(COMMENTS_OUT, "utf8") !== doc) {
+      stale.push("dist/comments.md is stale - run node build/build.js");
+    }
+    stale.forEach(bad);
+    if (stale.length) {
+      console.log(`${RED}BUILD FAILED${RESET} - ${stale.length} generated artifact(s) are stale.`);
+      process.exit(1);
+    }
     const removed = result.comments ? result.comments.total : 0;
-    console.log(`${GREEN}ALL CHECKS PASSED${RESET} - wiring is sound, ${removed} comments would be moved to dist/comments.md. (--check: no output written.)`);
+    console.log(`${GREEN}ALL CHECKS PASSED${RESET} - source, generated userscript and comments index agree; ${removed} comments are indexed. (--check: no output written.)`);
     return;
   }
   fs.mkdirSync(DIST, { recursive: true });
@@ -150,7 +159,6 @@ async function main() {
  * order in modules.json exists to prevent.
  */
 function smokeTest(code) {
-  const sandbox = {};
   const el = () => ({
     style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     addEventListener() {}, removeEventListener() {}, appendChild() {}, append() {}, remove() {},

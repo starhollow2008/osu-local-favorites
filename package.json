@@ -1,0 +1,19 @@
+{
+  "name": "osu-local-favorites",
+  "private": true,
+  "scripts": {
+    "build": "node build/build.js",
+    "check": "node build/build.js --check && node build/check-oauth.js && node build/check-favorite-schema.js && node build/check-collections-schema.js && node build/check-interceptor.js && node build/check-cache-first.js && node build/check-shuffle-navigation.js && node build/check-panel-viewport.js",
+    "check:build": "node build/build.js --check",
+    "check:oauth": "node build/check-oauth.js",
+    "check:cache": "node build/check-cache-first.js",
+    "check:schema": "node build/check-favorite-schema.js",
+    "check:interceptor": "node build/check-interceptor.js",
+    "check:collections": "node build/check-collections-schema.js",
+    "check:shuffle": "node build/check-shuffle-navigation.js",
+    "check:panel": "node build/check-panel-viewport.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

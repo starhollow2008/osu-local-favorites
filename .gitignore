@@ -1,14 +1,12 @@
 *.zip
 *.log
-*.json
-
 # Kept as a local working note, not part of the published repo.
 BUILD.md
 
-# The original rule here was a blanket `*.json`, which now would swallow
-# package.json and build/modules.json - both of which the build needs.
-# Ignore stray data dumps instead, and keep the config files tracked.
+# Ignore exported backups while keeping project manifests and schemas visible.
 *.backup.json
+osu-favorites-*.json
+osu-local-favorites-backup.json
 node_modules/
 
 # dist/ is generated, but osu-local-favorites.user.js is the file users

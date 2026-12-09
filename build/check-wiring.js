@@ -92,7 +92,10 @@ async function checkRealEsmLoad(root) {
     globalThis.window.removeEventListener = globalThis.window.removeEventListener || (() => {});
     globalThis.window.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
     globalThis.navigator = globalThis.navigator || { userAgent: "node-wiring-check" };
-    globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} };
+    Object.defineProperty(globalThis, "localStorage", {
+      value: { getItem: () => null, setItem() {}, removeItem() {} },
+      configurable: true,
+    });
     globalThis.indexedDB = globalThis.indexedDB || { open: () => ({}) };
     globalThis.Audio = globalThis.Audio || function Audio() { return el(); };
     // Left undefined on purpose: exercises gm-shim.js's localStorage

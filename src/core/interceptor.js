@@ -1,117 +1,141 @@
 // ═══ Page-world XHR/fetch interceptor ═══
-// Also blocks login redirects triggered by unauthenticated favourite actions.
+// Blocks native /favourites write requests and login redirects from unauthenticated favourite clicks.
 export function injectInterceptor() {
   const script = document.createElement("script");
   script.textContent = `(${function () {
-    // ── XHR intercept: block /favourites write requests ──
-    // Only the write verbs (POST/PUT/PATCH/DELETE) are faked - osu!'s own
-    // favorites *listing* endpoints share the /favourites path and must
-    // keep hitting the network, or page code silently receives "{}"
-    // instead of real JSON.
+    const favouriteCounts = new Map();
+    ["turbolinks:load", "turbo:load"].forEach((ev) => document.addEventListener(ev, () => favouriteCounts.clear()));
+
+    function extractFavCount(jsonText, beatmapsetId) {
+      try {
+        const raw = JSON.parse(jsonText || "{}");
+        const bm = raw.beatmapset || raw;
+        if (String(bm.id) !== beatmapsetId) return null;
+        const count = Number(bm.favourite_count);
+        return Number.isFinite(count) && count >= 0 ? count : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function initialFavouriteCount(beatmapsetId) {
+      const detail = document.getElementById("json-beatmapset");
+      if (detail) {
+        const count = extractFavCount(detail.textContent, beatmapsetId);
+        if (count !== null) return count;
+      }
+      for (const card of document.querySelectorAll("[data-beatmapset-panel]")) {
+        const count = extractFavCount(card.getAttribute("data-beatmapset-panel"), beatmapsetId);
+        if (count !== null) return count;
+      }
+      return null;
+    }
+
+    function favouriteResponse(url, body) {
+      const match = String(url || "").match(/\/beatmapsets\/(\d+)\/favourites(?:[?#]|$)/);
+      if (!match) return null;
+      let action = "";
+      if (typeof body === "string") action = new URLSearchParams(body).get("action") || "";
+      else if (body instanceof URLSearchParams) action = body.get("action") || "";
+      else if (body && typeof body === "object") action = body.action || "";
+      if (action !== "favourite" && action !== "unfavourite") return null;
+
+      const id = match[1];
+      let count = favouriteCounts.get(id);
+      if (count === undefined) count = initialFavouriteCount(id);
+      if (!Number.isFinite(count)) return null;
+      count = Math.max(0, count + (action === "favourite" ? 1 : -1));
+      favouriteCounts.set(id, count);
+      return JSON.stringify({ favourite_count: count });
+    }
+
+    function fakeResult(url, body) {
+      const text = favouriteResponse(url, body);
+      const ok = text !== null;
+      return {
+        ok,
+        status: ok ? 200 : 500,
+        body: text || '{"error":"Unable to determine the favorite count"}',
+      };
+    }
+
     const BLOCKED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+    const CT = "application/json; charset=utf-8";
+
     const origOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, url) {
-      if (
-        typeof url === "string" &&
-        url.includes("/favourites") &&
-        BLOCKED_METHODS.has(String(method || "GET").toUpperCase())
-      ) {
-        this.__blocked = true;
-      }
+      const urlString = String(url || "");
+      this.__favouriteUrl = urlString;
+      this.__blocked = urlString.includes("/favourites") && BLOCKED_METHODS.has(String(method || "GET").toUpperCase());
       return origOpen.apply(this, arguments);
     };
+
     const origSend = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.send = function () {
-      if (this.__blocked) {
-        try {
-          Object.defineProperty(this, "readyState", {
-            value: 4,
-            writable: true,
-            configurable: true,
-          });
-          Object.defineProperty(this, "status", {
-            value: 200,
-            writable: true,
-            configurable: true,
-          });
-          Object.defineProperty(this, "responseText", {
-            value: "{}",
-            writable: true,
-            configurable: true,
-          });
-        } catch (e) { }
-        setTimeout(() => {
-          if (this.onload) this.onload();
-          if (this.onreadystatechange) this.onreadystatechange();
-        }, 0);
-        return;
+      if (!this.__blocked) return origSend.apply(this, arguments);
+      const res = fakeResult(this.__favouriteUrl, arguments[0]);
+      const props = {
+        readyState: 4,
+        status: res.status,
+        statusText: res.ok ? "OK" : "Internal Server Error",
+        responseText: res.body,
+        response: res.body,
+        responseURL: this.__favouriteUrl,
+      };
+      for (const [k, v] of Object.entries(props)) {
+        try { Object.defineProperty(this, k, { value: v, writable: true, configurable: true }); } catch (_) {}
       }
-      return origSend.apply(this, arguments);
+      this.getAllResponseHeaders = () => `Content-Type: ${CT}\r\n`;
+      this.getResponseHeader = (n) => (String(n).toLowerCase() === "content-type" ? CT : null);
+      setTimeout(() => {
+        this.dispatchEvent(new Event("readystatechange"));
+        this.dispatchEvent(new Event(res.ok ? "load" : "error"));
+        this.dispatchEvent(new Event("loadend"));
+      }, 0);
     };
 
-    // ── Fetch intercept: block /favourites write requests ──
     const origFetch = window.fetch;
     window.fetch = function (url, options) {
-      const urlStr = typeof url === "string" ? url : (url && url.url) || "";
+      const urlStr = typeof url === "string" ? url : (url && (url.url || url.href)) || "";
       const method = String((options && options.method) || (url && url.method) || "GET").toUpperCase();
       if (urlStr.includes("/favourites") && BLOCKED_METHODS.has(method)) {
-        return Promise.resolve(
-          new Response("{}", {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
-        );
+        const res = fakeResult(urlStr, options && options.body);
+        return Promise.resolve(new Response(res.body, { status: res.status, headers: { "Content-Type": CT } }));
       }
       return origFetch.apply(this, arguments);
     };
 
-    // ── Navigation intercept: block login redirects from favourite clicks ──
-    // osu! SPA navigates via history.pushState when not logged in for some actions.
-    // We trap pushState/replaceState and location.href assignments that redirect to /login.
-    // Only redirects that originate within 500ms of a favourite-click are blocked.
     let _favClickPending = false;
-    document.addEventListener("click", function (e) {
+    document.addEventListener("click", (e) => {
       const btn = e.target && e.target.closest && e.target.closest("button, a");
       if (!btn) return;
-      // Check if this looks like a favourite button
-      const title = (btn.getAttribute("title") || btn.getAttribute("aria-label") || "").toLowerCase();
-      const cls = (btn.className || "").toLowerCase();
-      const text = (btn.textContent || "").toLowerCase();
-      const href = (btn.getAttribute("href") || "");
-      const isFavLike =
-        title.includes("avourite") || title.includes("avorite") ||
-        cls.includes("avourite") || cls.includes("avorite") ||
-        text.includes("avourite") || text.includes("avorite") ||
-        btn.querySelector(".fa-heart, .fas.fa-heart, .far.fa-heart") ||
-        href.includes("/favourites");
-      if (isFavLike) {
+      const hay = [
+        btn.getAttribute("title"),
+        btn.getAttribute("aria-label"),
+        btn.className,
+        btn.textContent,
+      ].join(" ").toLowerCase();
+      const href = btn.getAttribute("href") || "";
+      if (
+        hay.includes("avourite") || hay.includes("avorite") ||
+        btn.querySelector(".fa-heart") || href.includes("/favourites")
+      ) {
         _favClickPending = true;
         setTimeout(() => { _favClickPending = false; }, 800);
       }
     }, true);
 
-    const _origPushState = history.pushState.bind(history);
-    history.pushState = function (state, title, url) {
-      if (_favClickPending && typeof url === "string" && url.includes("/login")) {
-        return; // block login redirect
-      }
-      return _origPushState(state, title, url);
-    };
+    ["pushState", "replaceState"].forEach((fnName) => {
+      const orig = history[fnName].bind(history);
+      history[fnName] = function (state, title, url) {
+        if (_favClickPending && typeof url === "string" && url.includes("/login")) return;
+        return orig(state, title, url);
+      };
+    });
 
-    const _origReplaceState = history.replaceState.bind(history);
-    history.replaceState = function (state, title, url) {
-      if (_favClickPending && typeof url === "string" && url.includes("/login")) {
-        return; // block login redirect
-      }
-      return _origReplaceState(state, title, url);
-    };
-
-    // Intercept anchor navigation to /login triggered by favourite actions
-    document.addEventListener("click", function (e) {
+    document.addEventListener("click", (e) => {
       const a = e.target && e.target.closest && e.target.closest("a");
-      if (!a) return;
-      const href = a.getAttribute("href") || "";
-      if (href.includes("/login") && _favClickPending) {
+      if (a && _favClickPending && (a.getAttribute("href") || "").includes("/login")) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
@@ -119,4 +143,3 @@ export function injectInterceptor() {
   }})();`;
   (document.head || document.documentElement).appendChild(script);
 }
-

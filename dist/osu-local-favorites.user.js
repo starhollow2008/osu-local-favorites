@@ -3,7 +3,7 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
-// @version      6.3.0
+// @version      6.4.2
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -33,29 +33,29 @@
  *    1. core/gm-shim.js             (src/core/gm-shim.js)
  *    2. core/interceptor.js         (src/core/interceptor.js)
  *    3. core/errors.js              (src/core/errors.js)
- *    4. data/storage.js             (src/data/storage.js)
- *    5. data/collections.js         (src/data/collections.js)
- *    6. ui/theme.js                 (src/ui/theme.js)
- *    7. ui/hover.js                 (src/ui/hover.js)
- *    8. data/mirrors.js             (src/data/mirrors.js)
- *    9. api/previews.js             (src/api/previews.js)
- *   10. data/playback-settings.js   (src/data/playback-settings.js)
- *   11. data/media-cache-db.js      (src/data/media-cache-db.js)
- *   12. data/session-state.js       (src/data/session-state.js)
- *   13. ui/media-session.js         (src/ui/media-session.js)
- *   14. ui/audio-player.js          (src/ui/audio-player.js)
- *   15. ui/popup-menu.js            (src/ui/popup-menu.js)
- *   16. ui/download-menu.js         (src/ui/download-menu.js)
- *   17. ui/genre-filter.js          (src/ui/genre-filter.js)
- *   18. ui/filter-menu.js           (src/ui/filter-menu.js)
+ *    4. data/favorite-schema.js     (src/data/favorite-schema.js)
+ *    5. data/storage.js             (src/data/storage.js)
+ *    6. data/collections.js         (src/data/collections.js)
+ *    7. ui/dom.js                   (src/ui/dom.js)
+ *    8. ui/theme.js                 (src/ui/theme.js)
+ *    9. data/mirrors.js             (src/data/mirrors.js)
+ *   10. api/previews.js             (src/api/previews.js)
+ *   11. data/playback-settings.js   (src/data/playback-settings.js)
+ *   12. data/shuffle-navigation.js  (src/data/shuffle-navigation.js)
+ *   13. data/media-cache-db.js      (src/data/media-cache-db.js)
+ *   14. data/session-state.js       (src/data/session-state.js)
+ *   15. ui/media-session.js         (src/ui/media-session.js)
+ *   16. ui/audio-player.js          (src/ui/audio-player.js)
+ *   17. ui/popup-menu.js            (src/ui/popup-menu.js)
+ *   18. ui/download-menu.js         (src/ui/download-menu.js)
  *   19. ui/filters.js               (src/ui/filters.js)
- *   20. ui/collections-menu.js      (src/ui/collections-menu.js)
- *   21. api/gist-backup.js          (src/api/gist-backup.js)
- *   22. api/rate-pool.js            (src/api/rate-pool.js)
- *   23. api/osu-api.js              (src/api/osu-api.js)
- *   24. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
- *   25. data/favorite-detection.js  (src/data/favorite-detection.js)
- *   26. ui/heart-visual.js          (src/ui/heart-visual.js)
+ *   20. ui/filter-menu.js           (src/ui/filter-menu.js)
+ *   21. ui/collections-menu.js      (src/ui/collections-menu.js)
+ *   22. api/gist-backup.js          (src/api/gist-backup.js)
+ *   23. api/rate-pool.js            (src/api/rate-pool.js)
+ *   24. api/osu-api.js              (src/api/osu-api.js)
+ *   25. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
+ *   26. data/favorite-detection.js  (src/data/favorite-detection.js)
  *   27. data/enrichment.js          (src/data/enrichment.js)
  *   28. data/reenrichment.js        (src/data/reenrichment.js)
  *   29. data/toggle-favorite.js     (src/data/toggle-favorite.js)
@@ -88,28 +88,9 @@
       _crossTabChannel = new BroadcastChannel(_GM_CROSS_TAB_CHANNEL);
       if (typeof _crossTabChannel.unref === "function") _crossTabChannel.unref();
     }
-  } catch (e) {
-    _crossTabChannel = null;
-  }
-
-  function _lsReadAll() {
-    try {
-      const raw = localStorage.getItem(_GM_FALLBACK_LS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function _lsWriteAll(all) {
-    try {
-      localStorage.setItem(_GM_FALLBACK_LS_KEY, JSON.stringify(all));
-    } catch (e) {
-    }
-  }
+  } catch (_) {}
 
   let _lsCache = null;
-
   if (typeof window !== "undefined" && window.addEventListener) {
     window.addEventListener("storage", (e) => {
       if (e.key === _GM_FALLBACK_LS_KEY) _lsCache = null;
@@ -117,25 +98,29 @@
   }
 
   function _lsCacheGet() {
-    if (_lsCache === null) _lsCache = _lsReadAll();
+    if (_lsCache === null) {
+      try {
+        const raw = localStorage.getItem(_GM_FALLBACK_LS_KEY);
+        _lsCache = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        _lsCache = {};
+      }
+    }
     return _lsCache;
   }
 
   const _gmStorageWorks = (() => {
     if (!_nativeGM_getValue || !_nativeGM_setValue) return false;
     try {
-      const probeKey = "__osu_local_favorites_probe__";
-      const probeValue = "ok-" + Date.now();
-      _nativeGM_setValue(probeKey, probeValue);
-      return _nativeGM_getValue(probeKey, null) === probeValue;
-    } catch (e) {
+      const k = "__osu_local_favorites_probe__", v = "ok-" + Date.now();
+      _nativeGM_setValue(k, v);
+      return _nativeGM_getValue(k, null) === v;
+    } catch (_) {
       return false;
     }
   })();
 
-  function gmStorageIsNative() {
-    return _gmStorageWorks;
-  }
+  const gmStorageIsNative = () => _gmStorageWorks;
 
   function GM_getValue(key, defaultValue) {
     if (_gmStorageWorks) {
@@ -154,132 +139,157 @@
     }
     const all = _lsCacheGet();
     all[key] = value;
-    _lsWriteAll(all);
+    try { localStorage.setItem(_GM_FALLBACK_LS_KEY, JSON.stringify(all)); } catch (_) {}
   }
 
   function signalGMChange(key) {
     if (!_gmStorageWorks) return;
-    const message = { key: String(key), ts: Date.now(), nonce: Math.random().toString(36).slice(2) };
-    try {
-      if (_crossTabChannel) _crossTabChannel.postMessage(message);
-    } catch (e) {
-    }
-    try {
-      localStorage.setItem(
-        _GM_CROSS_TAB_SYNC_KEY,
-        message.key + "|" + message.ts + "|" + message.nonce,
-      );
-    } catch (e) {
-    }
+    const msg = { key: String(key), ts: Date.now(), nonce: Math.random().toString(36).slice(2) };
+    try { if (_crossTabChannel) _crossTabChannel.postMessage(msg); } catch (_) {}
+    try { localStorage.setItem(_GM_CROSS_TAB_SYNC_KEY, `${msg.key}|${msg.ts}|${msg.nonce}`); } catch (_) {}
   }
 
   if (!_gmStorageWorks) {
-    console.warn(
-      "[osu-local-favorites] this userscript manager's GM storage isn't working - falling back to localStorage",
-    );
+    console.warn("[osu-local-favorites] GM storage unavailable - falling back to localStorage");
   }
   // ━━━━━━━━━━ src/core/interceptor.js ━━━━━━━━━━
 
   function injectInterceptor() {
     const script = document.createElement("script");
     script.textContent = `(${function () {
+      const favouriteCounts = new Map();
+      ["turbolinks:load", "turbo:load"].forEach((ev) => document.addEventListener(ev, () => favouriteCounts.clear()));
+
+      function extractFavCount(jsonText, beatmapsetId) {
+        try {
+          const raw = JSON.parse(jsonText || "{}");
+          const bm = raw.beatmapset || raw;
+          if (String(bm.id) !== beatmapsetId) return null;
+          const count = Number(bm.favourite_count);
+          return Number.isFinite(count) && count >= 0 ? count : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function initialFavouriteCount(beatmapsetId) {
+        const detail = document.getElementById("json-beatmapset");
+        if (detail) {
+          const count = extractFavCount(detail.textContent, beatmapsetId);
+          if (count !== null) return count;
+        }
+        for (const card of document.querySelectorAll("[data-beatmapset-panel]")) {
+          const count = extractFavCount(card.getAttribute("data-beatmapset-panel"), beatmapsetId);
+          if (count !== null) return count;
+        }
+        return null;
+      }
+
+      function favouriteResponse(url, body) {
+        const match = String(url || "").match(/\/beatmapsets\/(\d+)\/favourites(?:[?#]|$)/);
+        if (!match) return null;
+        let action = "";
+        if (typeof body === "string") action = new URLSearchParams(body).get("action") || "";
+        else if (body instanceof URLSearchParams) action = body.get("action") || "";
+        else if (body && typeof body === "object") action = body.action || "";
+        if (action !== "favourite" && action !== "unfavourite") return null;
+
+        const id = match[1];
+        let count = favouriteCounts.get(id);
+        if (count === undefined) count = initialFavouriteCount(id);
+        if (!Number.isFinite(count)) return null;
+        count = Math.max(0, count + (action === "favourite" ? 1 : -1));
+        favouriteCounts.set(id, count);
+        return JSON.stringify({ favourite_count: count });
+      }
+
+      function fakeResult(url, body) {
+        const text = favouriteResponse(url, body);
+        const ok = text !== null;
+        return {
+          ok,
+          status: ok ? 200 : 500,
+          body: text || '{"error":"Unable to determine the favorite count"}',
+        };
+      }
+
       const BLOCKED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+      const CT = "application/json; charset=utf-8";
+
       const origOpen = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (method, url) {
-        if (
-          typeof url === "string" &&
-          url.includes("/favourites") &&
-          BLOCKED_METHODS.has(String(method || "GET").toUpperCase())
-        ) {
-          this.__blocked = true;
-        }
+        const urlString = String(url || "");
+        this.__favouriteUrl = urlString;
+        this.__blocked = urlString.includes("/favourites") && BLOCKED_METHODS.has(String(method || "GET").toUpperCase());
         return origOpen.apply(this, arguments);
       };
+
       const origSend = XMLHttpRequest.prototype.send;
       XMLHttpRequest.prototype.send = function () {
-        if (this.__blocked) {
-          try {
-            Object.defineProperty(this, "readyState", {
-              value: 4,
-              writable: true,
-              configurable: true,
-            });
-            Object.defineProperty(this, "status", {
-              value: 200,
-              writable: true,
-              configurable: true,
-            });
-            Object.defineProperty(this, "responseText", {
-              value: "{}",
-              writable: true,
-              configurable: true,
-            });
-          } catch (e) { }
-          setTimeout(() => {
-            if (this.onload) this.onload();
-            if (this.onreadystatechange) this.onreadystatechange();
-          }, 0);
-          return;
+        if (!this.__blocked) return origSend.apply(this, arguments);
+        const res = fakeResult(this.__favouriteUrl, arguments[0]);
+        const props = {
+          readyState: 4,
+          status: res.status,
+          statusText: res.ok ? "OK" : "Internal Server Error",
+          responseText: res.body,
+          response: res.body,
+          responseURL: this.__favouriteUrl,
+        };
+        for (const [k, v] of Object.entries(props)) {
+          try { Object.defineProperty(this, k, { value: v, writable: true, configurable: true }); } catch (_) {}
         }
-        return origSend.apply(this, arguments);
+        this.getAllResponseHeaders = () => `Content-Type: ${CT}\r\n`;
+        this.getResponseHeader = (n) => (String(n).toLowerCase() === "content-type" ? CT : null);
+        setTimeout(() => {
+          this.dispatchEvent(new Event("readystatechange"));
+          this.dispatchEvent(new Event(res.ok ? "load" : "error"));
+          this.dispatchEvent(new Event("loadend"));
+        }, 0);
       };
 
       const origFetch = window.fetch;
       window.fetch = function (url, options) {
-        const urlStr = typeof url === "string" ? url : (url && url.url) || "";
+        const urlStr = typeof url === "string" ? url : (url && (url.url || url.href)) || "";
         const method = String((options && options.method) || (url && url.method) || "GET").toUpperCase();
         if (urlStr.includes("/favourites") && BLOCKED_METHODS.has(method)) {
-          return Promise.resolve(
-            new Response("{}", {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            }),
-          );
+          const res = fakeResult(urlStr, options && options.body);
+          return Promise.resolve(new Response(res.body, { status: res.status, headers: { "Content-Type": CT } }));
         }
         return origFetch.apply(this, arguments);
       };
 
       let _favClickPending = false;
-      document.addEventListener("click", function (e) {
+      document.addEventListener("click", (e) => {
         const btn = e.target && e.target.closest && e.target.closest("button, a");
         if (!btn) return;
-        const title = (btn.getAttribute("title") || btn.getAttribute("aria-label") || "").toLowerCase();
-        const cls = (btn.className || "").toLowerCase();
-        const text = (btn.textContent || "").toLowerCase();
-        const href = (btn.getAttribute("href") || "");
-        const isFavLike =
-          title.includes("avourite") || title.includes("avorite") ||
-          cls.includes("avourite") || cls.includes("avorite") ||
-          text.includes("avourite") || text.includes("avorite") ||
-          btn.querySelector(".fa-heart, .fas.fa-heart, .far.fa-heart") ||
-          href.includes("/favourites");
-        if (isFavLike) {
+        const hay = [
+          btn.getAttribute("title"),
+          btn.getAttribute("aria-label"),
+          btn.className,
+          btn.textContent,
+        ].join(" ").toLowerCase();
+        const href = btn.getAttribute("href") || "";
+        if (
+          hay.includes("avourite") || hay.includes("avorite") ||
+          btn.querySelector(".fa-heart") || href.includes("/favourites")
+        ) {
           _favClickPending = true;
           setTimeout(() => { _favClickPending = false; }, 800);
         }
       }, true);
 
-      const _origPushState = history.pushState.bind(history);
-      history.pushState = function (state, title, url) {
-        if (_favClickPending && typeof url === "string" && url.includes("/login")) {
-          return;
-        }
-        return _origPushState(state, title, url);
-      };
+      ["pushState", "replaceState"].forEach((fnName) => {
+        const orig = history[fnName].bind(history);
+        history[fnName] = function (state, title, url) {
+          if (_favClickPending && typeof url === "string" && url.includes("/login")) return;
+          return orig(state, title, url);
+        };
+      });
 
-      const _origReplaceState = history.replaceState.bind(history);
-      history.replaceState = function (state, title, url) {
-        if (_favClickPending && typeof url === "string" && url.includes("/login")) {
-          return;
-        }
-        return _origReplaceState(state, title, url);
-      };
-
-      document.addEventListener("click", function (e) {
+      document.addEventListener("click", (e) => {
         const a = e.target && e.target.closest && e.target.closest("a");
-        if (!a) return;
-        const href = a.getAttribute("href") || "";
-        if (href.includes("/login") && _favClickPending) {
+        if (a && _favClickPending && (a.getAttribute("href") || "").includes("/login")) {
           e.preventDefault();
           e.stopImmediatePropagation();
         }
@@ -292,74 +302,116 @@
   const ERROR_TOAST_MIN_GAP_MS = 4000;
   let _lastErrorToastAt = 0;
 
-  function showOsuFavErrorToast(msg) {
-    if (!document.body) return;
-    const t = document.createElement("div");
-    Object.assign(t.style, {
-      position: "fixed",
-      bottom: "20px",
-      right: "20px",
-      zIndex: "100002",
-      maxWidth: "320px",
-      background: "#2a1414",
-      border: "1px solid #6b2222",
-      borderRadius: "4px",
-      padding: "8px 14px",
-      fontSize: "12px",
-      lineHeight: "1.4",
-      color: "#f5b8b8",
-      boxShadow: "0 2px 8px rgba(0,0,0,.5)",
-      pointerEvents: "none",
-      transition: "opacity 0.2s ease",
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    });
-    t.textContent = "⚠ Error: " + msg;
-    document.body.appendChild(t);
-    setTimeout(() => {
-      t.style.opacity = "0";
-      setTimeout(() => t.remove(), 200);
-    }, 4000);
-  }
-
-  function reportError(context, err, extra) {
-    extra = extra || {};
+  function reportError(context, err, extra = {}) {
     const name = (err && err.name) || "Error";
     const message = (err && err.message) || String(err);
     const status = extra.status != null ? extra.status : (err && err.status) || null;
     const statusText = extra.statusText != null ? extra.statusText : (err && err.statusText) || null;
-    const stack = (err && err.stack) || null;
     const statusPart = status ? ` (status ${status}${statusText ? " " + statusText : ""})` : "";
 
     console.error(
       `[osu! Local Favorites] ${context} - ${name}: ${message}${statusPart}`,
-      Object.assign(
-        { context, name, message, status, statusText, stack, time: new Date().toISOString() },
-        extra,
-      ),
+      { context, name, message, status, statusText, stack: (err && err.stack) || null, time: new Date().toISOString(), ...extra },
     );
 
     const now = Date.now();
     if (now - _lastErrorToastAt < ERROR_TOAST_MIN_GAP_MS) return;
     _lastErrorToastAt = now;
-    showOsuFavErrorToast(`${context}: ${message}${statusPart} - see console for details`);
+    showOsuFavToast(`${context}: ${message}${statusPart} - see console for details`, "20px", { variant: "error", duration: 4000 });
   }
 
   const OWN_STACK_MARKERS = [
     "toggleFavorite", "ghApiRequest", "osuApiGetToken", "osuApiTokenRequest",
     "enrichBeatmapData", "showFavoritesPanel", "refreshButtons", "performGistBackup",
   ];
-  function looksLikeOwnError(err) {
-    const stack = (err && err.stack) || "";
-    return OWN_STACK_MARKERS.some((name) => stack.includes(name));
-  }
+  const looksLikeOwnError = (err) => OWN_STACK_MARKERS.some((n) => ((err && err.stack) || "").includes(n));
+
   window.addEventListener("error", (e) => {
-    if (!looksLikeOwnError(e.error)) return;
-    reportError("Uncaught error", e.error || new Error(e.message));
+    if (looksLikeOwnError(e.error)) reportError("Uncaught error", e.error || new Error(e.message));
   });
   window.addEventListener("unhandledrejection", (e) => {
-    if (!looksLikeOwnError(e.reason)) return;
-    reportError("Unhandled rejection", e.reason instanceof Error ? e.reason : new Error(String(e.reason)));
+    if (looksLikeOwnError(e.reason)) reportError("Unhandled rejection", e.reason instanceof Error ? e.reason : new Error(String(e.reason)));
   });
+  // ━━━━━━━━━━ src/data/favorite-schema.js ━━━━━━━━━━
+
+  const FAVORITE_RECORD_SCHEMA = Object.freeze({
+    identity: Object.freeze(["id", "url", "preview"]),
+    strings: Object.freeze([
+      "title", "title_unicode", "artist", "artist_unicode", "creator",
+      "user_id", "status", "source", "tags", "genre", "language", "favourited_at",
+    ]),
+    numbers: Object.freeze(["favourite_count", "play_count", "bpm"]),
+    nullableNumbers: Object.freeze(["duration_sec"]),
+    booleans: Object.freeze(["is_artist_featured", "nsfw", "metadata_enriched", "audio_cached"]),
+    nullableBooleans: Object.freeze(["is_artist_featured"]),
+  });
+
+  const FAVORITE_RECORD_DEFAULTS = Object.freeze({
+    artist: "", artist_unicode: "", title: "", title_unicode: "", creator: "", user_id: "",
+    covers: Object.freeze({}), status: "", favourite_count: 0, play_count: 0, bpm: 0,
+    source: "", tags: "", genre: "", language: "", id: "", url: "", preview: "", favourited_at: "",
+    is_artist_featured: false, nsfw: false, metadata_enriched: false,
+  });
+
+  const MAX_FAVORITE_IMPORT_BYTES = 10 * 1024 * 1024;
+  const FAVORITE_RECORD_LIMITS = Object.freeze({
+    importRecords: 50000,
+    fieldLength: 10000,
+    covers: 12,
+    coverKeyLength: 64,
+    coverUrlLength: 2048,
+    idLength: 20,
+  });
+
+  const isValidBeatmapsetId = (id) =>
+    typeof id === "string" && id.length > 0 && id.length <= FAVORITE_RECORD_LIMITS.idLength && /^\d+$/.test(id);
+
+  function createFavoriteRecord(fields = {}) {
+    const record = { ...FAVORITE_RECORD_DEFAULTS, covers: {} };
+    const assignIf = (keys, pred) => {
+      for (const k of keys) if (pred(fields[k])) record[k] = fields[k];
+    };
+    assignIf([...FAVORITE_RECORD_SCHEMA.identity, ...FAVORITE_RECORD_SCHEMA.strings], (v) => typeof v === "string");
+    assignIf(FAVORITE_RECORD_SCHEMA.numbers, (v) => typeof v === "number" && Number.isFinite(v));
+    assignIf(FAVORITE_RECORD_SCHEMA.nullableNumbers, (v) => v === null || (typeof v === "number" && Number.isFinite(v)));
+    assignIf(FAVORITE_RECORD_SCHEMA.booleans, (v) => typeof v === "boolean");
+    assignIf(FAVORITE_RECORD_SCHEMA.nullableBooleans, (v) => v === null);
+    if (fields.covers && typeof fields.covers === "object" && !Array.isArray(fields.covers)) {
+      record.covers = fields.covers;
+    }
+    return record;
+  }
+
+  function assertFavoriteImportSize(data) {
+    let count = 0;
+    for (const id in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, id)) continue;
+      if (++count > FAVORITE_RECORD_LIMITS.importRecords) {
+        throw new Error(`Backup contains too many entries (maximum ${FAVORITE_RECORD_LIMITS.importRecords})`);
+      }
+      const fav = data[id];
+      if (!fav || typeof fav !== "object" || Array.isArray(fav)) continue;
+      for (const key of FAVORITE_RECORD_SCHEMA.strings) {
+        if (typeof fav[key] === "string" && fav[key].length > FAVORITE_RECORD_LIMITS.fieldLength) {
+          throw new Error(`Favorite ${id} has an oversized ${key} field`);
+        }
+      }
+      if (fav.covers && typeof fav.covers === "object" && !Array.isArray(fav.covers)) {
+        let coverCount = 0;
+        for (const key in fav.covers) {
+          if (!Object.prototype.hasOwnProperty.call(fav.covers, key)) continue;
+          if (++coverCount > FAVORITE_RECORD_LIMITS.covers || key.length > FAVORITE_RECORD_LIMITS.coverKeyLength) {
+            throw new Error(`Favorite ${id} has too many or oversized cover entries`);
+          }
+        }
+      }
+    }
+    let serialized;
+    try { serialized = JSON.stringify(data); } catch (_) { throw new Error("Backup data cannot be serialized"); }
+    if (new Blob([serialized]).size > MAX_FAVORITE_IMPORT_BYTES) {
+      throw new Error("Backup is too large (maximum 10 MB)");
+    }
+  }
   // ━━━━━━━━━━ src/data/storage.js ━━━━━━━━━━
 
   const STORAGE_KEY = "osu_local_favorites";
@@ -373,43 +425,25 @@
   function setFavorites(favs) {
     _favsCache = favs;
     GM_setValue(STORAGE_KEY, favs);
-    notifyIfMembershipChanged(favs);
+    const sig = membershipSignature(favs || {});
+    const membershipChanged = sig !== _lastMembershipSignature;
+    _lastMembershipSignature = sig;
+    notifyFavoritesChanged({ membershipChanged });
   }
 
   const _favoritesListeners = new Set();
-
   function onFavoritesChanged(listener) {
     if (typeof listener !== "function") return () => {};
     _favoritesListeners.add(listener);
     return () => _favoritesListeners.delete(listener);
   }
 
-  function membershipSignature(favs) {
-    let count = 0;
-    let sum = 0;
-    for (const id in favs) {
-      count++;
-      sum += Number(id) || 0;
-    }
-    return count + ":" + sum;
-  }
-
+  const membershipSignature = (favs) => Object.keys(favs || {}).sort().join(",");
   let _lastMembershipSignature = null;
 
-  function notifyIfMembershipChanged(favs) {
-    const signature = membershipSignature(favs || {});
-    const membershipChanged = signature !== _lastMembershipSignature;
-    _lastMembershipSignature = signature;
-    notifyFavoritesChanged({ membershipChanged });
-  }
-
   function notifyFavoritesChanged(detail = { membershipChanged: true }) {
-    _favoritesListeners.forEach((listener) => {
-      try {
-        listener(detail);
-      } catch (e) {
-        console.warn("[osu-local-favorites] favorites listener failed:", e);
-      }
+    _favoritesListeners.forEach((fn) => {
+      try { fn(detail); } catch (e) { console.warn("[osu-local-favorites] favorites listener failed:", e); }
     });
   }
 
@@ -428,8 +462,7 @@
 
   function favoritesFingerprint(favs) {
     const store = favs || getFavorites();
-    let count = 0;
-    let hash = 0;
+    let count = 0, hash = 0;
     for (const id in store) {
       count++;
       const f = store[id] || {};
@@ -448,52 +481,37 @@
     }
   });
 
-  function isFavorited(id) {
-    return !!getFavorites()[id];
-  }
+  const isFavorited = (id) => !!getFavorites()[id];
 
-  const _FAV_STRING_FIELDS = [
-    "title", "title_unicode", "artist", "artist_unicode", "creator",
-    "user_id", "status", "source", "tags", "genre", "language",
-    "favourited_at",
-  ];
-  const _FAV_NUMBER_FIELDS = ["favourite_count", "play_count", "bpm"];
   const _COVER_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
-
-  function sanitizeCoverUrl(u) {
-    return typeof u === "string" && _COVER_HOST_RE.test(u) ? u : undefined;
-  }
+  const sanitizeCoverUrl = (u) =>
+    typeof u === "string" && u.length <= FAVORITE_RECORD_LIMITS.coverUrlLength && _COVER_HOST_RE.test(u) ? u : undefined;
 
   function sanitizeFavoriteRecord(fav) {
     if (!fav || typeof fav !== "object" || Array.isArray(fav)) return null;
-    const out = {};
-    for (const k of _FAV_STRING_FIELDS) {
-      if (typeof fav[k] === "string") out[k] = fav[k];
-    }
-    for (const k of ["favourite_count", "play_count", "bpm"]) {
-      if (typeof fav[k] === "number" && isFinite(fav[k])) out[k] = fav[k];
-    }
-    for (const k of ["is_artist_featured", "nsfw", "metadata_enriched"]) {
-      if (typeof fav[k] === "boolean") out[k] = fav[k];
-    }
+    const covers = {};
     if (fav.covers && typeof fav.covers === "object" && !Array.isArray(fav.covers)) {
-      const covers = {};
-      for (const [ck, cv] of Object.entries(fav.covers)) {
-        const clean = sanitizeCoverUrl(cv);
+      for (const ck in fav.covers) {
+        if (!Object.prototype.hasOwnProperty.call(fav.covers, ck)) continue;
+        if (Object.keys(covers).length >= FAVORITE_RECORD_LIMITS.covers) break;
+        if (ck.length > FAVORITE_RECORD_LIMITS.coverKeyLength) continue;
+        const clean = sanitizeCoverUrl(fav.covers[ck]);
         if (clean !== undefined) covers[ck] = clean;
       }
-      if (Object.keys(covers).length) out.covers = covers;
     }
-    return out;
+    return createFavoriteRecord({
+      ...fav,
+      is_artist_featured: typeof fav.is_artist_featured === "boolean" ? fav.is_artist_featured : false,
+      covers,
+    });
   }
 
   function parseImportedFavorites(data) {
-    if (typeof data !== "object" || data === null || Array.isArray(data)) {
-      throw new Error("Malformed backup data");
-    }
+    if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("Malformed backup data");
+    assertFavoriteImportSize(data);
     const out = {};
     for (const [id, fav] of Object.entries(data)) {
-      if (!/^\d+$/.test(id)) continue;
+      if (!isValidBeatmapsetId(id)) continue;
       const clean = sanitizeFavoriteRecord(fav);
       if (!clean) continue;
       clean.id = id;
@@ -505,17 +523,23 @@
     return out;
   }
 
-  const _PPY_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
-
-  function pinnedCoverUrl(u) {
-    return typeof u === "string" && _PPY_HOST_RE.test(u) ? u : undefined;
+  function mergeImportedFavorites(cleanData) {
+    const existing = getFavorites();
+    let added = 0;
+    for (const [id, fav] of Object.entries(cleanData)) {
+      if (!existing[id]) {
+        existing[id] = fav;
+        added++;
+      }
+    }
+    setFavorites(existing);
+    return { added, total: Object.keys(existing).length };
   }
 
   function favoriteCoverUrl(f, id) {
     const c = (f && f.covers) || {};
-    const pinned = [c.card, c["card@2x"], c.list, c.cover].map(pinnedCoverUrl);
-    return pinned.find(Boolean) ||
-      (id ? `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg` : "");
+    const pinned = [c.card, c["card@2x"], c.list, c.cover].map(sanitizeCoverUrl).find(Boolean);
+    return pinned || (id ? `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg` : "");
   }
 
   function serializeFavorites(favs) {
@@ -530,31 +554,81 @@
   // ━━━━━━━━━━ src/data/collections.js ━━━━━━━━━━
 
   const COLLECTIONS_KEY = "osu_fav_collections";
+  const COLLECTION_LIMITS = Object.freeze({
+    importCount: 5000,
+    mapsPerCollection: 50000,
+    totalMapIds: 100000,
+    nameLength: 100,
+    idLength: 128,
+  });
+
+  function createCollectionRecord(name, ids = [], created) {
+    const cleanIds = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(isValidBeatmapsetId))]
+      .slice(0, COLLECTION_LIMITS.mapsPerCollection);
+    const timestamp = typeof created === "string" && created.length <= 64 && Number.isFinite(Date.parse(created))
+      ? created
+      : new Date().toISOString();
+    return {
+      name: (typeof name === "string" ? name : "").trim().slice(0, COLLECTION_LIMITS.nameLength) || "Untitled",
+      created: timestamp,
+      ids: cleanIds,
+    };
+  }
+
+  function parseImportedCollections(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Expected a collections JSON object");
+    let collectionCount = 0;
+    for (const sourceId in data) {
+      if (Object.prototype.hasOwnProperty.call(data, sourceId) && ++collectionCount > COLLECTION_LIMITS.importCount) {
+        throw new Error(`Collections backup contains too many collections (maximum ${COLLECTION_LIMITS.importCount})`);
+      }
+    }
+    let serialized;
+    try { serialized = JSON.stringify(data); } catch (_) { throw new Error("Collections backup cannot be serialized"); }
+    if (new Blob([serialized]).size > MAX_FAVORITE_IMPORT_BYTES) {
+      throw new Error("Collections backup is too large (maximum 10 MB)");
+    }
+
+    const imported = [];
+    let totalMapIds = 0;
+    for (const sourceId in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, sourceId)) continue;
+      const source = data[sourceId];
+      if (!source || typeof source !== "object" || Array.isArray(source)) continue;
+      const rawIds = Array.isArray(source.ids) ? source.ids : [];
+      if (rawIds.length > COLLECTION_LIMITS.mapsPerCollection) {
+        throw new Error(`Collection ${sourceId} contains too many beatmaps`);
+      }
+      if ((totalMapIds += rawIds.length) > COLLECTION_LIMITS.totalMapIds) {
+        throw new Error("Collections backup contains too many beatmap references");
+      }
+      const id = sourceId.length <= COLLECTION_LIMITS.idLength && /^[a-zA-Z0-9_-]+$/.test(sourceId) &&
+        !["__proto__", "constructor", "prototype"].includes(sourceId)
+        ? sourceId
+        : "";
+      imported.push({ id, record: createCollectionRecord(source.name, rawIds, source.created) });
+    }
+    return imported;
+  }
 
   let _colsCache = null;
   function getCollections() {
     if (_colsCache === null) _colsCache = GM_getValue(COLLECTIONS_KEY, {});
     return _colsCache;
   }
-
   function setCollections(cols) {
     _colsCache = cols;
     GM_setValue(COLLECTIONS_KEY, cols);
   }
-
   function invalidateCollectionsCache() {
     _colsCache = null;
   }
 
   function createCollection(name) {
     const cols = getCollections();
-    const id =
-      "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    cols[id] = {
-      name: (name || "").trim() || "Untitled",
-      created: new Date().toISOString(),
-      ids: [],
-    };
+    let id;
+    do { id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } while (cols[id]);
+    cols[id] = createCollectionRecord(name);
     setCollections(cols);
     return id;
   }
@@ -571,33 +645,191 @@
     if (!col) return false;
     if (!Array.isArray(col.ids)) col.ids = [];
     const idx = col.ids.indexOf(mapId);
-    let nowIn;
-    if (idx === -1) {
-      col.ids.push(mapId);
-      nowIn = true;
-    } else {
-      col.ids.splice(idx, 1);
-      nowIn = false;
-    }
+    if (idx === -1) col.ids.push(mapId);
+    else col.ids.splice(idx, 1);
     setCollections(cols);
-    return nowIn;
+    return idx === -1;
   }
 
   function collectionsContainingMap(mapId) {
-    const cols = getCollections();
-    return Object.entries(cols)
-      .filter(([, c]) => Array.isArray(c.ids) && c.ids.includes(mapId))
+    return Object.entries(getCollections())
+      .filter(([, c]) => c && Array.isArray(c.ids) && c.ids.includes(mapId))
       .map(([id]) => id);
   }
 
   function buildCollectionCountIndex() {
-    const cols = getCollections();
     const counts = new Map();
-    for (const col of Object.values(cols)) {
-      if (!Array.isArray(col.ids)) continue;
-      for (const mapId of col.ids) counts.set(mapId, (counts.get(mapId) || 0) + 1);
+    for (const col of Object.values(getCollections())) {
+      if (col && Array.isArray(col.ids)) {
+        for (const id of col.ids) counts.set(id, (counts.get(id) || 0) + 1);
+      }
     }
     return counts;
+  }
+  // ━━━━━━━━━━ src/ui/dom.js ━━━━━━━━━━
+
+  const FONT_STACK = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+
+  function el(tag, opts, ...children) {
+    const node = document.createElement(tag);
+    if (opts) {
+      if (opts.id) node.id = opts.id;
+      if (opts.cls) node.className = opts.cls;
+      if (opts.css) node.style.cssText = opts.css;
+      if (opts.text !== undefined) node.textContent = opts.text;
+      if (opts.html !== undefined) node.innerHTML = opts.html;
+      if (opts.title) node.title = opts.title;
+      if (opts.type) node.type = opts.type;
+      if (opts.href) node.href = opts.href;
+      if (opts.target) node.target = opts.target;
+      if (opts.rel) node.rel = opts.rel;
+      if (opts.placeholder) node.placeholder = opts.placeholder;
+      if (opts.value !== undefined) node.value = opts.value;
+      if (opts.attrs) for (const [k, v] of Object.entries(opts.attrs)) node.setAttribute(k, v);
+      if (opts.on) for (const [ev, fn] of Object.entries(opts.on)) node.addEventListener(ev, fn);
+    }
+    for (const ch of children) if (ch != null && ch !== false) node.append(ch);
+    return node;
+  }
+
+  function hover(target, over, out) {
+    target.addEventListener("mouseenter", () => over(target));
+    target.addEventListener("mouseleave", () => out(target));
+    return target;
+  }
+
+  hover.props = function props(target, over, out) {
+    return hover(
+      target,
+      () => { for (const k in over) target.style[k] = over[k]; },
+      () => { for (const k in over) target.style[k] = out && k in out ? out[k] : ""; },
+    );
+  };
+
+  hover.accent = function accent(target, guard) {
+    return hover(
+      target,
+      () => { if (!guard || guard()) { target.style.borderColor = "var(--osu-fav-accent)"; target.style.color = "var(--osu-fav-accent)"; } },
+      () => { if (!guard || guard()) { target.style.borderColor = "var(--osu-fav-border)"; target.style.color = "var(--osu-fav-secondary)"; } },
+    );
+  };
+
+  function styledInput(opts) {
+    return el("input", {
+      ...opts,
+      cls: ("olf-inp " + (opts && opts.cls ? opts.cls : "")).trim(),
+      on: {
+        focus: (e) => (e.target.style.borderColor = "var(--osu-fav-accent)"),
+        blur: (e) => (e.target.style.borderColor = "var(--osu-fav-border)"),
+        ...(opts && opts.on ? opts.on : {}),
+      },
+    });
+  }
+
+  function pinToVisualViewport(target, viewport = window.visualViewport) {
+    if (!target || !viewport || typeof viewport.addEventListener !== "function") return () => {};
+
+    const update = () => {
+      const width = Math.max(0, Number(viewport.width) || window.innerWidth || 0);
+      const height = Math.max(0, Number(viewport.height) || window.innerHeight || 0);
+      const left = Math.max(0, Number(viewport.offsetLeft) || 0);
+      const top = Math.max(0, Number(viewport.offsetTop) || 0);
+      const panelWidth = Math.min(360, width);
+
+      target.style.left = `${left + width - panelWidth}px`;
+      target.style.right = "auto";
+      target.style.top = `${top}px`;
+      target.style.width = `${panelWidth}px`;
+      if (height > 0) {
+        target.style.height = `${height}px`;
+        target.style.maxHeight = `${height}px`;
+      }
+    };
+
+    viewport.addEventListener("scroll", update, { passive: true });
+    viewport.addEventListener("resize", update, { passive: true });
+    update();
+    return () => {
+      viewport.removeEventListener("scroll", update);
+      viewport.removeEventListener("resize", update);
+    };
+  }
+
+  const PANEL_CSS = [
+    "#osu-fav-list::-webkit-scrollbar,#osu-fav-settings::-webkit-scrollbar{width:4px}",
+    "#osu-fav-list::-webkit-scrollbar-thumb,#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}",
+    "#osu-fav-list::-webkit-scrollbar-thumb:hover,#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}",
+    "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}",
+    "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}",
+    "html.osu-fav-panel-open,html.osu-fav-panel-open body{overscroll-behavior-x:none}",
+    `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior-x:contain;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
+    "#osu-local-fav-panel .olf-hdr{padding:10px 14px 8px;background:var(--osu-fav-surface);border-bottom:2px solid var(--osu-fav-accent);flex:0 0 auto;min-height:0;max-height:110px;box-sizing:border-box;overflow:hidden;transition:height 160ms ease,padding 160ms ease}",
+    "#osu-local-fav-panel .olf-hdr-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-icon-btn{background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
+    "#osu-local-fav-panel .olf-search{width:100%;height:40px;min-height:40px;max-height:40px;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;display:block}",
+    "#osu-local-fav-panel .olf-search:focus,#osu-local-fav-panel .olf-inp:focus{border-color:var(--osu-fav-accent)}",
+    "#osu-local-fav-panel .olf-toolbar{display:flex;flex-direction:column;gap:5px;padding:6px 14px;background:var(--osu-fav-surface);border-bottom:1px solid var(--osu-fav-border);flex-shrink:0}",
+    "#osu-local-fav-panel .olf-chip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:stretch}",
+    "#osu-local-fav-panel .olf-chip{font-size:10px;font-weight:500;padding:4px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;cursor:pointer;user-select:none;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%}",
+    "#osu-local-fav-panel .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-btn:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
+    "#osu-local-fav-panel .olf-btn-full{width:100%;text-align:center;padding:6px}",
+    "#osu-local-fav-panel .olf-content{flex:1 1 0%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}",
+    "#osu-fav-list{flex:1 1 0%;min-height:0;overflow-y:auto;padding:4px 0 58px;box-sizing:border-box}",
+    "#osu-fav-settings{flex:1 1 0%;min-height:0;overflow-y:auto;display:none;padding-bottom:42px;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-card{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #1e1e1e;align-items:center}",
+    "#osu-local-fav-panel .olf-card:hover{background:var(--osu-fav-surface)}",
+    "#osu-local-fav-panel .olf-cover{position:relative;width:56px;height:42px;border-radius:2px;overflow:hidden;flex-shrink:0;background:var(--osu-fav-surface);display:flex;align-items:center;justify-content:center;cursor:pointer}",
+    "#osu-local-fav-panel .olf-cover img{width:100%;height:100%;object-fit:cover;display:block}",
+    "#osu-local-fav-panel .osu-fav-dim-overlay{position:absolute;inset:0;background:rgba(51,51,51,var(--osu-fav-idle-dim,0));transition:background 0.15s;pointer-events:none}",
+    "#osu-local-fav-panel .osu-fav-preview-btn{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;font-size:11px;padding:2px 6px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);cursor:pointer;text-align:center;line-height:1;opacity:var(--osu-fav-idle-opacity,0.15);transition:opacity 0.15s}",
+    "#osu-local-fav-panel .olf-info{flex:1;min-width:0}",
+    "#osu-local-fav-panel .osu-fav-title{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}",
+    "#osu-local-fav-panel .olf-explicit{font-size:7px;color:#f6c243;border:1px solid #f6c243;border-radius:2px;padding:0 3px;margin-left:4px;vertical-align:middle;font-weight:600}",
+    "#osu-local-fav-panel .olf-artist-row{font-size:10px;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:flex;align-items:center;gap:4px}",
+    "#osu-local-fav-panel .osu-fav-fa-badge{font-size:7px;color:#66ccff;border:1px solid #66ccff;border-radius:2px;padding:0 3px;vertical-align:middle;font-weight:600;flex-shrink:0}",
+    "#osu-local-fav-panel .olf-meta{display:flex;gap:5px;align-items:center;margin-top:2px}",
+    "#osu-local-fav-panel .olf-creator{font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}",
+    "#osu-local-fav-panel .olf-date-row{display:flex;align-items:center;gap:5px;margin-top:1px}",
+    "#osu-local-fav-panel .olf-date{font-size:9px;color:var(--osu-fav-muted-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "#osu-local-fav-panel .olf-coll-btn{font-size:8px;font-weight:600;padding:1px 5px;border-radius:2px;flex-shrink:0;cursor:pointer;background:transparent;border:1px solid var(--osu-fav-border);color:var(--osu-fav-muted)}",
+    "#osu-local-fav-panel .osu-fav-progress-wrap{height:2px;background:var(--osu-fav-border);border-radius:1px;margin-top:3px;overflow:hidden;display:none}",
+    "#osu-local-fav-panel .osu-fav-progress-bar{height:100%;width:0%;background:var(--osu-fav-accent);border-radius:1px}",
+    "#osu-local-fav-panel .olf-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;justify-content:center}",
+    "#osu-local-fav-panel .olf-act{font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);cursor:pointer;text-align:center;text-decoration:none;display:block;white-space:nowrap;width:100%;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-act:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
+    "#osu-local-fav-panel .olf-act-del:hover{border-color:#e55;color:#e55}",
+    "#osu-fav-nowplaying{display:none;position:relative;align-items:center;border-top:1px solid var(--osu-fav-border);border-bottom:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);margin-top:0;overflow:hidden;box-sizing:border-box;height:74px!important;min-height:74px!important;max-height:74px!important;flex:0 0 74px!important;padding:8px 12px!important;gap:10px!important}",
+    "#osu-fav-nowplaying .osu-fav-np-thumb{position:relative;z-index:2;border-radius:3px;object-fit:cover;background:var(--osu-fav-panel-bg);display:block;flex-shrink:0;border:1px solid rgba(255,255,255,.08);width:54px!important;height:54px!important}",
+    "#osu-fav-nowplaying .osu-fav-np-title{color:var(--osu-fav-text-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;line-height:1.3!important}",
+    "#osu-fav-nowplaying .osu-fav-np-artist{color:var(--osu-fav-secondary-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important;line-height:1.25!important;margin-top:3px!important}",
+    "#osu-fav-nowplaying .osu-fav-np-controls{position:relative;z-index:2;display:flex;align-items:center;flex-shrink:0;gap:5px!important}",
+    "#osu-fav-nowplaying .osu-fav-np-btn{background:rgba(17,17,17,.46);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;width:38px!important;height:38px!important;padding:7px!important}",
+    "#osu-fav-footer-status{width:100%;box-sizing:border-box;border-top:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);font-size:10px;color:var(--osu-fav-muted-strong);text-align:center;cursor:pointer;user-select:none;overflow:hidden;height:29px!important;min-height:29px!important;max-height:29px!important;padding:6px 14px!important;line-height:15px!important}",
+    "#osu-fav-footer-status:hover{color:var(--osu-fav-accent)}",
+    "#osu-fav-bottom-bar{position:absolute;left:0;right:0;bottom:0;z-index:20;overflow:hidden;background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);box-sizing:border-box;height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important}",
+    "#osu-local-fav-panel .olf-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--osu-fav-accent);padding:14px 0 8px}",
+    "#osu-local-fav-panel .olf-div{height:1px;background:var(--osu-fav-divider);margin:4px 0}",
+    "#osu-local-fav-panel .olf-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}",
+    "#osu-local-fav-panel .olf-row-lbl{font-size:11px;color:var(--osu-fav-text);font-weight:500}",
+    "#osu-local-fav-panel .olf-row-sub{font-size:10px;color:var(--osu-fav-muted);margin-top:2px;line-height:1.4}",
+    "#osu-local-fav-panel .olf-hint{font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:8px}",
+    "#osu-local-fav-panel .olf-inp{width:100%;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none}",
+    "#osu-local-fav-panel .olf-select{background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:10px;font-family:inherit;padding:4px 6px;cursor:pointer;flex-shrink:0;max-width:150px}",
+    "#osu-local-fav-panel .olf-status-row{display:flex;align-items:center;gap:6px;margin-bottom:10px}",
+    "#osu-local-fav-panel .olf-dot{width:6px;height:6px;border-radius:50%;background:#4caf50;flex-shrink:0}",
+    `#osu-local-fav-panel .olf-popup,.olf-popup{position:fixed;z-index:100002;background:var(--osu-fav-surface);border:1px solid var(--osu-fav-border);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.5);padding:4px;font-family:${FONT_STACK}}`,
+    ".olf-menu-row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 10px;font-size:11px;color:var(--osu-fav-text);background:transparent;border:none;border-radius:3px;cursor:pointer;white-space:nowrap;box-sizing:border-box;text-decoration:none}",
+    ".olf-menu-row:hover{background:var(--osu-fav-surface-alt)}",
+    ".olf-menu-inp{flex:1;min-width:0;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:10px;padding:4px 6px;outline:none;box-sizing:border-box}",
+    `.olf-toast{position:fixed;bottom:20px;z-index:100001;background:var(--osu-fav-divider);border:1px solid var(--osu-fav-border-strong);border-radius:4px;padding:7px 14px;font-size:12px;color:var(--osu-fav-text);box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none;transition:opacity 0.2s ease;font-family:${FONT_STACK}}`,
+    ".olf-toast--err{z-index:100002;max-width:320px;background:#2a1414;border-color:#6b2222;padding:8px 14px;line-height:1.4;color:#f5b8b8}",
+    "@media(max-width:600px){#osu-local-fav-panel>div:first-child{min-height:0!important;max-height:100px!important;box-sizing:border-box!important;overflow:hidden!important}#osu-local-fav-panel button[title=Settings],#osu-local-fav-panel button[title=Close]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important}#osu-local-fav-panel input[type=text]{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important}#osu-fav-nowplaying{height:76px!important;min-height:76px!important;max-height:76px!important;flex:0 0 76px!important;padding:8px 10px!important;gap:8px!important;padding-bottom:8px!important}#osu-fav-nowplaying .osu-fav-np-thumb{width:50px!important;height:50px!important}#osu-fav-nowplaying .osu-fav-np-controls{gap:3px!important}#osu-fav-nowplaying .osu-fav-np-btn{width:34px!important;height:34px!important;padding:6px!important}#osu-fav-nowplaying .osu-fav-np-title{font-size:12px!important}#osu-fav-nowplaying .osu-fav-np-artist{font-size:10px!important}#osu-fav-nowplaying .osu-fav-np-info{min-width:72px!important}#osu-fav-footer-status{height:28px!important;min-height:28px!important;max-height:28px!important;padding:6px 10px!important;line-height:14px!important}}",
+  ].join("");
+
+  function ensurePanelStyles() {
+    if (document.getElementById("osu-fav-panel-style")) return;
+    document.head.appendChild(el("style", { id: "osu-fav-panel-style", text: PANEL_CSS }));
   }
   // ━━━━━━━━━━ src/ui/theme.js ━━━━━━━━━━
 
@@ -619,67 +851,62 @@
     activeOpacity: 0.8,
   };
 
-const THEME_PALETTES = {
-  neo: {
-    colors: {
-      "panel-bg": "#111", surface: "#1a1a1a", "surface-alt": "#242424", "floating-button-bg": "rgba(17,17,17,0.95)",
-      divider: "#222", border: "#333", "border-strong": "#444",
-      "muted-strong": "#555", muted: "#666", "muted-soft": "#888",
-      secondary: "#999", "secondary-soft": "#aaa", "secondary-bright": "#bbb",
-      "text-soft": "#ccc", text: "#ddd", "text-bright": "#eee",
-      "header-bg": "#1a1a1a", "header-bg-low": "#1a1a1a", "nav-bg": "#242424", "stats-bg": "#333",
-      "surface-soft": "#242424", "bio-box": "#1a1a1a", "mode-active": "#ff91bb",
-      "section-bar": "#444", heading: "#ff91bb", label: "#ddd",
-      "username-link": "#ff91bb", "login-link": "#ff91bb", "nav-text": "#ddd",
-      "chart-line": "#ff91bb", "rank-ss": "#ce7698",
+  const THEME_PALETTES = {
+    neo: {
+      colors: {
+        "panel-bg": "#111", surface: "#1a1a1a", "surface-alt": "#242424", "floating-button-bg": "rgba(17,17,17,0.95)",
+        divider: "#222", border: "#333", "border-strong": "#444",
+        "muted-strong": "#555", muted: "#666", "muted-soft": "#888",
+        secondary: "#999", "secondary-soft": "#aaa", "secondary-bright": "#bbb",
+        "text-soft": "#ccc", text: "#ddd", "text-bright": "#eee",
+        "header-bg": "#1a1a1a", "header-bg-low": "#1a1a1a", "nav-bg": "#242424", "stats-bg": "#333",
+        "surface-soft": "#242424", "bio-box": "#1a1a1a", "mode-active": "#ff91bb",
+        "section-bar": "#444", heading: "#ff91bb", label: "#ddd",
+        "username-link": "#ff91bb", "login-link": "#ff91bb", "nav-text": "#ddd",
+        "chart-line": "#ff91bb", "rank-ss": "#ce7698",
+      },
     },
-  },
-  modern: {
-    colors: {
-      "panel-bg": "#2a2226", surface: "#382e32", "surface-alt": "#46393f", "floating-button-bg": "#2a2226",
-      divider: "#2a2226", border: "#514047", "border-strong": "#6b505c",
-      "muted-strong": "#c8b8bf", muted: "#b8a8af", "muted-soft": "#a9959e",
-      secondary: "#d9a6bd", "secondary-soft": "#c8b8bf", "secondary-bright": "#ffffff",
-      "text-soft": "#ffffff", text: "#ffffff", "text-bright": "#ffffff",
-      "header-bg": "#2e1f25", "header-bg-low": "#2e1f25", "nav-bg": "#382e32", "stats-bg": "#46393f",
-      "surface-soft": "#46393f", "bio-box": "#382e32", "mode-active": "#514047",
-      "section-bar": "#514047", heading: "#ff66ab", label: "#ffffff",
-      "username-link": "#ff66ab", "login-link": "#ff66ab", "nav-text": "#e0d5da",
-      "chart-line": "#ff66ab", "rank-ss": "#ce1c9d",
+    modern: {
+      colors: {
+        "panel-bg": "#2a2226", surface: "#382e32", "surface-alt": "#46393f", "floating-button-bg": "#2a2226",
+        divider: "#2a2226", border: "#514047", "border-strong": "#6b505c",
+        "muted-strong": "#c8b8bf", muted: "#b8a8af", "muted-soft": "#a9959e",
+        secondary: "#d9a6bd", "secondary-soft": "#c8b8bf", "secondary-bright": "#ffffff",
+        "text-soft": "#ffffff", text: "#ffffff", "text-bright": "#ffffff",
+        "header-bg": "#2e1f25", "header-bg-low": "#2e1f25", "nav-bg": "#382e32", "stats-bg": "#46393f",
+        "surface-soft": "#46393f", "bio-box": "#382e32", "mode-active": "#514047",
+        "section-bar": "#514047", heading: "#ff66ab", label: "#ffffff",
+        "username-link": "#ff66ab", "login-link": "#ff66ab", "nav-text": "#e0d5da",
+        "chart-line": "#ff66ab", "rank-ss": "#ce1c9d",
+      },
     },
-  },
-  classic: {
-    colors: {
-      "panel-bg": "#e9e7e9", surface: "#dedbdf", "surface-alt": "#e5e2e6", "floating-button-bg": "#5f5f5f",
-      divider: "#d5d1d6", border: "#c5c0c8", "border-strong": "#aaa2ad",
-      "muted-strong": "#77717a", muted: "#77717a", "muted-soft": "#918a94",
-      secondary: "#625966", "secondary-soft": "#756b79", "secondary-bright": "#514956",
-      "text-soft": "#5e5762", text: "#49434d", "text-bright": "#38333c",
-      "header-bg": "#817985", "header-bg-low": "#a29aa5", "nav-bg": "#e3dfe4", "stats-bg": "#d3ced5",
-      "surface-soft": "#e7e3e8", "bio-box": "#e2dee4", "mode-active": "#d4cdd7",
-      "section-bar": "#c9c2cc", heading: "#75647a", label: "#655b6b",
-      "username-link": "#625c78", "login-link": "#625c78", "nav-text": "#514a56",
-      "chart-line": "#a97863", "rank-ss": "#aa718c",
+    classic: {
+      colors: {
+        "panel-bg": "#e9e7e9", surface: "#dedbdf", "surface-alt": "#e5e2e6", "floating-button-bg": "#5f5f5f",
+        divider: "#d5d1d6", border: "#c5c0c8", "border-strong": "#aaa2ad",
+        "muted-strong": "#77717a", muted: "#77717a", "muted-soft": "#918a94",
+        secondary: "#625966", "secondary-soft": "#756b79", "secondary-bright": "#514956",
+        "text-soft": "#5e5762", text: "#49434d", "text-bright": "#38333c",
+        "header-bg": "#817985", "header-bg-low": "#a29aa5", "nav-bg": "#e3dfe4", "stats-bg": "#d3ced5",
+        "surface-soft": "#e7e3e8", "bio-box": "#e2dee4", "mode-active": "#d4cdd7",
+        "section-bar": "#c9c2cc", heading: "#75647a", label: "#655b6b",
+        "username-link": "#625c78", "login-link": "#625c78", "nav-text": "#514a56",
+        "chart-line": "#a97863", "rank-ss": "#aa718c",
+      },
     },
-  }
-};
-function darkenHex(hex, amount = 0.25) {
+  };
+
+  function darkenHex(hex, amount = 0.25) {
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     if (!m) return hex;
-    const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
-    const [r, g, b] = [1, 2, 3].map((i) => clamp(parseInt(m[i], 16) * (1 - amount)));
-    return "#" + [r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("");
+    const rgb = [1, 2, 3].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(m[i], 16) * (1 - amount)))));
+    return "#" + rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
   }
 
   function getThemeSettings() {
     const storedStyle = GM_getValue(THEME_STYLE_KEY, THEME_DEFAULTS.style);
-    const style = Object.prototype.hasOwnProperty.call(THEME_PALETTES, storedStyle)
-      ? storedStyle
-      : THEME_DEFAULTS.style;
     return {
-      style,
-      // Accent and heart fill are independent user settings, not part of a
-      // style preset. Switching palettes must never rewrite or substitute them.
+      style: Object.prototype.hasOwnProperty.call(THEME_PALETTES, storedStyle) ? storedStyle : THEME_DEFAULTS.style,
       accent: GM_getValue(THEME_ACCENT_KEY, THEME_DEFAULTS.accent),
       heartColor: GM_getValue(THEME_HEART_KEY, THEME_DEFAULTS.heartColor),
       idleOpacity: GM_getValue(THEME_IDLE_OPACITY_KEY, THEME_DEFAULTS.idleOpacity),
@@ -692,11 +919,9 @@ function darkenHex(hex, amount = 0.25) {
   function applyTheme() {
     const t = getThemeSettings();
     const root = document.documentElement.style;
-    const palette = THEME_PALETTES[t.style];
-    for (const [name, value] of Object.entries(palette.colors)) {
+    for (const [name, value] of Object.entries(THEME_PALETTES[t.style].colors)) {
       root.setProperty(`--osu-fav-${name}`, value);
     }
-    root.setProperty("--osu-fav-floating-button-bg", palette.colors["floating-button-bg"]);
     root.setProperty("--osu-fav-accent", t.accent);
     root.setProperty("--osu-fav-accent-dark", darkenHex(t.accent));
     root.setProperty("--osu-fav-heart-color", t.heartColor);
@@ -706,103 +931,41 @@ function darkenHex(hex, amount = 0.25) {
     root.setProperty("--osu-fav-active-opacity", t.activeOpacity);
   }
 
-  const HEART_PATH =
-    "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+  const HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+  const iconSvg = (size, label, body) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="${label}">${body}</svg>`;
+
   function heartSVG(filled, size = 26) {
-    return filled
-      ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${HEART_PATH}" fill="var(--osu-fav-heart-color)"/></svg>`
-      : `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${HEART_PATH}" fill="none" stroke="var(--osu-fav-heart-color)" stroke-width="1.6"/></svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${HEART_PATH}" ${filled ? 'fill="var(--osu-fav-heart-color)"' : 'fill="none" stroke="var(--osu-fav-heart-color)" stroke-width="1.6"'}/></svg>`;
   }
-
-  function playSVG(size = 11) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="play"><path d="M8 5v14l11-7z"/></svg>`;
-  }
-
-  function pauseSVG(size = 11) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
-  }
-
-  function prevSVG(size = 14) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="previous"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>`;
-  }
-  function nextSVG(size = 14) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="next"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>`;
-  }
-  function shuffleSVG(size = 14) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="shuffle"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>`;
-  }
-  function loopSVG(size = 14) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="loop"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>`;
-  }
-  // ━━━━━━━━━━ src/ui/hover.js ━━━━━━━━━━
-
-  function hover(el, over, out) {
-    el.addEventListener("mouseenter", () => over(el));
-    el.addEventListener("mouseleave", () => out(el));
-    return el;
-  }
-
-  hover.props = function props(el, over, out) {
-    return hover(
-      el,
-      () => { for (const k in over) el.style[k] = over[k]; },
-      () => {
-        for (const k in over) el.style[k] = (out && k in out) ? out[k] : "";
-      },
-    );
-  };
-
-  hover.accent = function accent(el, guard) {
-    return hover(
-      el,
-      () => { if (!guard || guard()) { el.style.borderColor = "var(--osu-fav-accent)"; el.style.color = "var(--osu-fav-accent)"; } },
-      () => { if (!guard || guard()) { el.style.borderColor = "var(--osu-fav-border)"; el.style.color = "var(--osu-fav-secondary)"; } },
-    );
-  };
+  const playSVG = (size = 11) => iconSvg(size, "play", '<path d="M8 5v14l11-7z"/>');
+  const pauseSVG = (size = 11) => iconSvg(size, "pause", '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>');
+  const prevSVG = (size = 14) => iconSvg(size, "previous", '<path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>');
+  const nextSVG = (size = 14) => iconSvg(size, "next", '<path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>');
+  const shuffleSVG = (size = 14) => iconSvg(size, "shuffle", '<path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>');
+  const loopSVG = (size = 14) => iconSvg(size, "loop", '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/>');
   // ━━━━━━━━━━ src/data/mirrors.js ━━━━━━━━━━
 
+  const makeMirror = (key, label, defaultOn, videoUrl, novideoUrl) => ({
+    key,
+    settingKey: `osu_mirror_${key}`,
+    label,
+    defaultOn,
+    variants: (id) => {
+      const list = [{ key: "video", label, top: label, bottom: null, url: videoUrl(id) }];
+      if (novideoUrl) list.push({ key: "novideo", label: `${label} (no video)`, top: label, bottom: "no video", url: novideoUrl(id) });
+      return list;
+    },
+  });
+
   const MIRRORS = [
-    {
-      key: "beatconnect",
-      settingKey: "osu_mirror_beatconnect",
-      label: "Beatconnect",
-      defaultOn: true,
-      variants: (id) => [
-        { label: "Beatconnect", top: "Beatconnect", bottom: null, url: `https://beatconnect.io/b/${id}` },
-      ],
-    },
-    {
-      key: "nerinyan",
-      settingKey: "osu_mirror_nerinyan",
-      label: "NeriNyan",
-      defaultOn: true,
-      variants: (id) => [
-        { label: "NeriNyan", top: "NeriNyan", bottom: null, url: `https://api.nerinyan.moe/d/${id}` },
-        { label: "NeriNyan (no video)", top: "NeriNyan", bottom: "no video", url: `https://api.nerinyan.moe/d/${id}?nv=1` },
-      ],
-    },
-    {
-      key: "sayobot",
-      settingKey: "osu_mirror_sayobot",
-      label: "Sayobot",
-      defaultOn: false,
-      variants: (id) => [
-        { label: "Sayobot", top: "Sayobot", bottom: null, url: `https://dl.sayobot.cn/beatmaps/download/full/${id}` },
-        { label: "Sayobot (no video)", top: "Sayobot", bottom: "no video", url: `https://dl.sayobot.cn/beatmaps/download/novideo/${id}` },
-      ],
-    },
-    {
-      key: "mino",
-      settingKey: "osu_mirror_mino",
-      label: "Mino",
-      defaultOn: false,
-      variants: (id) => [{ label: "Mino", top: "Mino", bottom: null, url: `https://catboy.best/d/${id}` }],
-    },
+    makeMirror("beatconnect", "Beatconnect", true, (id) => `https://beatconnect.io/b/${id}`),
+    makeMirror("nerinyan", "NeriNyan", true, (id) => `https://api.nerinyan.moe/d/${id}`, (id) => `https://api.nerinyan.moe/d/${id}?nv=1`),
+    makeMirror("sayobot", "Sayobot", false, (id) => `https://dl.sayobot.cn/beatmaps/download/full/${id}`, (id) => `https://dl.sayobot.cn/beatmaps/download/novideo/${id}`),
+    makeMirror("mino", "Mino", false, (id) => `https://catboy.best/d/${id}`),
   ];
 
-  function isMirrorEnabled(mirror) {
-    return GM_getValue(mirror.settingKey, mirror.defaultOn);
-  }
+  const isMirrorEnabled = (mirror) => GM_getValue(mirror.settingKey, mirror.defaultOn);
 
   let _loggedInCache = null;
   let _loggedInCacheKey = null;
@@ -812,12 +975,7 @@ function darkenHex(hex, amount = 0.25) {
     const raw = el.textContent;
     if (_loggedInCache !== null && _loggedInCacheKey === raw) return _loggedInCache;
     let result = false;
-    try {
-      const data = JSON.parse(raw);
-      result = !!(data && data.id);
-    } catch (e) {
-      result = false;
-    }
+    try { result = !!JSON.parse(raw)?.id; } catch (_) {}
     _loggedInCache = result;
     _loggedInCacheKey = raw;
     return result;
@@ -838,9 +996,9 @@ function darkenHex(hex, amount = 0.25) {
       { key: "official_novideo", label: "Official Download (no video)" },
     ];
     MIRRORS.forEach((m) => {
-      m.variants("0").forEach((v, i) => {
+      m.variants("0").forEach((v) => {
         list.push({
-          key: i === 0 ? m.key : `${m.key}_novideo`,
+          key: v.key === "novideo" ? `${m.key}_novideo` : m.key,
           label: v.bottom ? `${v.top} (${v.bottom})` : v.top,
         });
       });
@@ -851,31 +1009,26 @@ function darkenHex(hex, amount = 0.25) {
   function resolveDefaultMirror(id) {
     const key = GM_getValue(DL_DEFAULT_MIRROR_KEY, "");
     if (!key) return null;
-
     if (key === "official" || key === "official_novideo") {
       if (!isLoggedIn()) return null;
+      const nv = key === "official_novideo";
       return {
-        label: key === "official_novideo" ? "Official Download (no video)" : "Official Download",
-        url: `https://osu.ppy.sh/beatmapsets/${id}/download${key === "official_novideo" ? "?noVideo=1" : ""}`,
+        label: nv ? "Official Download (no video)" : "Official Download",
+        url: `https://osu.ppy.sh/beatmapsets/${id}/download${nv ? "?noVideo=1" : ""}`,
       };
     }
-
     const novideo = key.endsWith("_novideo");
     const mirrorKey = novideo ? key.slice(0, -"_novideo".length) : key;
     const mirror = MIRRORS.find((m) => m.key === mirrorKey);
     if (!mirror || !isMirrorEnabled(mirror)) return null;
-
-    const variants = mirror.variants(id);
-    const variant = novideo ? variants[1] : variants[0];
-    if (!variant) return null;
-    return { label: variant.bottom ? `${variant.top} (${variant.bottom})` : variant.top, url: variant.url };
+    const v = mirror.variants(id).find((c) => c.key === (novideo ? "novideo" : "video"));
+    return v ? { label: v.bottom ? `${v.top} (${v.bottom})` : v.top, url: v.url } : null;
   }
   // ━━━━━━━━━━ src/api/previews.js ━━━━━━━━━━
 
   const PREVIEW_FULLSONG_KEY = "osu_preview_fullsong";
   const HINAI_MUSIC_API_BASE = "https://mirror.hinamizawa.ai/v3/osu/music";
-  const HINAI_MUSIC_USER_AGENT =
-    "osu-Local-Favorites https://github.com/starhollow2008/osu-local-favorites";
+  const HINAI_MUSIC_USER_AGENT = "osu-Local-Favorites https://github.com/starhollow2008/osu-local-favorites";
   const _hinaiSongRequests = new Map();
 
   function isFirefoxAndroid() {
@@ -883,61 +1036,52 @@ function darkenHex(hex, amount = 0.25) {
     return /Android/i.test(ua) && /Firefox\//i.test(ua);
   }
 
-  function fullSongPreviewsEnabled() {
-    return GM_getValue(PREVIEW_FULLSONG_KEY, true);
-  }
+  const fullSongPreviewsEnabled = () => GM_getValue(PREVIEW_FULLSONG_KEY, true);
+
   function previewSourceUrl(id, fallbackUrl) {
-    if (!fullSongPreviewsEnabled()) return fallbackUrl;
-    return `${HINAI_MUSIC_API_BASE}/audio/${id}`;
+    return fullSongPreviewsEnabled() ? `${HINAI_MUSIC_API_BASE}/audio/${id}` : fallbackUrl;
   }
 
   function fetchHinaiSong(id) {
     const key = String(id);
     if (_hinaiSongRequests.has(key)) return _hinaiSongRequests.get(key);
     const request = new Promise((resolve) => {
-      if (typeof GM_xmlhttpRequest !== "function") { resolve(null); return; }
+      if (typeof GM_xmlhttpRequest !== "function") return resolve(null);
       try {
         GM_xmlhttpRequest({
           method: "GET",
           url: `${HINAI_MUSIC_API_BASE}/song/${encodeURIComponent(key)}`,
-          headers: {
-            Accept: "application/json",
-            "User-Agent": HINAI_MUSIC_USER_AGENT,
-          },
+          headers: { Accept: "application/json", "User-Agent": HINAI_MUSIC_USER_AGENT },
           timeout: 10000,
-          onload: (response) => {
-            if (response.status < 200 || response.status >= 300) { resolve(null); return; }
+          onload: (r) => {
+            if (r.status < 200 || r.status >= 300) return resolve(null);
             try {
-              const song = JSON.parse(response.responseText);
+              const song = JSON.parse(r.responseText);
               resolve(song && String(song.beatmapset_id) === key ? song : null);
-            } catch (_) {
-              resolve(null);
-            }
+            } catch (_) { resolve(null); }
           },
           onerror: () => resolve(null),
           ontimeout: () => resolve(null),
         });
-      } catch (_) {
-        resolve(null);
-      }
+      } catch (_) { resolve(null); }
     });
     _hinaiSongRequests.set(key, request);
     return request;
   }
 
   function hinaiDurationSec(value) {
-    const duration = Number(value);
-    return Number.isFinite(duration) && duration >= 0 ? duration : null;
+    const d = Number(value);
+    return Number.isFinite(d) && d >= 0 ? d : null;
   }
 
   function storeHinaiSongMetadata(id, song) {
     const favs = getFavorites();
-    const fav = favs[String(id)];
+    const key = String(id);
+    const fav = favs[key];
     if (!fav || !song) return;
     const duration = hinaiDurationSec(song.duration_sec);
-    const changed = fav.duration_sec !== duration || fav.audio_cached !== song.audio_cached;
-    if (!changed) return;
-    favs[String(id)] = { ...fav, duration_sec: duration, audio_cached: song.audio_cached };
+    if (fav.duration_sec === duration && fav.audio_cached === song.audio_cached) return;
+    favs[key] = { ...fav, duration_sec: duration, audio_cached: song.audio_cached };
     setFavorites(favs);
     scheduleAutoBackup();
   }
@@ -947,35 +1091,61 @@ function darkenHex(hex, amount = 0.25) {
   const MUSIC_AUTONEXT_KEY = "osu_music_autonext";
   const MUSIC_SHUFFLE_KEY = "osu_music_shuffle";
   const MUSIC_VOLUME_KEY = "osu_music_volume";
-  function musicLoopEnabled() {
-    return GM_getValue(MUSIC_LOOP_KEY, false);
-  }
-  function musicAutoNextEnabled() {
-    return GM_getValue(MUSIC_AUTONEXT_KEY, false);
-  }
-  function musicShuffleEnabled() {
-    return GM_getValue(MUSIC_SHUFFLE_KEY, false);
-  }
+
+  const musicLoopEnabled = () => GM_getValue(MUSIC_LOOP_KEY, false);
+  const musicAutoNextEnabled = () => GM_getValue(MUSIC_AUTONEXT_KEY, false);
+  const musicShuffleEnabled = () => GM_getValue(MUSIC_SHUFFLE_KEY, false);
   function musicVolumePct() {
     const v = GM_getValue(MUSIC_VOLUME_KEY, 100);
     return typeof v === "number" && v >= 0 && v <= 100 ? v : 100;
+  }
+  // ━━━━━━━━━━ src/data/shuffle-navigation.js ━━━━━━━━━━
+
+  function nextQueueIndex(entries, currentId, direction, shuffle, history, random = Math.random) {
+    const count = entries.length;
+    if (!count) return -1;
+
+    const currentIndex = entries.findIndex(([id]) => id === currentId);
+    if (count === 1) {
+      if (history) history.previousId = null;
+      return 0;
+    }
+
+    if (shuffle) {
+      if (direction < 0) {
+        const previousIndex = history && history.previousId != null
+          ? entries.findIndex(([id]) => id === history.previousId)
+          : -1;
+        if (previousIndex >= 0 && previousIndex !== currentIndex) {
+          history.previousId = null;
+          return previousIndex;
+        }
+
+        return currentIndex < 0 ? count - 1 : (currentIndex - 1 + count) % count;
+      }
+
+      const slot = Math.min(count - 1, Math.max(0, Math.floor(random() * (currentIndex < 0 ? count : count - 1))));
+      const nextIndex = currentIndex < 0 || slot < currentIndex ? slot : slot + 1;
+      if (history) history.previousId = currentId == null ? null : currentId;
+      return nextIndex;
+    }
+
+    if (history) history.previousId = null;
+    if (currentIndex < 0) return direction > 0 ? 0 : count - 1;
+    return (currentIndex + direction + count) % count;
   }
   // ━━━━━━━━━━ src/data/media-cache-db.js ━━━━━━━━━━
 
   const CACHE_DURATION_KEY = "osu_cache_duration";
   const CACHE_CUSTOM_MINUTES_KEY = "osu_cache_custom_minutes";
-  const CACHE_DURATIONS_MIN = {
-    "30min": 30,
-    "1h": 60,
-    "6h": 6 * 60,
-    "12h": 12 * 60,
-    "24h": 24 * 60,
-    "1week": 7 * 24 * 60,
-    "1month": 30 * 24 * 60,
-  };
-  function cacheDurationMode() {
-    return GM_getValue(CACHE_DURATION_KEY, "24h");
-  }
+  const CACHE_SIZE_KEY = "osu_cache_max_size";
+  const CACHE_SIZE_CUSTOM_MB_KEY = "osu_cache_max_size_custom_mb";
+
+  const CACHE_DURATIONS_MIN = { "30min": 30, "1h": 60, "6h": 360, "12h": 720, "24h": 1440, "1week": 10080, "1month": 43200 };
+  const MB = 1024 * 1024;
+  const CACHE_SIZES_MB = { "100mb": 100, "250mb": 250, "512mb": 512, "1gb": 1024, "2gb": 2048, "5gb": 5120 };
+
+  const cacheDurationMode = () => GM_getValue(CACHE_DURATION_KEY, "24h");
   function cacheCustomMinutes() {
     const n = Number(GM_getValue(CACHE_CUSTOM_MINUTES_KEY, 60));
     return Number.isFinite(n) && n > 0 ? n : 60;
@@ -986,30 +1156,8 @@ function darkenHex(hex, amount = 0.25) {
     if (mode === "custom") return cacheCustomMinutes() * 60 * 1000;
     return (CACHE_DURATIONS_MIN[mode] || CACHE_DURATIONS_MIN["24h"]) * 60 * 1000;
   }
-  function formatCacheBytes(bytes) {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-  }
 
-  const CACHE_DB_NAME = "osu_local_favorites_media_cache";
-  const CACHE_STORE = "media";
-  const CACHE_DB_VERSION = 2;
-  const CHUNK_STORE = "media-chunks";
-  const CACHE_SIZE_KEY = "osu_cache_max_size";
-  const CACHE_SIZE_CUSTOM_MB_KEY = "osu_cache_max_size_custom_mb";
-  const MB = 1024 * 1024;
-  const CACHE_SIZES_MB = {
-    "100mb": 100,
-    "250mb": 250,
-    "512mb": 512,
-    "1gb": 1024,
-    "2gb": 2 * 1024,
-    "5gb": 5 * 1024,
-  };
-  function cacheSizeMode() {
-    return GM_getValue(CACHE_SIZE_KEY, "512mb");
-  }
+  const cacheSizeMode = () => GM_getValue(CACHE_SIZE_KEY, "512mb");
   function cacheSizeCustomMb() {
     const n = Number(GM_getValue(CACHE_SIZE_CUSTOM_MB_KEY, 512));
     return Number.isFinite(n) && n > 0 ? n : 512;
@@ -1020,24 +1168,33 @@ function darkenHex(hex, amount = 0.25) {
     if (mode === "custom") return cacheSizeCustomMb() * MB;
     return (CACHE_SIZES_MB[mode] || CACHE_SIZES_MB["512mb"]) * MB;
   }
+
+  function formatCacheBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < MB) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / MB).toFixed(1) + " MB";
+  }
+
+  const CACHE_DB_NAME = "osu_local_favorites_media_cache";
+  const CACHE_STORE = "media";
+  const CHUNK_STORE = "media-chunks";
+  const CACHE_DB_VERSION = 2;
   const CACHE_PRUNE_TARGET = 0.85;
   const PARTIAL_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const PRUNE_MIN_INTERVAL_MS = 60 * 1000;
+
   let _cacheDbPromise = null;
   const _forgotten = new Set();
+
   function openCacheDb() {
     if (_cacheDbPromise) return _cacheDbPromise;
     _cacheDbPromise = new Promise((resolve) => {
-      if (typeof indexedDB === "undefined") { resolve(null); return; }
+      if (typeof indexedDB === "undefined") return resolve(null);
       try {
         const req = indexedDB.open(CACHE_DB_NAME, CACHE_DB_VERSION);
         req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(CACHE_STORE)) {
-            req.result.createObjectStore(CACHE_STORE, { keyPath: "url" });
-          }
-          if (!req.result.objectStoreNames.contains(CHUNK_STORE)) {
-            req.result.createObjectStore(CHUNK_STORE, { keyPath: "key" });
-          }
+          if (!req.result.objectStoreNames.contains(CACHE_STORE)) req.result.createObjectStore(CACHE_STORE, { keyPath: "url" });
+          if (!req.result.objectStoreNames.contains(CHUNK_STORE)) req.result.createObjectStore(CHUNK_STORE, { keyPath: "key" });
         };
         req.onsuccess = () => {
           resolve(req.result);
@@ -1045,92 +1202,61 @@ function darkenHex(hex, amount = 0.25) {
         };
         req.onerror = () => resolve(null);
         req.onblocked = () => resolve(null);
-      } catch (e) {
-        resolve(null);
-      }
+      } catch (_) { resolve(null); }
     });
     return _cacheDbPromise;
   }
-  function cacheGet(url) {
-    return openCacheDb().then((db) => {
-      if (!db) return null;
-      return new Promise((resolve) => {
-        try {
-          const req = db.transaction(CACHE_STORE, "readonly").objectStore(CACHE_STORE).get(url);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        } catch (e) {
-          resolve(null);
-        }
-      });
-    });
-  }
-  function _putEntry(db, url, blob) {
+
+  function _idbReq(db, storeName, makeReq, fallback, mapResult = (r) => r) {
     return new Promise((resolve) => {
       try {
-        const tx = db.transaction(CACHE_STORE, "readwrite");
-        tx.objectStore(CACHE_STORE).put({ url, blob, cachedAt: Date.now() });
+        const req = makeReq(db.transaction(storeName, "readonly").objectStore(storeName));
+        req.onsuccess = () => resolve(mapResult(req.result));
+        req.onerror = () => resolve(fallback);
+      } catch (_) { resolve(fallback); }
+    });
+  }
+
+  function _idbTx(db, stores, work) {
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(stores, "readwrite");
+        work(tx);
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
         tx.onabort = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
+      } catch (_) { resolve(false); }
     });
   }
+
+  const cacheGet = (url) => openCacheDb().then((db) => (db ? _idbReq(db, CACHE_STORE, (s) => s.get(url), null, (r) => r || null) : null));
+  const _getAllRows = (db, store) => _idbReq(db, store, (s) => s.getAll(), [], (r) => r || []);
+  const _putEntry = (db, url, blob) => _idbTx(db, CACHE_STORE, (tx) => tx.objectStore(CACHE_STORE).put({ url, blob, cachedAt: Date.now() }));
+  const _deleteKeys = (db, store, keys) =>
+    keys.length ? _idbTx(db, store, (tx) => { const s = tx.objectStore(store); keys.forEach((k) => s.delete(k)); }) : Promise.resolve(true);
+
   function cachePut(url, blob) {
     return openCacheDb().then((db) => {
       if (!db || !blob) return false;
       _forgotten.delete(url);
-      return _putEntry(db, url, blob).then((ok) => {
-        if (ok) return true;
-        return _makeRoom(db, blob.size).then((freed) => (freed ? _putEntry(db, url, blob) : false));
-      });
+      return _putEntry(db, url, blob).then((ok) =>
+        ok ? true : _makeRoom(db, blob.size).then((freed) => (freed ? _putEntry(db, url, blob) : false)),
+      );
     });
   }
+
   function cacheClearAll() {
     _blobUrlCache.forEach((objUrl) => URL.revokeObjectURL(objUrl));
     _blobUrlCache.clear();
     return openCacheDb().then((db) => {
       if (!db) return;
-      return new Promise((resolve) => {
-        try {          const tx = db.transaction([CACHE_STORE, CHUNK_STORE], "readwrite");
-            tx.objectStore(CACHE_STORE).clear();
-            tx.objectStore(CHUNK_STORE).clear();
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
-        } catch (e) {
-          resolve();
-        }
+      return _idbTx(db, [CACHE_STORE, CHUNK_STORE], (tx) => {
+        tx.objectStore(CACHE_STORE).clear();
+        tx.objectStore(CHUNK_STORE).clear();
       });
     });
   }
-  function _getAllRows(db, storeName) {
-    return new Promise((resolve) => {
-      try {
-        const req = db.transaction(storeName, "readonly").objectStore(storeName).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => resolve([]);
-      } catch (e) {
-        resolve([]);
-      }
-    });
-  }
-  function _deleteKeys(db, storeName, keys) {
-    if (!keys.length) return Promise.resolve(true);
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(storeName, "readwrite");
-        const store = tx.objectStore(storeName);
-        keys.forEach((k) => store.delete(k));
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
-    });
-  }
+
   function _pickEvictions(rows, bytesToFree) {
     const picked = [];
     let freed = 0;
@@ -1144,6 +1270,7 @@ function darkenHex(hex, amount = 0.25) {
       });
     return { picked, freed };
   }
+
   function _makeRoom(db, bytes) {
     return _getAllRows(db, CACHE_STORE).then((rows) => {
       const { picked, freed } = _pickEvictions(rows, Math.max(bytes || 0, 1));
@@ -1163,9 +1290,7 @@ function darkenHex(hex, amount = 0.25) {
         if (!db) return;
         return Promise.all([_getAllRows(db, CACHE_STORE), _getAllRows(db, CHUNK_STORE)]).then(([rows, chunkRows]) => {
           const now = Date.now();
-          const mode = cacheDurationMode();
-          const ttl = mode === "never" ? Infinity : cacheDurationMs();
-
+          const ttl = cacheDurationMode() === "never" ? Infinity : cacheDurationMs();
           const expired = rows.filter((r) => ttl !== Infinity && now - (r.cachedAt || 0) >= ttl && !_blobUrlCache.has(r.url));
           const expiredSet = new Set(expired.map((r) => r.url));
           expired.forEach((r) => _memBlobs.delete(r.url));
@@ -1178,38 +1303,35 @@ function darkenHex(hex, amount = 0.25) {
             g.bytes += r.blob ? r.blob.size : 0;
             byUrl.set(r.url, g);
           });
-          const dropChunkUrls = [];
+          const dropChunkUrls = new Set();
           let partialKept = 0;
           byUrl.forEach((g, url) => {
-            const abandoned = now - g.newest >= PARTIAL_MAX_AGE_MS;
-            if ((abandoned || complete.has(url)) && !_activeStreamWrites.has(url)) dropChunkUrls.push(url);
+            if ((now - g.newest >= PARTIAL_MAX_AGE_MS || complete.has(url)) && !_activeStreamWrites.has(url)) dropChunkUrls.add(url);
             else partialKept += g.bytes;
           });
 
           const remaining = rows.filter((r) => !expiredSet.has(r.url));
           const total = remaining.reduce((n, r) => n + (r.blob ? r.blob.size : 0), 0) + partialKept;
-          let evicted = [];
           const maxBytes = cacheMaxBytes();
+          let evicted = [];
           if (maxBytes !== Infinity && total > maxBytes) {
             evicted = _pickEvictions(remaining, total - maxBytes * CACHE_PRUNE_TARGET).picked;
             evicted.forEach((u) => _memBlobs.delete(u));
           }
 
           const dropEntries = expired.map((r) => r.url).concat(evicted);
-          const chunkKeys = chunkRows.filter((r) => dropChunkUrls.indexOf(r.url) !== -1).map((r) => r.key);
+          const chunkKeys = chunkRows.filter((r) => dropChunkUrls.has(r.url)).map((r) => r.key);
           return _deleteKeys(db, CACHE_STORE, dropEntries).then(() => _deleteKeys(db, CHUNK_STORE, chunkKeys));
         });
       })
       .catch(() => {})
-      .then(() => {
-        _pruneRunning = null;
-      });
+      .then(() => { _pruneRunning = null; });
     return _pruneRunning;
   }
 
   function cacheStats() {
     return openCacheDb().then((db) => {
-      if (!db) return { count: 0, bytes: 0 };
+      if (!db) return { count: 0, bytes: 0, partialBytes: 0 };
       return new Promise((resolve) => {
         try {
           const tx = db.transaction([CACHE_STORE, CHUNK_STORE], "readonly");
@@ -1218,14 +1340,12 @@ function darkenHex(hex, amount = 0.25) {
           tx.oncomplete = () => {
             const rows = mediaReq.result || [];
             const chunks = chunkReq.result || [];
-            const mediaBytes = rows.reduce((sum, r) => sum + (r.blob ? r.blob.size : 0), 0);
-            const partialBytes = chunks.reduce((sum, r) => sum + (r.blob ? r.blob.size : 0), 0);
-            resolve({ count: rows.length, bytes: mediaBytes + partialBytes, partialBytes });
+            const sumSize = (arr) => arr.reduce((s, r) => s + (r.blob ? r.blob.size : 0), 0);
+            const partialBytes = sumSize(chunks);
+            resolve({ count: rows.length, bytes: sumSize(rows) + partialBytes, partialBytes });
           };
           tx.onerror = () => resolve({ count: 0, bytes: 0, partialBytes: 0 });
-        } catch (e) {
-          resolve({ count: 0, bytes: 0, partialBytes: 0 });
-        }
+        } catch (_) { resolve({ count: 0, bytes: 0, partialBytes: 0 }); }
       });
     });
   }
@@ -1239,24 +1359,14 @@ function darkenHex(hex, amount = 0.25) {
             url,
             responseType: "blob",
             timeout: 20000,
-            onload: (response) => {
-              if (response.status >= 200 && response.status < 300 && response.response) {
-                resolve(response.response);
-              } else {
-                resolve(null);
-              }
-            },
+            onload: (r) => resolve(r.status >= 200 && r.status < 300 && r.response ? r.response : null),
             onerror: () => resolve(null),
             ontimeout: () => resolve(null),
           });
-        } catch (e) {
-          resolve(null);
-        }
+        } catch (_) { resolve(null); }
       });
     }
-    return fetch(url)
-      .then((r) => (r.ok ? r.blob() : null))
-      .catch(() => null);
+    return fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
   }
 
   const _blobUrlCache = new Map();
@@ -1275,6 +1385,15 @@ function darkenHex(hex, amount = 0.25) {
     }
   }
 
+  function getOrCreateBlobUrl(url, blob) {
+    let objUrl = _blobUrlCache.get(url);
+    if (!objUrl) {
+      objUrl = URL.createObjectURL(blob);
+      _blobUrlCachePut(url, objUrl);
+    }
+    return objUrl;
+  }
+
   function isFreshEntry(entry) {
     if (!entry || !entry.blob) return false;
     const ttl = cacheDurationMs();
@@ -1285,13 +1404,10 @@ function darkenHex(hex, amount = 0.25) {
   const _memBlobs = new Map();
 
   function _rememberCachedBlob(url, blob, cachedAt) {
-    if (!url || !blob) return;
-    if (_forgotten.has(url)) return;
+    if (!url || !blob || _forgotten.has(url)) return;
     _memBlobs.delete(url);
     _memBlobs.set(url, { blob, cachedAt: cachedAt || Date.now() });
-    while (_memBlobs.size > MEM_BLOB_LIMIT) {
-      _memBlobs.delete(_memBlobs.keys().next().value);
-    }
+    while (_memBlobs.size > MEM_BLOB_LIMIT) _memBlobs.delete(_memBlobs.keys().next().value);
   }
 
   function getKnownCachedBlob(url) {
@@ -1307,14 +1423,11 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function hasFreshCachedCopy(url) {
-    if (!url) return Promise.resolve(false);
-    if (cacheDurationMode() === "never") return Promise.resolve(false);
+    if (!url || cacheDurationMode() === "never") return Promise.resolve(false);
     return cacheGet(url).then((entry) => {
-      if (isFreshEntry(entry)) {
-        _rememberCachedBlob(url, entry.blob, entry.cachedAt);
-        return true;
-      }
-      return false;
+      if (!isFreshEntry(entry)) return false;
+      _rememberCachedBlob(url, entry.blob, entry.cachedAt);
+      return true;
     });
   }
 
@@ -1322,9 +1435,9 @@ function darkenHex(hex, amount = 0.25) {
   const _bgFetches = new Map();
   const _bgWaiting = [];
   let _bgActive = 0;
+
   function _backgroundCacheFetch(url) {
-    const existing = _bgFetches.get(url);
-    if (existing) return existing;
+    if (_bgFetches.has(url)) return _bgFetches.get(url);
     const promise = new Promise((resolve) => {
       const run = () => {
         _bgActive++;
@@ -1347,19 +1460,9 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function resolveCachedMediaUrl(url) {
-    if (!url) return Promise.resolve(url);
-    if (cacheDurationMode() === "never") return Promise.resolve(url);
-
+    if (!url || cacheDurationMode() === "never") return Promise.resolve(url);
     return cacheGet(url).then((entry) => {
-      if (isFreshEntry(entry)) {
-        let objUrl = _blobUrlCache.get(url);
-        if (!objUrl) {
-          objUrl = URL.createObjectURL(entry.blob);
-          _blobUrlCachePut(url, objUrl);
-        }
-        return objUrl;
-      }
-
+      if (isFreshEntry(entry)) return getOrCreateBlobUrl(url, entry.blob);
       _backgroundCacheFetch(url).then((stored) => {
         if (!stored) return;
         const stale = _blobUrlCache.get(url);
@@ -1373,8 +1476,7 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function peekCachedBlob(url) {
-    if (!url) return Promise.resolve(null);
-    if (cacheDurationMode() === "never") return Promise.resolve(null);
+    if (!url || cacheDurationMode() === "never") return Promise.resolve(null);
     return cacheGet(url).then((entry) => {
       if (!isFreshEntry(entry)) return null;
       _rememberCachedBlob(url, entry.blob, entry.cachedAt);
@@ -1386,28 +1488,21 @@ function darkenHex(hex, amount = 0.25) {
   const _hydrating = new Map();
 
   function _prewarmLookup(url) {
-    const existing = _hydrating.get(url);
-    if (existing) return existing;
+    if (_hydrating.has(url)) return _hydrating.get(url);
     const promise = peekCachedBlob(url)
       .catch(() => null)
-      .then((blob) => {
-        _hydrating.delete(url);
-        return blob;
-      });
+      .then((blob) => { _hydrating.delete(url); return blob; });
     _hydrating.set(url, promise);
     return promise;
   }
 
   function prewarmCachedPreview(url) {
-    if (!url) return;
-    if (cacheDurationMode() === "never") return;
-    if (_memBlobs.has(url) || _forgotten.has(url)) return;
+    if (!url || cacheDurationMode() === "never" || _memBlobs.has(url) || _forgotten.has(url)) return;
     _prewarmLookup(url).catch(() => {});
   }
 
   function lookupCachedBlob(url, timeoutMs = CACHE_LOOKUP_TIMEOUT_MS) {
-    if (!url) return Promise.resolve(null);
-    if (cacheDurationMode() === "never") return Promise.resolve(null);
+    if (!url || cacheDurationMode() === "never") return Promise.resolve(null);
     const known = getKnownCachedBlob(url);
     if (known) return Promise.resolve(known);
     if (_forgotten.has(url)) return Promise.resolve(null);
@@ -1436,84 +1531,29 @@ function darkenHex(hex, amount = 0.25) {
       URL.revokeObjectURL(objUrl);
       _blobUrlCache.delete(url);
     }
-    return openCacheDb().then((db) => {
-      if (!db) return;
-      return _deleteEntry(db, url).then(() => _deleteChunks(db, url));
-    });
+    return openCacheDb().then((db) => (db ? _deleteEntry(db, url).then(() => _deleteChunks(db, url)) : undefined));
   }
 
-  const CHUNK_FLUSH_BYTES = 1024 * 1024;
+  const CHUNK_FLUSH_BYTES = MB;
   const _activeStreamWrites = new Map();
-
-  function _chunkKey(url, index) {
-    return url + "\u0000" + String(index).padStart(6, "0");
-  }
-  function _chunkRange(url) {
-    return IDBKeyRange.bound(url + "\u0000", url + "\u0000\uFFFF");
-  }
+  const _chunkKey = (url, index) => url + "\u0000" + String(index).padStart(6, "0");
+  const _chunkRange = (url) => IDBKeyRange.bound(url + "\u0000", url + "\u0000\uFFFF");
 
   function _readChunks(db, url) {
-    return new Promise((resolve) => {
-      try {
-        const req = db.transaction(CHUNK_STORE, "readonly").objectStore(CHUNK_STORE).getAll(_chunkRange(url));
-        req.onsuccess = () => {
-          const rows = (req.result || []).slice().sort((a, b) => a.index - b.index);
-          resolve({
-            chunks: rows,
-            bytes: rows.reduce((n, r) => n + (r.blob ? r.blob.size : 0), 0),
-            etag: (rows[0] && rows[0].etag) || "",
-            contentType: (rows[0] && rows[0].contentType) || "",
-          });
-        };
-        req.onerror = () => resolve({ chunks: [], bytes: 0, etag: "", contentType: "" });
-      } catch (e) {
-        resolve({ chunks: [], bytes: 0, etag: "", contentType: "" });
-      }
+    return _idbReq(db, CHUNK_STORE, (s) => s.getAll(_chunkRange(url)), { chunks: [], bytes: 0, etag: "", contentType: "" }, (res) => {
+      const rows = (res || []).slice().sort((a, b) => a.index - b.index);
+      return {
+        chunks: rows,
+        bytes: rows.reduce((n, r) => n + (r.blob ? r.blob.size : 0), 0),
+        etag: (rows[0] && rows[0].etag) || "",
+        contentType: (rows[0] && rows[0].contentType) || "",
+      };
     });
   }
 
-  function _writeChunkRows(db, rows) {
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(CHUNK_STORE, "readwrite");
-        const store = tx.objectStore(CHUNK_STORE);
-        rows.forEach((row) => store.put(row));
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
-    });
-  }
-
-  function _deleteChunks(db, url) {
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(CHUNK_STORE, "readwrite");
-        tx.objectStore(CHUNK_STORE).delete(_chunkRange(url));
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
-    });
-  }
-
-  function _deleteEntry(db, url) {
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(CACHE_STORE, "readwrite");
-        tx.objectStore(CACHE_STORE).delete(url);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
-    });
-  }
+  const _writeChunkRows = (db, rows) => _idbTx(db, CHUNK_STORE, (tx) => { const s = tx.objectStore(CHUNK_STORE); rows.forEach((r) => s.put(r)); });
+  const _deleteChunks = (db, url) => _idbTx(db, CHUNK_STORE, (tx) => tx.objectStore(CHUNK_STORE).delete(_chunkRange(url)));
+  const _deleteEntry = (db, url) => _idbTx(db, CACHE_STORE, (tx) => tx.objectStore(CACHE_STORE).delete(url));
 
   function _wholeFileFallback(db, url) {
     return gmFetchBlob(url).then((blob) => {
@@ -1536,13 +1576,7 @@ function darkenHex(hex, amount = 0.25) {
         await _deleteChunks(db, url);
         partial = { chunks: [], bytes: 0, etag: "", contentType: "" };
       }
-
-      const headers = {};
-      if (partial.bytes > 0) {
-        headers["Range"] = "bytes=" + partial.bytes + "-";
-        headers["If-Range"] = partial.etag;
-      }
-
+      const headers = partial.bytes > 0 ? { Range: "bytes=" + partial.bytes + "-", "If-Range": partial.etag } : {};
       const controller = new AbortController();
       state.controller = controller;
       const response = await fetch(url, { headers, signal: controller.signal });
@@ -1553,37 +1587,20 @@ function darkenHex(hex, amount = 0.25) {
 
       const contentType = response.headers.get("content-type") || partial.contentType || "audio/mpeg";
       const etag = response.headers.get("etag") || partial.etag || "";
-      let nextIndex = restarting
-        ? 0
-        : (partial.chunks.length ? partial.chunks[partial.chunks.length - 1].index + 1 : 0);
+      let nextIndex = restarting ? 0 : (partial.chunks.length ? partial.chunks[partial.chunks.length - 1].index + 1 : 0);
 
       const reader = response.body.getReader();
-      let pending = [];
-      let pendingBytes = 0;
-      let received = 0;
-      let writeFailed = false;
+      let pending = [], pendingBytes = 0, received = 0, writeFailed = false;
       const flushPending = async () => {
         if (!pending.length || writeFailed) return;
-        const pieces = pending;
-        const size = pendingBytes;
+        const pieces = pending, size = pendingBytes;
         pending = [];
         pendingBytes = 0;
         const index = nextIndex++;
-        const row = {
-          key: _chunkKey(url, index),
-          url,
-          index,
-          blob: new Blob(pieces, { type: contentType }),
-          contentType,
-          etag,
-          savedAt: Date.now(),
-        };
+        const row = { key: _chunkKey(url, index), url, index, blob: new Blob(pieces, { type: contentType }), contentType, etag, savedAt: Date.now() };
         let ok = await _writeChunkRows(db, [row]);
         if (!ok && (await _makeRoom(db, size))) ok = await _writeChunkRows(db, [row]);
-        if (!ok) {
-          writeFailed = true;
-          return;
-        }
+        if (!ok) { writeFailed = true; return; }
         wroteAnything = true;
       };
 
@@ -1615,7 +1632,7 @@ function darkenHex(hex, amount = 0.25) {
       _rememberCachedBlob(url, blob);
       pruneMediaCache();
       return true;
-    } catch (e) {
+    } catch (_) {
       if (state.cancelled) return false;
       return wroteAnything ? false : null;
     }
@@ -1624,18 +1641,14 @@ function darkenHex(hex, amount = 0.25) {
   async function _runStreamingWrite(url, isStillWanted, state) {
     const db = await openCacheDb();
     if (!db) return false;
-
     const entry = await cacheGet(url);
-    const fresh = isFreshEntry(entry);
-    if (fresh) {
+    if (isFreshEntry(entry)) {
       await _deleteChunks(db, url);
       return true;
     }
     if (entry) await _deleteEntry(db, url);
-
     const partial = await _readChunks(db, url);
     if (state.cancelled || !isStillWanted()) return false;
-
     if (typeof fetch === "function" && typeof AbortController === "function") {
       const viaFetch = await _streamViaFetch(db, url, partial, isStillWanted, state);
       if (viaFetch !== null) return viaFetch;
@@ -1644,293 +1657,214 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function startStreamingCacheWrite(url, opts = {}) {
-    if (!url) return Promise.resolve(false);
-    if (cacheDurationMode() === "never") return Promise.resolve(false);
-
+    if (!url || cacheDurationMode() === "never") return Promise.resolve(false);
     const existing = _activeStreamWrites.get(url);
     if (existing) return existing.promise;
 
     const isStillWanted = typeof opts.isStillWanted === "function" ? opts.isStillWanted : () => true;
     const state = { cancelled: false, controller: null };
-
     const promise = _runStreamingWrite(url, isStillWanted, state)
       .catch(() => false)
-      .then((ok) => {
-        _activeStreamWrites.delete(url);
-        return ok;
-      });
+      .then((ok) => { _activeStreamWrites.delete(url); return ok; });
 
     _activeStreamWrites.set(url, {
       promise,
       cancel: () => {
         state.cancelled = true;
-        if (state.controller) {
-          try { state.controller.abort(); } catch (e) {  }
-        }
+        if (state.controller) try { state.controller.abort(); } catch (_) {}
       },
     });
     return promise;
   }
-
   // ━━━━━━━━━━ src/data/session-state.js ━━━━━━━━━━
 
   const PANEL_STATE_KEY = "osu_lof_panel_state_v1";
   const PLAYBACK_STATE_KEY = "osu_lof_playback_state_v1";
-
   const PANEL_STATE_MAX_AGE_MS = 30 * 60 * 1000;
   const PLAYBACK_STATE_MAX_AGE_MS = 30 * 60 * 1000;
 
-  function loadPanelState() {
+  function loadFresh(key, maxAge) {
     try {
-      const s = GM_getValue(PANEL_STATE_KEY, null);
+      const s = GM_getValue(key, null);
       if (!s || typeof s !== "object" || s.v !== 1) return null;
-      if (Date.now() - (Number(s.at) || 0) > PANEL_STATE_MAX_AGE_MS) return null;
-      return s;
-    } catch (e) {
-      return null;
-    }
+      return Date.now() - (Number(s.at) || 0) <= maxAge ? s : null;
+    } catch (_) { return null; }
   }
 
-  function savePanelState(state) {
-    try {
-      GM_setValue(PANEL_STATE_KEY, Object.assign({ v: 1, at: Date.now() }, state));
-    } catch (e) {  }
+  function saveState(key, data) {
+    try { GM_setValue(key, data === null ? null : { v: 1, at: Date.now(), ...data }); } catch (_) {}
   }
 
-  function wasPanelOpen() {
-    const s = loadPanelState();
-    return !!(s && s.panelOpen);
-  }
+  const loadPanelState = () => loadFresh(PANEL_STATE_KEY, PANEL_STATE_MAX_AGE_MS);
+  const savePanelState = (state) => saveState(PANEL_STATE_KEY, state);
+  const wasPanelOpen = () => !!loadPanelState()?.panelOpen;
 
   function loadPlaybackState() {
-    try {
-      const s = GM_getValue(PLAYBACK_STATE_KEY, null);
-      if (!s || typeof s !== "object" || s.v !== 1) return null;
-      if (Date.now() - (Number(s.at) || 0) > PLAYBACK_STATE_MAX_AGE_MS) return null;
-      if (!s.id) return null;
-      return {
-        id: String(s.id),
-        position: Number(s.position) > 0 ? Number(s.position) : 0,
-        playing: !!s.playing,
-      };
-    } catch (e) {
-      return null;
-    }
+    const s = loadFresh(PLAYBACK_STATE_KEY, PLAYBACK_STATE_MAX_AGE_MS);
+    return s && s.id ? { id: String(s.id), position: Math.max(0, Number(s.position) || 0), playing: !!s.playing } : null;
   }
 
-  function savePlaybackState(id, position, playing) {
-    try {
-      GM_setValue(PLAYBACK_STATE_KEY, { v: 1, at: Date.now(), id: String(id), position: Number(position) || 0, playing: !!playing });
-    } catch (e) {  }
-  }
+  const savePlaybackState = (id, position, playing) =>
+    saveState(PLAYBACK_STATE_KEY, { id: String(id), position: Number(position) || 0, playing: !!playing });
 
-  function clearPlaybackState() {
-    try {
-      GM_setValue(PLAYBACK_STATE_KEY, null);
-    } catch (e) {  }
-  }
+  const clearPlaybackState = () => saveState(PLAYBACK_STATE_KEY, null);
 
   let _onPageHide = null;
   function flushOnPageHide(saveFn) {
     if (_onPageHide) window.removeEventListener("pagehide", _onPageHide);
-    _onPageHide = () => { try { saveFn(); } catch (e) {  } };
-    window.addEventListener("pagehide", _onPageHide);
+    _onPageHide = saveFn ? () => { try { saveFn(); } catch (_) {} } : null;
+    if (_onPageHide) window.addEventListener("pagehide", _onPageHide);
   }
   // ━━━━━━━━━━ src/ui/media-session.js ━━━━━━━━━━
 
-  function mediaSession() {
-    if (typeof navigator === "undefined") return null;
-    return "mediaSession" in navigator && navigator.mediaSession ? navigator.mediaSession : null;
-  }
+  const mediaSession = () => (typeof navigator !== "undefined" && navigator.mediaSession) || null;
+  const OSU_COVER_SIZES = { "list@2x": "300x210", card: "400x140", "card@2x": "800x280", cover: "900x250", "cover@2x": "1800x500" };
+  const PPY_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
 
-  const OSU_COVER_SIZES = [
-    ["list@2x", "300x210"],
-    ["card", "400x140"],
-    ["card@2x", "800x280"],
-    ["cover", "900x250"],
-    ["cover@2x", "1800x500"],
-  ];
-
-  function artworkEntry(src) {
-    if (!src) return null;
-    const entry = { src, type: "image/jpeg" };
-    const match = /\/covers\/([a-z@0-9]+)\.jpg/i.exec(src);
-    if (match) {
-      const known = OSU_COVER_SIZES.find(([name]) => name === match[1].toLowerCase());
-      if (known) entry.sizes = known[1];
-    }
-    return entry;
-  }
-
-  function buildArtwork(favorite, id) {
-    const covers = (favorite && favorite.covers) || {};
+  function buildArtwork(fav, id) {
+    const c = fav?.covers || {};
     const candidates = [
-      covers.list,
-      covers["list@2x"],
-      covers.card,
-      covers["card@2x"],
-      covers.cover,
+      c.list, c["list@2x"], c.card, c["card@2x"], c.cover,
       id ? `https://assets.ppy.sh/beatmaps/${id}/covers/list@2x.jpg` : null,
       id ? `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg` : null,
     ];
     const seen = new Set();
     const artwork = [];
     for (const src of candidates) {
-      if (!src || !/^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i.test(src) || seen.has(src)) continue;
+      if (!src || !PPY_HOST_RE.test(src) || seen.has(src)) continue;
       seen.add(src);
-      const entry = artworkEntry(src);
-      if (entry) artwork.push(entry);
+      const entry = { src, type: "image/jpeg" };
+      const m = /\/covers\/([a-z@0-9]+)\.jpg/i.exec(src);
+      if (m && OSU_COVER_SIZES[m[1].toLowerCase()]) entry.sizes = OSU_COVER_SIZES[m[1].toLowerCase()];
+      artwork.push(entry);
     }
     return artwork;
   }
 
   function setMediaSessionMetadata(audio, { force = false } = {}) {
     const session = mediaSession();
-    if (!session || typeof MediaMetadata !== "function") return;
-    if (!audio || !audio._npCurrentId) return;
-
-    const signature = [audio._npCurrentId, audio._npCurrentTitle, audio._npCurrentArtist].join("\u0000");
-    if (!force && audio._mediaSessionSignature === signature && session.metadata) return;
-
-    const fav = getFavorites()[audio._npCurrentId] || {};
+    if (!session || typeof MediaMetadata !== "function" || !audio?._npCurrentId) return;
+    const sig = `${audio._npCurrentId}\u0000${audio._npCurrentTitle}\u0000${audio._npCurrentArtist}`;
+    if (!force && audio._mediaSessionSignature === sig && session.metadata) return;
     try {
       session.metadata = new MediaMetadata({
         title: audio._npCurrentTitle || "Unknown",
         artist: audio._npCurrentArtist || "",
         album: "osu! Local Favorites",
-        artwork: buildArtwork(fav, audio._npCurrentId),
+        artwork: buildArtwork(getFavorites()[audio._npCurrentId], audio._npCurrentId),
       });
-      audio._mediaSessionSignature = signature;
-    } catch (_) {
-      audio._mediaSessionSignature = null;
-    }
+      audio._mediaSessionSignature = sig;
+    } catch (_) { audio._mediaSessionSignature = null; }
   }
 
   function setMediaSessionPlaybackState(state) {
-    const session = mediaSession();
-    if (!session) return;
-    try {
-      session.playbackState = state;
-    } catch (_) {}
-  }
-
-  function resolveDuration(audio) {
-    if (Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
-    const hinted = hinaiDurationSec(audio._hinaiDurationSec);
-    return hinted !== null && hinted > 0 ? hinted : null;
+    const s = mediaSession();
+    if (s) try { s.playbackState = state; } catch (_) {}
   }
 
   function updateMediaSessionPosition(audio) {
-    const session = mediaSession();
-    if (!session || typeof session.setPositionState !== "function") return;
-    const duration = resolveDuration(audio);
+    const s = mediaSession();
+    if (!s || typeof s.setPositionState !== "function") return;
+    const hinted = hinaiDurationSec(audio._hinaiDurationSec);
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (hinted > 0 ? hinted : null);
     if (duration === null) return;
-
     const rate = Number.isFinite(audio.playbackRate) && audio.playbackRate > 0 ? audio.playbackRate : 1;
-    const position = Math.min(Math.max(0, audio.currentTime || 0), duration);
     try {
-      session.setPositionState({ duration, playbackRate: rate, position });
-    } catch (_) {
-    }
-  }
-
-  function clearPositionState() {
-    const session = mediaSession();
-    if (!session || typeof session.setPositionState !== "function") return;
-    try {
-      session.setPositionState();
+      s.setPositionState({ duration, playbackRate: rate, position: Math.min(Math.max(0, audio.currentTime || 0), duration) });
     } catch (_) {}
   }
 
   function setHandler(session, action, handler) {
-    try {
-      session.setActionHandler(action, handler);
-      return true;
-    } catch (_) {
-      return false;
-    }
+    try { session.setActionHandler(action, handler); } catch (_) {}
   }
 
   function refreshMediaSessionQueueActions(audio) {
-    const session = mediaSession();
-    if (!session || typeof session.setActionHandler !== "function") return;
+    const s = mediaSession();
+    if (!s || typeof s.setActionHandler !== "function") return;
     const hasQueue = typeof audio._queueAdvance === "function";
-    setHandler(session, "previoustrack", hasQueue ? () => audio._queueAdvance(-1, {}) : null);
-    setHandler(session, "nexttrack", hasQueue ? () => audio._queueAdvance(1, {}) : null);
+    setHandler(s, "previoustrack", hasQueue ? () => audio._queueAdvance(-1, {}) : null);
+    setHandler(s, "nexttrack", hasQueue ? () => audio._queueAdvance(1, {}) : null);
   }
 
   function bindMediaSessionActions(audio) {
-    const session = mediaSession();
-    if (!session || typeof session.setActionHandler !== "function") return;
+    const s = mediaSession();
+    if (!s || typeof s.setActionHandler !== "function") return;
+    const offset = (d) => (Number.isFinite(d?.seekOffset) ? d.seekOffset : 10);
+    const end = () => (Number.isFinite(audio.duration) ? audio.duration : Infinity);
 
-    const seekOffsetOf = (details, fallback = 10) =>
-      Number.isFinite(details && details.seekOffset) ? details.seekOffset : fallback;
-    const endOf = () => (Number.isFinite(audio.duration) ? audio.duration : Infinity);
-
-    setHandler(session, "play", () => {
-      const started = audio.play();
-      if (started && typeof started.catch === "function") started.catch(() => {});
-    });
-    setHandler(session, "pause", () => audio.pause());
-    setHandler(session, "stop", () => {
+    setHandler(s, "play", () => audio.play()?.catch?.(() => {}));
+    setHandler(s, "pause", () => audio.pause());
+    setHandler(s, "stop", () => {
       audio.pause();
-      try {
-        audio.currentTime = 0;
-      } catch (_) {}
+      try { audio.currentTime = 0; } catch (_) {}
       clearMediaSession();
     });
-    setHandler(session, "seekbackward", (details) => {
-      audio.currentTime = Math.max(0, audio.currentTime - seekOffsetOf(details));
+    setHandler(s, "seekbackward", (d) => { audio.currentTime = Math.max(0, audio.currentTime - offset(d)); updateMediaSessionPosition(audio); });
+    setHandler(s, "seekforward", (d) => { audio.currentTime = Math.min(end(), audio.currentTime + offset(d)); updateMediaSessionPosition(audio); });
+    setHandler(s, "seekto", (d) => {
+      if (!d || !Number.isFinite(d.seekTime)) return;
+      const target = Math.max(0, Math.min(end(), d.seekTime));
+      if (d.fastSeek && typeof audio.fastSeek === "function") {
+        try { audio.fastSeek(target); } catch (_) { audio.currentTime = target; }
+      } else audio.currentTime = target;
       updateMediaSessionPosition(audio);
     });
-    setHandler(session, "seekforward", (details) => {
-      audio.currentTime = Math.min(endOf(), audio.currentTime + seekOffsetOf(details));
-      updateMediaSessionPosition(audio);
-    });
-    setHandler(session, "seekto", (details) => {
-      if (!details || !Number.isFinite(details.seekTime)) return;
-      const target = Math.max(0, Math.min(endOf(), details.seekTime));
-      if (details.fastSeek && typeof audio.fastSeek === "function") {
-        try {
-          audio.fastSeek(target);
-        } catch (_) {
-          audio.currentTime = target;
-        }
-      } else {
-        audio.currentTime = target;
-      }
-      updateMediaSessionPosition(audio);
-    });
-
     refreshMediaSessionQueueActions(audio);
   }
 
   function clearMediaSession(audio) {
-    const session = mediaSession();
-    if (!session) return;
-    try {
-      session.metadata = null;
-    } catch (_) {}
+    const s = mediaSession();
+    if (!s) return;
+    try { s.metadata = null; } catch (_) {}
     if (audio) audio._mediaSessionSignature = null;
-    clearPositionState();
+    if (typeof s.setPositionState === "function") try { s.setPositionState(); } catch (_) {}
     setMediaSessionPlaybackState("none");
   }
   // ━━━━━━━━━━ src/ui/audio-player.js ━━━━━━━━━━
 
   const PLAYBACK_SAVE_INTERVAL_MS = 5000;
+  const SHORT_CLIP_MAX_SECONDS = 35;
   let _lastPlaybackSaveAt = 0;
-  function persistPlaybackState(audio) {
+
+  function persistPlaybackState(audio, force = false) {
     const now = Date.now();
-    if (now - _lastPlaybackSaveAt < PLAYBACK_SAVE_INTERVAL_MS) return;
+    if (!force && now - _lastPlaybackSaveAt < PLAYBACK_SAVE_INTERVAL_MS) return;
     _lastPlaybackSaveAt = now;
     savePlaybackState(audio._npCurrentId, audio.currentTime, !audio.paused);
   }
 
-  function persistPlaybackStateNow(audio) {
-    _lastPlaybackSaveAt = Date.now();
-    savePlaybackState(audio._npCurrentId, audio.currentTime, !audio.paused);
+  function setCardPlayVisual(btn, dim, barWrap, playing) {
+    if (btn) {
+      if (btn._playing !== playing) btn.innerHTML = playing ? pauseSVG() : playSVG();
+      btn._playing = playing;
+      btn.style.opacity = playing ? "var(--osu-fav-active-opacity, 0.8)" : "var(--osu-fav-idle-opacity, 0.15)";
+      btn.style.borderColor = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
+      btn.style.color = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
+    }
+    if (barWrap) barWrap.style.display = playing ? "block" : "none";
+    if (dim) dim.style.background = playing ? "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))" : "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
   }
-  const SHORT_CLIP_MAX_SECONDS = 35;
+
+  function resetActiveCardUI(audio) {
+    setCardPlayVisual(audio._activeBtn, audio._activeDim, audio._activeBar?.parentElement, false);
+    if (audio._activeBar) audio._activeBar.style.width = "0%";
+    audio._activeBtn = audio._activeBar = audio._activeDim = null;
+    if (audio._npProgressBar) audio._npProgressBar.style.width = "0%";
+  }
+
+  function handleTrackEnded(audio, advance) {
+    if (musicLoopEnabled()) {
+      try { audio.currentTime = 0; } catch {}
+      audio.play()?.catch?.(() => {
+        setMediaSessionPlaybackState("paused");
+        if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
+      });
+    } else if (musicAutoNextEnabled() && advance) {
+      advance(1, {});
+    } else {
+      stopPlayback(audio);
+    }
+  }
 
   function ensureAudio() {
     if (window._osuFavAudio) return window._osuFavAudio;
@@ -1943,32 +1877,19 @@ function darkenHex(hex, amount = 0.25) {
     audio.volume = musicVolumePct() / 100;
     (document.body || document.documentElement).appendChild(audio);
     window._osuFavAudio = audio;
-    flushOnPageHide(() => persistPlaybackStateNow(audio));
-    audio._activeBtn = null;
-    audio._activeBar = null;
-    audio._activeDim = null;
-    audio._npBar = null;
-    audio._npTitle = null;
-    audio._npArtist = null;
-    audio._npPlayBtn = null;
-    audio._npProgressBar = null;
-    audio._npThumb = null;
-    audio._npBg = null;
-    audio._npCurrentId = null;
-    audio._npCurrentTitle = "";
-    audio._npCurrentArtist = "";
-    audio._queueNavigated = false;
-    audio._queueDirection = 1;
-    audio._queueSkipAttempt = 0;
-    audio._queueAdvance = null;
-    audio._fallbackPreviewUrl = null;
-    audio._usingFullSongSource = false;
-    audio._sourceFallbackAttempted = false;
-    audio._hinaiDurationSec = null;
-    audio._activeCacheKey = null;
-    audio._usingBlobCache = false;
-    audio._playRequestSeq = 0;
-    audio._pendingSourceId = null;
+    flushOnPageHide(() => persistPlaybackState(audio, true));
+
+    Object.assign(audio, {
+      _activeBtn: null, _activeBar: null, _activeDim: null,
+      _npBar: null, _npTitle: null, _npArtist: null, _npPlayBtn: null, _npProgressBar: null, _npThumb: null, _npBg: null,
+      _npCurrentId: null, _npCurrentTitle: "", _npCurrentArtist: "",
+      _queueNavigated: false, _queueDirection: 1, _queueSkipAttempt: 0, _queueAdvance: null,
+      _shufflePreviousId: null,
+      _fallbackPreviewUrl: null, _usingFullSongSource: false, _sourceFallbackAttempted: false, _hinaiDurationSec: null,
+      _activeCacheKey: null, _usingBlobCache: false, _playRequestSeq: 0, _pendingSourceId: null, _mediaSessionSignature: null,
+      _updateMediaSessionPositionState: () => updateMediaSessionPosition(audio),
+    });
+    bindMediaSessionActions(audio);
 
     audio.addEventListener("timeupdate", () => {
       const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
@@ -1977,42 +1898,30 @@ function darkenHex(hex, amount = 0.25) {
       persistPlaybackState(audio);
     });
 
-    audio._mediaSessionSignature = null;
-
-    audio._updateMediaSessionPositionState = () => updateMediaSessionPosition(audio);
-    bindMediaSessionActions(audio);
-
     audio.addEventListener("play", () => {
       if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = pauseSVG();
       setMediaSessionMetadata(audio);
       refreshMediaSessionQueueActions(audio);
       setMediaSessionPlaybackState("playing");
       updateMediaSessionPosition(audio);
-      persistPlaybackStateNow(audio);
+      persistPlaybackState(audio, true);
     });
     audio.addEventListener("pause", () => {
       if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
       if (!audio.ended) setMediaSessionPlaybackState("paused");
       updateMediaSessionPosition(audio);
-      persistPlaybackStateNow(audio);
+      persistPlaybackState(audio, true);
     });
+
     const syncPosition = () => updateMediaSessionPosition(audio);
-    audio.addEventListener("seeked", syncPosition);
-    audio.addEventListener("durationchange", syncPosition);
-    audio.addEventListener("ratechange", syncPosition);
+    ["seeked", "durationchange", "ratechange"].forEach((ev) => audio.addEventListener(ev, syncPosition));
 
     function fallbackToOfficialPreview(sourceAtEvent) {
-      const mirrorUrl = audio._activePreviewUrl;
       const currentSource = audio.currentSrc || audio.src;
       const fallbackUrl = audio._fallbackPreviewUrl;
-      if (
-        !audio._usingFullSongSource ||
-        audio._sourceFallbackAttempted ||
-        !fallbackUrl ||
-        !mirrorUrl ||
-        (sourceAtEvent && currentSource !== sourceAtEvent)
-      ) return false;
-
+      if (!audio._usingFullSongSource || audio._sourceFallbackAttempted || !fallbackUrl || !audio._activePreviewUrl || (sourceAtEvent && currentSource !== sourceAtEvent)) {
+        return false;
+      }
       audio._sourceFallbackAttempted = true;
       audio._usingFullSongSource = false;
       audio._hinaiDurationSec = null;
@@ -2022,12 +1931,7 @@ function darkenHex(hex, amount = 0.25) {
       let fallbackSource = fallbackUrl;
       const cachedFallback = getKnownCachedBlob(fallbackUrl);
       if (cachedFallback) {
-        let objUrl = _blobUrlCache.get(fallbackUrl);
-        if (!objUrl) {
-          objUrl = URL.createObjectURL(cachedFallback);
-          _blobUrlCache.set(fallbackUrl, objUrl);
-        }
-        fallbackSource = objUrl;
+        fallbackSource = getOrCreateBlobUrl(fallbackUrl, cachedFallback);
         audio._usingBlobCache = true;
       } else {
         prewarmCachedPreview(fallbackUrl);
@@ -2037,46 +1941,24 @@ function darkenHex(hex, amount = 0.25) {
       audio.load();
 
       const fallbackTrackId = audio._npCurrentId;
-      const keepFallbackMiniPlayerVisible = () => {
-        if (
-          audio._npCurrentId !== fallbackTrackId ||
-          audio._activePreviewUrl !== fallbackSource ||
-          audio.ended ||
-          !audio._npBar
-        ) return;
+      const keepMiniPlayer = () => {
+        if (audio._npCurrentId !== fallbackTrackId || audio._activePreviewUrl !== fallbackSource || audio.ended || !audio._npBar) return;
         const bottomBar = audio._npBar.closest("#osu-fav-bottom-bar");
-        if (!bottomBar || bottomBar.dataset.view !== "settings") {
-          audio._npBar.style.display = "flex";
-        }
+        if (!bottomBar || bottomBar.dataset.view !== "settings") audio._npBar.style.display = "flex";
       };
-      keepFallbackMiniPlayerVisible();
-      setTimeout(keepFallbackMiniPlayerVisible, 0);
-      setTimeout(keepFallbackMiniPlayerVisible, 300);
+      keepMiniPlayer();
+      setTimeout(keepMiniPlayer, 0);
+      setTimeout(keepMiniPlayer, 300);
 
-      const retry = audio.play();
-      if (retry && typeof retry.catch === "function") {
-        retry.catch(() => {
-          keepFallbackMiniPlayerVisible();
-        });
-      }
+      audio.play()?.catch?.(keepMiniPlayer);
       return true;
     }
 
-    function hinaiReturnedPreview(audioEl) {
-      if (!Number.isFinite(audioEl.duration)) return false;
-      const expectedDuration = hinaiDurationSec(audioEl._hinaiDurationSec);
-      if (expectedDuration !== null) {
-        const margin = Math.max(2, expectedDuration * 0.01);
-        return audioEl.duration + margin < expectedDuration;
-      }
-      return audioEl.duration <= SHORT_CLIP_MAX_SECONDS;
-    }
-
     audio._maybeFallbackToOfficial = () => {
-      if (audio._usingFullSongSource && hinaiReturnedPreview(audio)) {
-        return fallbackToOfficialPreview(audio.currentSrc || audio.src);
-      }
-      return false;
+      if (!audio._usingFullSongSource || !Number.isFinite(audio.duration)) return false;
+      const expected = hinaiDurationSec(audio._hinaiDurationSec);
+      const isShort = expected !== null ? audio.duration + Math.max(2, expected * 0.01) < expected : audio.duration <= SHORT_CLIP_MAX_SECONDS;
+      return isShort ? fallbackToOfficialPreview(audio.currentSrc || audio.src) : false;
     };
 
     audio.addEventListener("loadedmetadata", () => {
@@ -2087,7 +1969,6 @@ function darkenHex(hex, amount = 0.25) {
 
     audio.addEventListener("error", () => {
       const currentSource = audio.currentSrc || audio.src;
-
       if (audio._usingBlobCache && audio._activeCacheKey) {
         const failedKey = audio._activeCacheKey;
         const resumeAt = audio.currentTime;
@@ -2096,72 +1977,26 @@ function darkenHex(hex, amount = 0.25) {
         audio._activePreviewUrl = failedKey;
         audio.src = failedKey;
         audio.load();
-        try {
-          audio.currentTime = resumeAt;
-        } catch (e) {
-        }
-        const retry = audio.play();
-        if (retry && typeof retry.catch === "function") {
-          retry.catch(() => resetPlaybackAfterError(audio));
-        }
+        try { audio.currentTime = resumeAt; } catch (_) {}
+        audio.play()?.catch?.(() => stopPlayback(audio));
         return;
       }
-
-      if (audio._usingFullSongSource) {
-        fallbackToOfficialPreview(currentSource);
-      } else if (
-        audio._sourceFallbackAttempted &&
-        !!audio._fallbackPreviewUrl &&
-        (audio._activePreviewUrl || audio._fallbackPreviewUrl) === currentSource
-      ) {
-        resetPlaybackAfterError(audio);
+      if (audio._usingFullSongSource) fallbackToOfficialPreview(currentSource);
+      else if (audio._sourceFallbackAttempted && audio._fallbackPreviewUrl && (audio._activePreviewUrl || audio._fallbackPreviewUrl) === currentSource) {
+        stopPlayback(audio);
       }
     });
 
     audio.addEventListener("ended", () => {
-      // Ignore an ended event queued by the old network source if load()
-      // has already replaced it with the cached Blob.
-      if (!audio.ended) return;
-
-      if (musicLoopEnabled()) {
-        audio.currentTime = 0;
-        const looped = audio.play();
-        if (looped && typeof looped.catch === "function") {
-          looped.catch(() => {
-            setMediaSessionPlaybackState("paused");
-            if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
-          });
-        }
-        return;
-      }
-      if (musicAutoNextEnabled() && audio._queueAdvance) {
-        audio._queueAdvance(1, {});
-        return;
-      }
-      stopPlayback(audio);
+      if (audio.ended) handleTrackEnded(audio, audio._queueAdvance);
     });
 
     return audio;
   }
 
   function stopPlayback(audio) {
-    if (audio._activeBtn) {
-      audio._activeBtn.innerHTML = playSVG();
-      audio._activeBtn._playing = false;
-      audio._activeBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-      audio._activeBtn.style.borderColor = "var(--osu-fav-border)";
-      audio._activeBtn.style.color = "var(--osu-fav-secondary)";
-    }
-    if (audio._activeBar) {
-      if (audio._activeBar.parentElement) audio._activeBar.parentElement.style.display = "none";
-      audio._activeBar.style.width = "0%";
-    }
-    if (audio._activeDim) audio._activeDim.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-    audio._activeBtn = null;
-    audio._activeBar = null;
-    audio._activeDim = null;
+    resetActiveCardUI(audio);
     if (audio._npBar) audio._npBar.style.display = "none";
-    if (audio._npProgressBar) audio._npProgressBar.style.width = "0%";
     audio._npCurrentId = null;
     audio._npCurrentTitle = "";
     audio._npCurrentArtist = "";
@@ -2172,175 +2007,93 @@ function darkenHex(hex, amount = 0.25) {
     clearPlaybackState();
   }
 
-  function resetPlaybackAfterError(audio) {
-    stopPlayback(audio);
-  }
-
   function swapAudioSourceToCached(audio, sourceUrl) {
     const cachedBlob = getKnownCachedBlob(sourceUrl);
     if (!cachedBlob) return Promise.resolve(false);
-  
-    // Bind the handoff to this exact playback request. A late cache completion
-    // must never replace a track selected after the writer started.
     const trackId = audio._npCurrentId;
     const requestSeq = audio._playRequestSeq;
-    const ownsTrack = () =>
-      audio._npCurrentId === trackId &&
-      audio._playRequestSeq === requestSeq &&
-      audio._activeCacheKey === sourceUrl;
+    const ownsTrack = () => audio._npCurrentId === trackId && audio._playRequestSeq === requestSeq && audio._activeCacheKey === sourceUrl;
     if (!ownsTrack() || audio.ended) return Promise.resolve(false);
-  
-    let localUrl = _blobUrlCache.get(sourceUrl);
-    if (!localUrl) {
-      localUrl = URL.createObjectURL(cachedBlob);
-      _blobUrlCache.set(sourceUrl, localUrl);
-    }
-  
-    const applyState = () => {
-      audio._usingBlobCache = true;
-      audio._activePreviewUrl = localUrl;
-    };
-  
-    // Paused (or ended mid-swap): no sound to bridge. The paused position
-    // survives via the seek below; a paused element reloads silently.
+
+    const localUrl = getOrCreateBlobUrl(sourceUrl, cachedBlob);
+    const applyState = () => { audio._usingBlobCache = true; audio._activePreviewUrl = localUrl; };
+
     if (audio.paused) {
       const resumeAt = audio.currentTime;
       try { audio.preload = "auto"; } catch {}
       applyState();
-      // Attach before load so the metadata event cannot race the listener.
-      const onMetadata = () => {
-        if (!ownsTrack() || audio._activePreviewUrl !== localUrl) return;
-        if (audio.currentSrc && audio.currentSrc !== localUrl) return;
-        if (audio.readyState < 1) return;
-        audio.removeEventListener("loadedmetadata", onMetadata);
-        try {
-          if (Number.isFinite(resumeAt) && resumeAt > 0 && resumeAt < (audio.duration || Infinity)) {
-            audio.currentTime = resumeAt;
-          }
-        } catch (e) { /* unseekable blob - restart from the top */ }
+      const onMeta = () => {
+        if (!ownsTrack() || audio._activePreviewUrl !== localUrl || (audio.currentSrc && audio.currentSrc !== localUrl) || audio.readyState < 1) return;
+        audio.removeEventListener("loadedmetadata", onMeta);
+        try { if (Number.isFinite(resumeAt) && resumeAt > 0 && resumeAt < (audio.duration || Infinity)) audio.currentTime = resumeAt; } catch (_) {}
       };
-      audio.addEventListener("loadedmetadata", onMetadata);
+      audio.addEventListener("loadedmetadata", onMeta);
       audio.src = localUrl;
       try { audio.load(); } catch {}
       return Promise.resolve(true);
     }
-  
-    // Playing: bridge with a shadow element so the re-src gap is inaudible.
-    // Every failure BEFORE the main element is re-srced aborts with NO-OP
-    // (network source keeps playing untouched) instead of killing playback.
-    // After the main element is re-srced, failures leave it paused at the
-    // correct position with the blob source, so one tap resumes.
+
     return new Promise((resolve) => {
-      let settled = false;
-      let handoffStarted = false;
-      let shadow = null;
-      let shadowWatchdog = null;
-      let mainMetaWatchdog = null;
-      // The track may change while the swap is in flight. Before the handoff
-      // the main element must still be on the source we started from; after
-      // it, still on the blob we staged. Anything else means a newer track
-      // owns the element and this swap must not touch it (a stale onMeta
-      // would otherwise seek the new song to the old song's position).
+      let settled = false, handoffStarted = false, shadow = null, shadowWatchdog = null, mainMetaWatchdog = null, shadowEndHandled = false;
       const startedActive = audio._activePreviewUrl;
-      const superseded = () =>
-        !ownsTrack() ||
-        (handoffStarted ? audio._activePreviewUrl !== localUrl : audio._activePreviewUrl !== startedActive);
+      const superseded = () => !ownsTrack() || (handoffStarted ? audio._activePreviewUrl !== localUrl : audio._activePreviewUrl !== startedActive);
       const cleanupShadow = () => {
         if (!shadow) return;
         try { shadow.pause(); } catch {}
         try { shadow.src = ""; } catch {}
         shadow = null;
       };
-      const finishNoop = () => {
+      const finish = (ok) => {
         if (settled) return;
         settled = true;
         clearTimeout(shadowWatchdog);
         clearTimeout(mainMetaWatchdog);
         cleanupShadow();
-        resolve(false);
+        resolve(ok);
       };
-      const finishOk = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(shadowWatchdog);
-        clearTimeout(mainMetaWatchdog);
-        cleanupShadow();
-        resolve(true);
-      };
-      let shadowEndHandled = false;
       const handleShadowEnded = () => {
         if (settled || !handoffStarted || shadowEndHandled || superseded()) return;
         shadowEndHandled = true;
         const advance = audio._queueAdvance;
-        // load() can suppress the network element's ended event during handoff.
-        finishOk();
-        if (musicLoopEnabled()) {
-          try { audio.currentTime = 0; } catch {}
-          const looped = audio.play();
-          if (looped && typeof looped.catch === "function") {
-            looped.catch(() => {
-              setMediaSessionPlaybackState("paused");
-              if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
-            });
-          }
-        } else if (musicAutoNextEnabled() && advance) {
-          advance(1, {});
-        } else {
-          stopPlayback(audio);
-        }
+        finish(true);
+        handleTrackEnded(audio, advance);
       };
-  
-      shadowWatchdog = setTimeout(finishNoop, 5000);
-  
+
+      shadowWatchdog = setTimeout(() => finish(false), 5000);
+
       try {
         shadow = new Audio(localUrl);
         shadow.preload = "auto";
-        // Watch the bridge explicitly: load() can cancel the network source's
-        // natural ended event while the main element is being replaced.
         shadow.addEventListener("ended", handleShadowEnded);
-        // A shadow error only aborts BEFORE the handoff; afterwards the main
-        // element owns playback and the shadow is just a bridge.
-        shadow.addEventListener("error", () => { if (!handoffStarted) finishNoop(); }, { once: true });
+        shadow.addEventListener("error", () => { if (!handoffStarted) finish(false); }, { once: true });
         shadow.addEventListener("canplay", () => {
-          if (settled || handoffStarted) return;
-          if (superseded()) { finishNoop(); return; }
+          if (settled || handoffStarted || superseded()) return finish(false);
           const sh = shadow;
           const shadowTarget = audio.currentTime;
-          if (!Number.isFinite(shadowTarget) || shadowTarget < 0) { finishNoop(); return; }
-  
+          if (!Number.isFinite(shadowTarget) || shadowTarget < 0) return finish(false);
+
           const startShadow = () => {
-            if (settled || handoffStarted || superseded()) {
-              if (!settled) finishNoop();
-              return;
-            }
-            // The requested seek is not complete until "seeked". Starting
-            // early can make the bridge play from 0 and roll the main track
-            // backwards by the time elapsed since playback began.
-            if (!Number.isFinite(sh.currentTime) || Math.abs(sh.currentTime - shadowTarget) > 0.75) {
-              finishNoop();
-              return;
-            }
+            if (settled || handoffStarted || superseded()) return finish(false);
+            if (!Number.isFinite(sh.currentTime) || Math.abs(sh.currentTime - shadowTarget) > 0.75) return finish(false);
             const sp = sh.play();
             const proceed = () => {
               if (settled || handoffStarted) return;
               clearTimeout(shadowWatchdog);
-              if (superseded()) { finishNoop(); return; }
+              if (superseded()) return finish(false);
               beginMainHandoff();
             };
-            if (sp && typeof sp.then === "function") sp.then(proceed).catch(finishNoop);
+            if (sp && typeof sp.then === "function") sp.then(proceed).catch(() => finish(false));
             else proceed();
           };
-  
+
           if (Math.abs(sh.currentTime - shadowTarget) <= 0.15 && !sh.seeking) {
             startShadow();
           } else {
             const onShadowSeeked = () => startShadow();
             sh.addEventListener("seeked", onShadowSeeked, { once: true });
-            try { sh.currentTime = shadowTarget; }
-            catch (_) {
+            try { sh.currentTime = shadowTarget; } catch (_) {
               sh.removeEventListener("seeked", onShadowSeeked);
-              finishNoop();
-              return;
+              return finish(false);
             }
             if (!sh.seeking && Math.abs(sh.currentTime - shadowTarget) <= 0.15) {
               sh.removeEventListener("seeked", onShadowSeeked);
@@ -2348,46 +2101,32 @@ function darkenHex(hex, amount = 0.25) {
             }
           }
         }, { once: true });
-      } catch {
-        finishNoop();
-        return;
-      }
-  
+      } catch { return finish(false); }
+
       const beginMainHandoff = () => {
         if (settled || handoffStarted) return;
         handoffStarted = true;
-        // Shadow is now audible and covering at the live position.
-        // Remember where we are: after load() the main element reports 0,
-        // so if the shadow is gone by then, this is the fallback position
-        // (reading audio.currentTime there restarted the song).
         let resumeFrom = 0;
-        try {
-          resumeFrom = shadow ? shadow.currentTime : audio.currentTime;
-        } catch {}
+        try { resumeFrom = shadow ? shadow.currentTime : audio.currentTime; } catch {}
         try { audio.preload = "auto"; } catch {}
         applyState();
-  
+
         let metaDone = false;
         const onMeta = () => {
           if (metaDone || settled || superseded()) return;
-          // Ignore metadata from the old network resource, and never treat the
-          // watchdog as proof that the new Blob has metadata ready.
-          if (audio.currentSrc && audio.currentSrc !== localUrl) return;
-          if (audio.readyState < 1 || !Number.isFinite(audio.duration)) return;
+          if ((audio.currentSrc && audio.currentSrc !== localUrl) || audio.readyState < 1 || !Number.isFinite(audio.duration)) return;
           metaDone = true;
           audio.removeEventListener("loadedmetadata", onMeta);
           clearTimeout(mainMetaWatchdog);
-          if (shadow && shadow.ended) { handleShadowEnded(); return; }
-  
+          if (shadow?.ended) return handleShadowEnded();
+
           const startMainPlayback = (attempt = 0) => {
             if (settled || superseded()) return;
-            if (shadow && shadow.ended) { handleShadowEnded(); return; }
-  
-            let bridgeDone = false;
-            let bridgeFallback = null;
+            if (shadow?.ended) return handleShadowEnded();
+            let bridgeDone = false, bridgeFallback = null;
             const finishBridge = () => {
               if (bridgeDone || settled || superseded()) return;
-              if (shadow && shadow.ended) { handleShadowEnded(); return; }
+              if (shadow?.ended) return handleShadowEnded();
               if (audio.paused || audio.readyState < 2) return;
               const finalDrift = shadow ? shadow.currentTime - audio.currentTime : 0;
               if (finalDrift > 0.10 && attempt < 5) {
@@ -2400,103 +2139,60 @@ function darkenHex(hex, amount = 0.25) {
               bridgeDone = true;
               clearTimeout(bridgeFallback);
               audio.removeEventListener("playing", finishBridge);
-              // Do not sync to shadow.currentTime here: it can already be
-              // behind the main player's clock and cause a second rollback.
-              finishOk();
+              finish(true);
             };
-  
+
             audio.addEventListener("playing", finishBridge);
             const p = audio.play();
             if (p && typeof p.then === "function") {
-              p.then(() => {
-                if (!audio.paused && audio.readyState >= 2) finishBridge();
-              }).catch(() => {
-                // Keep the bridge alive if the replacement play() is denied;
-                // its ended handler still performs the normal loop/auto-next.
-                audio.removeEventListener("playing", finishBridge);
-              });
-              bridgeFallback = setTimeout(() => {
-                if (!audio.paused && audio.readyState >= 2) finishBridge();
-              }, 1500);
+              p.then(() => { if (!audio.paused && audio.readyState >= 2) finishBridge(); })
+                .catch(() => audio.removeEventListener("playing", finishBridge));
+              bridgeFallback = setTimeout(() => { if (!audio.paused && audio.readyState >= 2) finishBridge(); }, 1500);
             } else {
-              bridgeFallback = setTimeout(() => {
-                if (!audio.paused && audio.readyState >= 2) finishBridge();
-              }, 400);
+              bridgeFallback = setTimeout(() => { if (!audio.paused && audio.readyState >= 2) finishBridge(); }, 400);
             }
           };
-  
+
           const alignMainToShadow = (attempt = 0) => {
             if (settled || superseded()) return;
-            if (shadow && shadow.ended) { handleShadowEnded(); return; }
+            if (shadow?.ended) return handleShadowEnded();
             const shadowPosition = shadow ? shadow.currentTime : resumeFrom;
-            if (!Number.isFinite(shadowPosition)) { startMainPlayback(attempt); return; }
-  
-            const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity;
-            const target = Math.max(0, Math.min(shadowPosition, duration));
-            // Never seek backwards to follow a lagging shadow clock.
-            if (target <= audio.currentTime + 0.04) {
-              startMainPlayback(attempt);
-              return;
-            }
-  
-            let seekDone = false;
-            let seekWatchdog = null;
+            if (!Number.isFinite(shadowPosition)) return startMainPlayback(attempt);
+            const target = Math.max(0, Math.min(shadowPosition, Number.isFinite(audio.duration) ? audio.duration : Infinity));
+            if (target <= audio.currentTime + 0.04) return startMainPlayback(attempt);
+
+            let seekDone = false, seekWatchdog = null;
             const onSeeked = () => {
               if (seekDone) return;
               seekDone = true;
               clearTimeout(seekWatchdog);
               audio.removeEventListener("seeked", onSeeked);
-              if (settled || superseded()) return;
-              if (!Number.isFinite(audio.currentTime) || Math.abs(audio.currentTime - target) > 0.75) return;
-  
-              const drift = shadow ? shadow.currentTime - audio.currentTime : 0;
-              if (drift > 0.10 && attempt < 5) {
-                alignMainToShadow(attempt + 1);
-                return;
-              }
+              if (settled || superseded() || !Number.isFinite(audio.currentTime) || Math.abs(audio.currentTime - target) > 0.75) return;
+              if ((shadow ? shadow.currentTime - audio.currentTime : 0) > 0.10 && attempt < 5) return alignMainToShadow(attempt + 1);
               startMainPlayback(attempt);
             };
-  
             audio.addEventListener("seeked", onSeeked, { once: true });
-            try { audio.currentTime = target; }
-            catch (_) {
-              audio.removeEventListener("seeked", onSeeked);
-              return;
-            }
-            if (!audio.seeking && Math.abs(audio.currentTime - target) <= 0.15) {
-              onSeeked();
-              return;
-            }
+            try { audio.currentTime = target; } catch (_) { audio.removeEventListener("seeked", onSeeked); return; }
+            if (!audio.seeking && Math.abs(audio.currentTime - target) <= 0.15) return onSeeked();
             seekWatchdog = setTimeout(() => {
               if (seekDone) return;
               if (!audio.seeking && Math.abs(audio.currentTime - target) <= 0.75) onSeeked();
-              else {
-                seekDone = true;
-                audio.removeEventListener("seeked", onSeeked);
-                // Leave the shadow running if the main decoder fails to confirm
-                // its seek, rather than cutting off the track.
-              }
+              else { seekDone = true; audio.removeEventListener("seeked", onSeeked); }
             }, 2000);
           };
-  
+
           alignMainToShadow();
         };
-  
+
         audio.addEventListener("loadedmetadata", onMeta);
         mainMetaWatchdog = setTimeout(() => {
-          if (
-            !metaDone &&
-            audio.readyState >= 1 &&
-            Number.isFinite(audio.duration) &&
-            (!audio.currentSrc || audio.currentSrc === localUrl)
-          ) onMeta();
+          if (!metaDone && audio.readyState >= 1 && Number.isFinite(audio.duration) && (!audio.currentSrc || audio.currentSrc === localUrl)) onMeta();
         }, 2000);
         audio.src = localUrl;
         try { audio.load(); } catch {}
       };
     });
   }
-
   // ━━━━━━━━━━ src/ui/popup-menu.js ━━━━━━━━━━
 
   function createPopupMenu(anchorEl, id, css) {
@@ -2504,15 +2200,10 @@ function darkenHex(hex, amount = 0.25) {
     const reopening = existing && existing._anchor === anchorEl;
     if (existing && existing._cleanup) existing._cleanup();
     if (reopening) return null;
+    ensurePanelStyles();
 
-    const menu = document.createElement("div");
-    menu.id = id;
+    const menu = el("div", { id, cls: "olf-popup", css });
     menu._anchor = anchorEl;
-    menu.style.cssText =
-      "position:fixed;z-index:100002;" + css +
-      "background:var(--osu-fav-surface);border:1px solid var(--osu-fav-border);border-radius:4px;" +
-      "box-shadow:0 4px 16px rgba(0,0,0,.5);padding:4px;" +
-      "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 
     const dismiss = (e) => { if (!menu.contains(e.target)) cleanup(); };
     const onKey = (e) => { if (e.key === "Escape") cleanup(); };
@@ -2546,16 +2237,13 @@ function darkenHex(hex, amount = 0.25) {
     const sourcePref = GM_getValue(DL_SOURCE_PREF_KEY, "official");
     const loggedIn = isLoggedIn();
 
-    let officialEntries;
-    if (loggedIn) {
-      officialEntries = [
-        { label: "Official Download", url: `https://osu.ppy.sh/beatmapsets/${id}/download` },
-        { label: "Official Download (no video)", url: `https://osu.ppy.sh/beatmapsets/${id}/download?noVideo=1` },
-      ];
-      if (videoPref === "novideo") officialEntries.reverse();
-    } else {
-      officialEntries = [{ label: "Official Download (requires sign-in)", url: `https://osu.ppy.sh/beatmapsets/${id}/download` }];
-    }
+    const officialEntries = loggedIn
+      ? [
+          { label: "Official Download", url: `https://osu.ppy.sh/beatmapsets/${id}/download` },
+          { label: "Official Download (no video)", url: `https://osu.ppy.sh/beatmapsets/${id}/download?noVideo=1` },
+        ]
+      : [{ label: "Official Download (requires sign-in)", url: `https://osu.ppy.sh/beatmapsets/${id}/download` }];
+    if (loggedIn && videoPref === "novideo") officialEntries.reverse();
 
     const mirrorEntries = [];
     MIRRORS.forEach((m) => {
@@ -2565,8 +2253,8 @@ function darkenHex(hex, amount = 0.25) {
       mirrorEntries.push(...variants);
     });
 
-    if (!loggedIn) return [...mirrorEntries, ...officialEntries];
-    return sourcePref === "mirrors" ? [...mirrorEntries, ...officialEntries] : [...officialEntries, ...mirrorEntries];
+    if (!loggedIn || sourcePref === "mirrors") return [...mirrorEntries, ...officialEntries];
+    return [...officialEntries, ...mirrorEntries];
   }
 
   function showDownloadMenu(anchorEl, beatmapId) {
@@ -2575,269 +2263,33 @@ function darkenHex(hex, amount = 0.25) {
     const { menu, cleanup, show } = popup;
     const options = buildDownloadOptions(beatmapId);
 
-    if (options.length === 0) {
-      const empty = document.createElement("div");
-      empty.style.cssText = "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px;line-height:1.4";
-      empty.textContent = "No download source available - enable a mirror in Settings.";
-      menu.appendChild(empty);
+    if (!options.length) {
+      menu.appendChild(el("div", { css: "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px;line-height:1.4", text: "No download source available - enable a mirror in Settings." }));
     } else {
       options.forEach((opt) => {
-        const row = document.createElement("a");
-        row.href = opt.url;
-        row.target = "_blank";
-        row.rel = "noopener";
-        row.textContent = opt.label;
-        row.style.cssText =
-          "display:block;padding:6px 10px;font-size:11px;color:var(--osu-fav-text);text-decoration:none;" +
-          "border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-        hover.props(
-          row,
+        const row = hover.props(
+          el("a", {
+            cls: "olf-menu-row",
+            css: "display:block;overflow:hidden;text-overflow:ellipsis",
+            href: opt.url,
+            target: "_blank",
+            rel: "noopener",
+            text: opt.label,
+            on: { click: cleanup },
+          }),
           { background: "var(--osu-fav-accent)", color: "#fff" },
           { background: "transparent", color: "var(--osu-fav-text)" },
         );
-        row.addEventListener("click", cleanup);
         menu.appendChild(row);
       });
     }
-
     show();
-  }
-
-  // ━━━━━━━━━━ src/ui/genre-filter.js ━━━━━━━━━━
-
-  const TAG_TRIM_PUNCT_RE = /^[\s"'.,;:!?()\[\]「」『』【】]+|[\s"'.,;:!?()\[\]「」『』【】]+$/g;
-  function normalizeTagText(raw) {
-    let t = raw.normalize("NFKC").replace(TAG_TRIM_PUNCT_RE, "");
-    return t;
-  }
-
-  function collectGenreAndTagTerms(favs) {
-    const genreCounts = new Map();
-    const tagCounts = new Map();
-    Object.values(favs).forEach((f) => {
-      const genre = (f.genre && f.genre.trim()) || "Unspecified";
-      const gKey = genre.toLowerCase();
-      const gEntry = genreCounts.get(gKey) || { display: genre, count: 0 };
-      gEntry.count++;
-      genreCounts.set(gKey, gEntry);
-
-      const seen = new Set();
-      (f.tags || "").split(/\s+/).forEach((raw) => {
-        const tag = normalizeTagText(raw.trim());
-        if (!tag) return;
-        const tKey = tag.toLowerCase();
-        if (seen.has(tKey)) return;
-        seen.add(tKey);
-        const tEntry = tagCounts.get(tKey) || { display: tag, count: 0 };
-        tEntry.count++;
-        tagCounts.set(tKey, tEntry);
-      });
-    });
-    genreCounts.forEach((_, key) => tagCounts.delete(key));
-    return { genreCounts, tagCounts };
-  }
-
-  function favMatchesGenreTerm(f, key) {
-    const genre = ((f.genre && f.genre.trim()) || "Unspecified").toLowerCase();
-    if (genre === key) return true;
-    return (f.tags || "")
-      .split(/\s+/)
-      .map((t) => normalizeTagText(t.trim()).toLowerCase())
-      .includes(key);
-  }
-  // ━━━━━━━━━━ src/ui/filter-menu.js ━━━━━━━━━━
-
-  const MENU_ID = "osu-fav-filter-menu";
-
-  const DEFAULT_CAP_UNFILTERED = 60;
-  const DEFAULT_CAP_FILTERED = 150;
-
-  function showFilterMenu(anchorEl, config, currentState, onApply) {
-    const popup = createPopupMenu(anchorEl, MENU_ID, "min-width:190px;max-width:240px;max-height:360px;overflow-y:auto;");
-    if (!popup) return;
-    const { menu, cleanup, show } = popup;
-
-    const state = Object.assign({}, currentState);
-    let sections = config.collect() || [];
-
-    const hint = document.createElement("div");
-    hint.style.cssText = "font-size:9px;color:var(--osu-fav-muted);padding:2px 6px 6px;line-height:1.4";
-    hint.textContent = config.hint || "Tap: include (green) \u2192 exclude (red) \u2192 off";
-    menu.appendChild(hint);
-
-    if (config.sortOptions && config.sortOptions.length && config.onSortSelect) {
-      const sortLabel = document.createElement("div");
-      sortLabel.style.cssText =
-        "font-size:9px;font-weight:700;color:var(--osu-fav-muted);text-transform:uppercase;letter-spacing:.03em;padding:0 6px 3px";
-      sortLabel.textContent = "Sort";
-      menu.appendChild(sortLabel);
-
-      const sortRow = document.createElement("div");
-      sortRow.style.cssText = "display:flex;gap:4px;padding:0 2px 6px";
-      const sortBtnEls = [];
-      const paintSort = () => {
-        sortBtnEls.forEach((b) => {
-          const on = config.isSortActive && config.sortAsc === b._asc;
-          b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-          b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
-          b.style.color = on ? "#fff" : "var(--osu-fav-secondary)";
-        });
-      };
-      config.sortOptions.forEach((opt) => {
-        const sBtn = document.createElement("button");
-        sBtn.type = "button";
-        sBtn._asc = opt.asc;
-        sBtn.textContent = opt.label;
-        sBtn.style.cssText =
-          "flex:1;min-width:0;font-size:10px;font-weight:500;padding:4px 4px;border-radius:3px;" +
-          "cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:transparent;color:var(--osu-fav-secondary)";
-        sBtn.addEventListener("click", () => {
-          if (config.isSortActive && config.sortAsc === opt.asc) return;
-          config.isSortActive = true;
-          config.sortAsc = opt.asc;
-          paintSort();
-          config.onSortSelect(opt.asc);
-        });
-        sortBtnEls.push(sBtn);
-        sortRow.appendChild(sBtn);
-      });
-      paintSort();
-      menu.appendChild(sortRow);
-
-      const sortDivider = document.createElement("div");
-      sortDivider.style.cssText = "height:1px;background:var(--osu-fav-border);margin:0 2px 6px";
-      menu.appendChild(sortDivider);
-    }
-
-    let searchBox = null;
-    if (config.searchable) {
-      searchBox = document.createElement("input");
-      searchBox.type = "text";
-      searchBox.placeholder = config.placeholder || "Filter list...";
-      searchBox.style.cssText =
-        "width:100%;box-sizing:border-box;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-        "font-size:10px;padding:4px 6px;outline:none;margin-bottom:4px";
-      searchBox.addEventListener("click", (e) => e.stopPropagation());
-      searchBox.addEventListener("keydown", (e) => e.stopPropagation());
-      menu.appendChild(searchBox);
-    }
-
-    const rowsWrap = document.createElement("div");
-    menu.appendChild(rowsWrap);
-
-    function styleForState(s) {
-      if (s === "include") return { bg: "#215a2b", border: "#3fa54a", color: "#fff" };
-      if (s === "exclude") return { bg: "#5a2121", border: "#c0392b", color: "#fff" };
-      return { bg: "transparent", border: "var(--osu-fav-border)", color: "var(--osu-fav-text-soft)" };
-    }
-
-    function makeRow(term) {
-      const row = document.createElement("button");
-      row.type = "button";
-      const sty = styleForState(state[term.key]);
-      row.style.cssText =
-        "display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;" +
-        `margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;` +
-        `background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box`;
-      const label = document.createElement("span");
-      label.textContent = term.display;
-      label.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      const count = document.createElement("span");
-      count.textContent = term.count;
-      count.style.cssText = "flex-shrink:0;opacity:0.65;font-size:10px";
-      row.append(label, count);
-      row.addEventListener("click", () => {
-        const cur = state[term.key];
-        const next = cur === undefined ? "include" : cur === "include" ? "exclude" : undefined;
-        if (next === undefined) delete state[term.key];
-        else state[term.key] = next;
-        const s2 = styleForState(state[term.key]);
-        row.style.borderColor = s2.border;
-        row.style.background = s2.bg;
-        row.style.color = s2.color;
-        onApply(Object.assign({}, state));
-      });
-      return row;
-    }
-
-    function renderRows(query) {
-      const q = (query || "").toLowerCase();
-      const frag = document.createDocumentFragment();
-      let shownAny = false;
-      let hiddenTotal = 0;
-
-      sections.forEach((section) => {
-        const all = q
-          ? section.terms.filter((t) => t.display.toLowerCase().includes(q))
-          : section.terms;
-        const cap = section.cap === false
-          ? Infinity
-          : q
-            ? section.capFiltered || DEFAULT_CAP_FILTERED
-            : section.capUnfiltered || DEFAULT_CAP_UNFILTERED;
-        const shown = all.length > cap ? all.slice(0, cap) : all;
-        hiddenTotal += all.length - shown.length;
-        if (!shown.length) return;
-        shownAny = true;
-        if (section.label) {
-          const label = document.createElement("div");
-          label.style.cssText =
-            "font-size:9px;font-weight:700;color:var(--osu-fav-muted);text-transform:uppercase;letter-spacing:.03em;padding:5px 8px 2px";
-          label.textContent = section.label;
-          frag.appendChild(label);
-        }
-        shown.forEach((t) => frag.appendChild(makeRow(t)));
-      });
-
-      if (!shownAny) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px";
-        empty.textContent = q ? "No matches." : config.emptyText || "Nothing to filter yet.";
-        frag.appendChild(empty);
-      } else if (hiddenTotal > 0) {
-        const note = document.createElement("div");
-        note.style.cssText = "font-size:9px;color:var(--osu-fav-muted-strong);padding:5px 8px;line-height:1.4";
-        note.textContent = `+${hiddenTotal} more - type to narrow`;
-        frag.appendChild(note);
-      }
-
-      rowsWrap.innerHTML = "";
-      rowsWrap.appendChild(frag);
-    }
-
-    renderRows("");
-    if (searchBox) searchBox.addEventListener("input", () => renderRows(searchBox.value.trim()));
-
-    const hasTerms = sections.some((s) => s.terms && s.terms.length);
-    if (hasTerms) {
-      const divider = document.createElement("div");
-      divider.style.cssText = "height:1px;background:var(--osu-fav-border);margin:4px 2px";
-      menu.appendChild(divider);
-
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.textContent = config.clearLabel || "Clear this filter";
-      clearBtn.style.cssText =
-        "display:block;width:100%;text-align:center;padding:5px 8px;font-size:10px;box-sizing:border-box;" +
-      hover.props(clearBtn, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-soft)" });
-      clearBtn.addEventListener("click", () => {
-        Object.keys(state).forEach((k) => delete state[k]);
-        onApply({});
-        cleanup();
-      });
-      menu.appendChild(clearBtn);
-    }
-
-    show({ alignLeft: true });
-  }
-
-  function closeFilterMenu() {
-    const existing = document.getElementById(MENU_ID);
-    if (existing && existing._cleanup) existing._cleanup();
   }
   // ━━━━━━━━━━ src/ui/filters.js ━━━━━━━━━━
 
   const DAY_MS = 86400000;
+  const TAG_TRIM_PUNCT_RE = /^[\s"'.,;:!?()\[\]「」『』【】]+|[\s"'.,;:!?()\[\]「」『』【】]+$/g;
+  const normalizeTagText = (raw) => raw.normalize("NFKC").replace(TAG_TRIM_PUNCT_RE, "");
 
   const DATE_RANGES = [
     { key: "today", display: "Today", maxDays: 1 },
@@ -2849,16 +2301,11 @@ function darkenHex(hex, amount = 0.25) {
     { key: "undated", display: "No date recorded", maxDays: Infinity },
   ];
 
-  function favAgeDays(f) {
-    const t = Date.parse((f && f.favourited_at) || "");
-    if (!isFinite(t)) return null;
-    return (Date.now() - t) / DAY_MS;
-  }
-
   function dateMatches(f, key) {
-    const age = favAgeDays(f);
-    if (age === null) return key === "undated";
+    const t = Date.parse(f?.favourited_at || "");
+    if (!isFinite(t)) return key === "undated";
     if (key === "undated") return false;
+    const age = (Date.now() - t) / DAY_MS;
     if (key === "older") return age > 365;
     const range = DATE_RANGES.find((r) => r.key === key);
     return !!range && age <= range.maxDays;
@@ -2867,249 +2314,322 @@ function darkenHex(hex, amount = 0.25) {
   function collectDateTerms(favs) {
     const counts = Object.create(null);
     DATE_RANGES.forEach((r) => (counts[r.key] = 0));
+    Object.values(favs).forEach((f) => DATE_RANGES.forEach((r) => { if (dateMatches(f, r.key)) counts[r.key]++; }));
+    return [{
+      label: "Favorited",
+      terms: DATE_RANGES.filter((r) => counts[r.key] > 0).map((r) => ({ key: r.key, display: r.display, count: counts[r.key] })),
+      cap: false,
+    }];
+  }
+
+  function countBuckets(favs, keyFn, displayFn) {
+    const counts = new Map();
     Object.values(favs).forEach((f) => {
-      DATE_RANGES.forEach((r) => {
-        if (dateMatches(f, r.key)) counts[r.key]++;
-      });
+      const key = keyFn(f);
+      const prev = counts.get(key);
+      counts.set(key, { display: prev ? prev.display : displayFn(key, f), count: (prev ? prev.count : 0) + 1 });
     });
-    const terms = DATE_RANGES.filter((r) => counts[r.key] > 0).map((r) => ({
-      key: r.key,
-      display: r.display,
-      count: counts[r.key],
-    }));
-    return [{ label: "Favorited", terms, cap: false }];
+    return Array.from(counts, ([key, v]) => ({ key, display: v.display, count: v.count }));
   }
 
   function titleBucketKey(f) {
-    const raw = ((f && f.title) || "").trim();
+    const raw = (f?.title || "").trim();
     if (!raw) return "untitled";
     const c = raw.normalize("NFKC").charAt(0).toUpperCase();
     if (c >= "A" && c <= "Z") return c.toLowerCase();
-    if (c >= "0" && c <= "9") return "0-9";
-    return "other";
-  }
-
-  function titleBucketDisplay(key) {
-    if (key === "0-9") return "0-9";
-    if (key === "other") return "Other / non-Latin";
-    if (key === "untitled") return "No title yet";
-    return key.toUpperCase();
-  }
-
-  function titleMatches(f, key) {
-    return titleBucketKey(f) === key;
+    return c >= "0" && c <= "9" ? "0-9" : "other";
   }
 
   function collectTitleTerms(favs) {
-    const counts = new Map();
-    Object.values(favs).forEach((f) => {
-      const key = titleBucketKey(f);
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    const letters = [];
-    const extras = [];
-    counts.forEach((count, key) => {
-      const term = { key, display: titleBucketDisplay(key), count };
-      if (key.length === 1 && key >= "a" && key <= "z") letters.push(term);
-      else extras.push(term);
-    });
-    letters.sort((a, b) => a.key.localeCompare(b.key));
+    const display = (k) => (k === "0-9" ? "0-9" : k === "other" ? "Other / non-Latin" : k === "untitled" ? "No title yet" : k.toUpperCase());
+    const terms = countBuckets(favs, titleBucketKey, display);
+    const letters = terms.filter((t) => t.key.length === 1 && t.key >= "a" && t.key <= "z").sort((a, b) => a.key.localeCompare(b.key));
     const order = { "0-9": 0, other: 1, untitled: 2 };
-    extras.sort((a, b) => (order[a.key] || 0) - (order[b.key] || 0));
+    const extras = terms.filter((t) => !(t.key.length === 1 && t.key >= "a" && t.key <= "z")).sort((a, b) => (order[a.key] || 0) - (order[b.key] || 0));
     return [{ label: "Starts with", terms: letters.concat(extras), cap: false }];
   }
 
-  function artistKey(f) {
-    const raw = ((f && f.artist) || "").trim();
-    return raw ? raw.toLowerCase() : "__unknown__";
-  }
+  const artistKey = (f) => ((f?.artist || "").trim() ? f.artist.trim().toLowerCase() : "__unknown__");
+  const collectArtistTerms = (favs) => [{
+    label: "Artists",
+    terms: countBuckets(favs, artistKey, (k, f) => (k === "__unknown__" ? "Unknown artist" : f.artist.trim()))
+      .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display)),
+  }];
 
-  function artistMatches(f, key) {
-    return artistKey(f) === key;
-  }
-
-  function collectArtistTerms(favs) {
-    const counts = new Map();
-    Object.values(favs).forEach((f) => {
-      const key = artistKey(f);
-      const display = key === "__unknown__" ? "Unknown artist" : ((f.artist || "").trim());
-      const entry = counts.get(key) || { display, count: 0 };
-      entry.count++;
-      counts.set(key, entry);
-    });
-    const terms = Array.from(counts.entries())
-      .map(([key, v]) => ({ key, display: v.display, count: v.count }))
-      .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display));
-    return [{ label: "Artists", terms }];
-  }
-
-  const STATUS_ORDER = [
-    "ranked",
-    "approved",
-    "qualified",
-    "loved",
-    "pending",
-    "wip",
-    "graveyard",
-  ];
-
-  function statusKey(f) {
-    const raw = ((f && f.status) || "").trim();
-    return raw ? raw.toLowerCase() : "__unknown__";
-  }
-
-  function statusMatches(f, key) {
-    return statusKey(f) === key;
-  }
-
-  function statusDisplay(key) {
-    if (key === "__unknown__") return "Unknown";
-    if (key === "wip") return "WIP";
-    return key.charAt(0).toUpperCase() + key.slice(1);
-  }
-
-  function collectStatusTerms(favs) {
-    const counts = new Map();
-    Object.values(favs).forEach((f) => {
-      const key = statusKey(f);
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    const terms = Array.from(counts.entries())
-      .map(([key, count]) => ({ key, display: statusDisplay(key), count }))
+  const STATUS_ORDER = ["ranked", "approved", "qualified", "loved", "pending", "wip", "graveyard"];
+  const statusKey = (f) => ((f?.status || "").trim() ? f.status.trim().toLowerCase() : "__unknown__");
+  const collectStatusTerms = (favs) => [{
+    label: "Ranking status",
+    terms: countBuckets(favs, statusKey, (k) => (k === "__unknown__" ? "Unknown" : k === "wip" ? "WIP" : k[0].toUpperCase() + k.slice(1)))
       .sort((a, b) => {
-        const ra = STATUS_ORDER.indexOf(a.key);
-        const rb = STATUS_ORDER.indexOf(b.key);
+        const ra = STATUS_ORDER.indexOf(a.key), rb = STATUS_ORDER.indexOf(b.key);
         return (ra === -1 ? 99 : ra) - (rb === -1 ? 99 : rb) || a.display.localeCompare(b.display);
-      });
-    return [{ label: "Ranking status", terms, cap: false }];
-  }
+      }),
+    cap: false,
+  }];
 
   function collectGenreSections(favs) {
-    const { genreCounts, tagCounts } = collectGenreAndTagTerms(favs);
-    const genres = Array.from(genreCounts.entries())
-      .map(([key, v]) => ({ key, display: v.display, count: v.count }))
-      .sort((a, b) => a.display.localeCompare(b.display));
-    const tags = Array.from(tagCounts.entries())
-      .map(([key, v]) => ({ key, display: v.display, count: v.count }))
-      .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display));
+    const genreCounts = new Map(), tagCounts = new Map();
+    Object.values(favs).forEach((f) => {
+      const genre = (f.genre && f.genre.trim()) || "Unspecified";
+      const gKey = genre.toLowerCase();
+      const ge = genreCounts.get(gKey) || { display: genre, count: 0 };
+      ge.count++;
+      genreCounts.set(gKey, ge);
+
+      const seen = new Set();
+      (f.tags || "").split(/\s+/).forEach((raw) => {
+        const tag = normalizeTagText(raw.trim());
+        if (!tag) return;
+        const tKey = tag.toLowerCase();
+        if (seen.has(tKey)) return;
+        seen.add(tKey);
+        const te = tagCounts.get(tKey) || { display: tag, count: 0 };
+        te.count++;
+        tagCounts.set(tKey, te);
+      });
+    });
+    genreCounts.forEach((_, key) => tagCounts.delete(key));
     return [
-      { label: "Genres", terms: genres, cap: false },
-      { label: "Tags", terms: tags },
+      { label: "Genres", terms: Array.from(genreCounts, ([key, v]) => ({ key, ...v })).sort((a, b) => a.display.localeCompare(b.display)), cap: false },
+      { label: "Tags", terms: Array.from(tagCounts, ([key, v]) => ({ key, ...v })).sort((a, b) => b.count - a.count || a.display.localeCompare(b.display)) },
     ];
   }
 
+  function favMatchesGenreTerm(f, key) {
+    const genre = ((f.genre && f.genre.trim()) || "Unspecified").toLowerCase();
+    if (genre === key) return true;
+    return (f.tags || "").split(/\s+/).some((t) => normalizeTagText(t.trim()).toLowerCase() === key);
+  }
+
   const FILTER_CATEGORIES = [
-    {
-      id: "date",
-      label: "Date",
-      title: "Filter or sort by when it was favorited",
-      searchable: false,
-      emptyText: "No favorites to filter yet.",
-      collect: collectDateTerms,
-      matches: dateMatches,
-      sortField: "date",
-      sortOptions: [
-        { asc: false, label: "Newest" },
-        { asc: true, label: "Oldest" },
-      ],
-    },
-    {
-      id: "title",
-      label: "Title",
-      title: "Filter or sort by title",
-      searchable: false,
-      emptyText: "No favorites to filter yet.",
-      collect: collectTitleTerms,
-      matches: titleMatches,
-      sortField: "title",
-      sortOptions: [
-        { asc: true, label: "A-Z" },
-        { asc: false, label: "Z-A" },
-      ],
-    },
-    {
-      id: "artist",
-      label: "Artist",
-      title: "Filter or sort by artist",
-      searchable: true,
-      placeholder: "Filter artists...",
-      emptyText: "No artists yet - metadata is still filling in.",
-      collect: collectArtistTerms,
-      matches: artistMatches,
-      sortField: "artist",
-      sortOptions: [
-        { asc: true, label: "A-Z" },
-        { asc: false, label: "Z-A" },
-      ],
-    },
-    {
-      id: "status",
-      label: "Status",
-      title: "Filter by ranking status",
-      searchable: false,
-      emptyText: "No statuses yet - metadata is still filling in.",
-      collect: collectStatusTerms,
-      matches: statusMatches,
-    },
-    {
-      id: "genre",
-      label: "Genre",
-      title: "Filter or sort by genre or tag",
-      searchable: true,
-      placeholder: "Filter genres & tags...",
-      emptyText: "No favorites to filter yet.",
-      collect: collectGenreSections,
-      matches: favMatchesGenreTerm,
-      sortField: "genre",
-      sortOptions: [
-        { asc: true, label: "A-Z" },
-        { asc: false, label: "Z-A" },
-      ],
-    },
+    { id: "date", label: "Date", title: "Filter or sort by when it was favorited", searchable: false, emptyText: "No favorites to filter yet.", collect: collectDateTerms, matches: dateMatches, sortField: "date", sortOptions: [{ asc: false, label: "Newest" }, { asc: true, label: "Oldest" }] },
+    { id: "title", label: "Title", title: "Filter or sort by title", searchable: false, emptyText: "No favorites to filter yet.", collect: collectTitleTerms, matches: (f, k) => titleBucketKey(f) === k, sortField: "title", sortOptions: [{ asc: true, label: "A-Z" }, { asc: false, label: "Z-A" }] },
+    { id: "artist", label: "Artist", title: "Filter or sort by artist", searchable: true, placeholder: "Filter artists...", emptyText: "No artists yet - metadata is still filling in.", collect: collectArtistTerms, matches: (f, k) => artistKey(f) === k, sortField: "artist", sortOptions: [{ asc: true, label: "A-Z" }, { asc: false, label: "Z-A" }] },
+    { id: "status", label: "Status", title: "Filter by ranking status", searchable: false, emptyText: "No statuses yet - metadata is still filling in.", collect: collectStatusTerms, matches: (f, k) => statusKey(f) === k },
+    { id: "genre", label: "Genre", title: "Filter or sort by genre or tag", searchable: true, placeholder: "Filter genres & tags...", emptyText: "No favorites to filter yet.", collect: collectGenreSections, matches: favMatchesGenreTerm, sortField: "genre", sortOptions: [{ asc: true, label: "A-Z" }, { asc: false, label: "Z-A" }] },
   ];
 
   function makeEmptyFilterState() {
     const state = {};
-    FILTER_CATEGORIES.forEach((cat) => (state[cat.id] = {}));
+    FILTER_CATEGORIES.forEach((c) => (state[c.id] = {}));
     return state;
   }
 
   function countActiveFilterTerms(state, categoryId) {
-    if (categoryId) return Object.keys((state && state[categoryId]) || {}).length;
-    return FILTER_CATEGORIES.reduce(
-      (n, cat) => n + Object.keys((state && state[cat.id]) || {}).length,
-      0,
-    );
+    if (categoryId) return Object.keys(state?.[categoryId] || {}).length;
+    return FILTER_CATEGORIES.reduce((n, c) => n + Object.keys(state?.[c.id] || {}).length, 0);
   }
 
   function buildFilterPlan(state) {
     const plan = [];
     FILTER_CATEGORIES.forEach((cat) => {
-      const catState = (state && state[cat.id]) || {};
-      const include = [];
-      const exclude = [];
-      Object.keys(catState).forEach((key) => {
-        if (catState[key] === "exclude") exclude.push(key);
-        else include.push(key);
-      });
+      const cs = state?.[cat.id] || {};
+      const include = [], exclude = [];
+      for (const k in cs) (cs[k] === "exclude" ? exclude : include).push(k);
       if (include.length || exclude.length) plan.push({ cat, include, exclude });
     });
     return plan;
   }
 
   function favMatchesPlan(f, plan) {
-    for (let i = 0; i < plan.length; i++) {
-      const { cat, include, exclude } = plan[i];
-      if (exclude.length && exclude.some((k) => cat.matches(f, k))) return false;
-      if (include.length && !include.some((k) => cat.matches(f, k))) return false;
-    }
-    return true;
+    return plan.every(({ cat, include, exclude }) =>
+      (!exclude.length || !exclude.some((k) => cat.matches(f, k))) &&
+      (!include.length || include.some((k) => cat.matches(f, k))),
+    );
   }
 
-  function collectSectionsFor(cat) {
-    return cat.collect(getFavorites());
+  const collectSectionsFor = (cat) => cat.collect(getFavorites());
+  // ━━━━━━━━━━ src/ui/filter-menu.js ━━━━━━━━━━
+
+  const MENU_ID = "osu-fav-filter-menu";
+  const DEFAULT_CAP_UNFILTERED = 60;
+  const DEFAULT_CAP_FILTERED = 150;
+
+  function showFilterMenu(anchorEl, config, currentState, onApply) {
+    const popup = createPopupMenu(anchorEl, MENU_ID, "min-width:190px;max-width:240px;max-height:360px;overflow-y:auto;");
+    if (!popup) return;
+    const { menu, cleanup, show } = popup;
+
+    const state = { ...currentState };
+    const sections = config.collect() || [];
+
+    menu.appendChild(el("div", {
+      css: "font-size:9px;color:var(--osu-fav-muted);padding:2px 6px 6px;line-height:1.4",
+      text: config.hint || "Tap: include (green) → exclude (red) → off",
+    }));
+
+    if (config.sortOptions?.length && config.onSortSelect) {
+      menu.appendChild(el("div", {
+        css: "font-size:9px;font-weight:700;color:var(--osu-fav-muted);text-transform:uppercase;letter-spacing:.03em;padding:0 6px 3px",
+        text: "Sort",
+      }));
+      const sortRow = el("div", { css: "display:flex;gap:4px;padding:0 2px 6px" });
+      const sortBtnEls = [];
+      const paintSort = () => sortBtnEls.forEach((b) => {
+        const on = config.isSortActive && config.sortAsc === b._asc;
+        b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
+        b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
+        b.style.color = on ? "#fff" : "var(--osu-fav-secondary)";
+      });
+      config.sortOptions.forEach((opt) => {
+        const sBtn = el("button", {
+          type: "button",
+          text: opt.label,
+          css: "flex:1;min-width:0;font-size:10px;font-weight:500;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:transparent;color:var(--osu-fav-secondary)",
+          on: {
+            click: () => {
+              if (config.isSortActive && config.sortAsc === opt.asc) return;
+              config.isSortActive = true;
+              config.sortAsc = opt.asc;
+              paintSort();
+              config.onSortSelect(opt.asc);
+            },
+          },
+        });
+        sBtn._asc = opt.asc;
+        sortBtnEls.push(sBtn);
+        sortRow.appendChild(sBtn);
+      });
+      paintSort();
+      menu.append(sortRow, el("div", { css: "height:1px;background:var(--osu-fav-border);margin:0 2px 6px" }));
+    }
+
+    let searchBox = null;
+    if (config.searchable) {
+      searchBox = el("input", {
+        type: "text",
+        cls: "olf-menu-inp",
+        placeholder: config.placeholder || "Filter list...",
+        css: "width:100%;margin-bottom:4px",
+        on: { click: (e) => e.stopPropagation(), keydown: (e) => e.stopPropagation() },
+      });
+      menu.appendChild(searchBox);
+    }
+
+    const rowsWrap = el("div");
+    menu.appendChild(rowsWrap);
+
+    const styleForState = (s) =>
+      s === "include"
+        ? { bg: "#215a2b", border: "#3fa54a", color: "#fff" }
+        : s === "exclude"
+          ? { bg: "#5a2121", border: "#c0392b", color: "#fff" }
+          : { bg: "transparent", border: "var(--osu-fav-border)", color: "var(--osu-fav-text-soft)" };
+
+    function makeRow(term) {
+      const sty = styleForState(state[term.key]);
+      const row = el(
+        "button",
+        {
+          type: "button",
+          css: `display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box`,
+          on: {
+            click: () => {
+              const cur = state[term.key];
+              const next = cur === undefined ? "include" : cur === "include" ? "exclude" : undefined;
+              if (next === undefined) delete state[term.key];
+              else state[term.key] = next;
+              const s2 = styleForState(state[term.key]);
+              row.style.borderColor = s2.border;
+              row.style.background = s2.bg;
+              row.style.color = s2.color;
+              onApply({ ...state });
+            },
+          },
+        },
+        el("span", { css: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: term.display }),
+        el("span", { css: "flex-shrink:0;opacity:0.65;font-size:10px", text: String(term.count) }),
+      );
+      return row;
+    }
+
+    function renderRows(query) {
+      const q = (query || "").toLowerCase();
+      const frag = document.createDocumentFragment();
+      let shownAny = false;
+      let hiddenTotal = 0;
+
+      sections.forEach((section) => {
+        const all = q ? section.terms.filter((t) => t.display.toLowerCase().includes(q)) : section.terms;
+        const cap = section.cap === false ? Infinity : q ? (section.capFiltered || DEFAULT_CAP_FILTERED) : (section.capUnfiltered || DEFAULT_CAP_UNFILTERED);
+        const shown = all.length > cap ? all.slice(0, cap) : all;
+        hiddenTotal += all.length - shown.length;
+        if (!shown.length) return;
+        shownAny = true;
+        if (section.label) {
+          frag.appendChild(el("div", {
+            css: "font-size:9px;font-weight:700;color:var(--osu-fav-muted);text-transform:uppercase;letter-spacing:.03em;padding:5px 8px 2px",
+            text: section.label,
+          }));
+        }
+        shown.forEach((t) => frag.appendChild(makeRow(t)));
+      });
+
+      if (!shownAny) {
+        frag.appendChild(el("div", { css: "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px", text: q ? "No matches." : config.emptyText || "Nothing to filter yet." }));
+      } else if (hiddenTotal > 0) {
+        frag.appendChild(el("div", { css: "font-size:9px;color:var(--osu-fav-muted-strong);padding:5px 8px;line-height:1.4", text: `+${hiddenTotal} more - type to narrow` }));
+      }
+      rowsWrap.innerHTML = "";
+      rowsWrap.appendChild(frag);
+    }
+
+    renderRows("");
+    if (searchBox) searchBox.addEventListener("input", () => renderRows(searchBox.value.trim()));
+
+    if (sections.some((s) => s.terms?.length)) {
+      menu.appendChild(el("div", { css: "height:1px;background:var(--osu-fav-border);margin:4px 2px" }));
+      menu.appendChild(hover.props(
+        el("button", {
+          type: "button",
+          text: config.clearLabel || "Clear this filter",
+          css: "display:block;width:100%;text-align:center;padding:5px 8px;font-size:10px;border:none;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;box-sizing:border-box",
+          on: { click: () => { Object.keys(state).forEach((k) => delete state[k]); onApply({}); cleanup(); } },
+        }),
+        { color: "var(--osu-fav-accent)" },
+        { color: "var(--osu-fav-muted-soft)" },
+      ));
+    }
+
+    show({ alignLeft: true });
+  }
+
+  function closeFilterMenu() {
+    const existing = document.getElementById(MENU_ID);
+    if (existing?._cleanup) existing._cleanup();
   }
   // ━━━━━━━━━━ src/ui/collections-menu.js ━━━━━━━━━━
+
+  function appendNewCollectionFooter(menu, btnLabel, onCreate) {
+    menu.appendChild(el("div", { css: "height:1px;background:var(--osu-fav-border);margin:4px 2px" }));
+    const input = el("input", {
+      type: "text",
+      cls: "olf-menu-inp",
+      placeholder: "New collection...",
+      on: {
+        click: (e) => e.stopPropagation(),
+        keydown: (e) => { if (e.key === "Enter") btn.click(); },
+      },
+    });
+    const btn = el("button", {
+      type: "button",
+      text: btnLabel,
+      css: "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-accent);border-radius:3px;background:var(--osu-fav-accent);color:#fff;cursor:pointer;flex-shrink:0",
+      on: {
+        click: () => {
+          const name = input.value.trim();
+          if (!name) return;
+          input.value = "";
+          onCreate(name);
+        },
+      },
+    });
+    menu.appendChild(el("div", { css: "display:flex;gap:4px;padding:4px" }, input, btn));
+  }
+
+  const sortedCollections = () => Object.entries(getCollections()).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const emptyMsg = () => el("div", { css: "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px;line-height:1.4", text: "No collections yet - create one below." });
 
   function showCollectionsMenu(anchorEl, activeId, onSelect) {
     const popup = createPopupMenu(anchorEl, "osu-fav-cols-menu", "min-width:190px;max-width:240px;max-height:320px;overflow-y:auto;");
@@ -3118,108 +2638,65 @@ function darkenHex(hex, amount = 0.25) {
 
     function renderRows() {
       menu.innerHTML = "";
+      const allBtn = el("button", {
+        type: "button",
+        cls: "olf-menu-row",
+        text: "All favorites",
+        css: `display:block;margin-bottom:2px;background:${!activeId ? "var(--osu-fav-accent)" : "transparent"};color:${!activeId ? "#fff" : "var(--osu-fav-text)"}`,
+        on: { click: () => { onSelect(""); cleanup(); } },
+      });
+      if (activeId) hover(allBtn, () => (allBtn.style.background = "var(--osu-fav-surface-alt)"), () => (allBtn.style.background = "transparent"));
+      menu.appendChild(allBtn);
 
-      const allRow = document.createElement("button");
-      allRow.type = "button";
-      allRow.textContent = "All favorites";
-      allRow.style.cssText =
-        `display:block;width:100%;text-align:left;padding:6px 10px;margin-bottom:2px;font-size:11px;border:none;` +
-        `border-radius:3px;cursor:pointer;box-sizing:border-box;` +
-      hover(allRow, () => { if (activeId) allRow.style.background = "var(--osu-fav-surface-alt)"; }, () => { if (activeId) allRow.style.background = "transparent"; });
-      allRow.addEventListener("click", () => { onSelect(""); cleanup(); });
-      menu.appendChild(allRow);
-
-      const cols = getCollections();
-      const entries = Object.entries(cols).sort((a, b) => a[1].name.localeCompare(b[1].name));
-
-      if (entries.length === 0) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px;line-height:1.4";
-        empty.textContent = "No collections yet - create one below.";
-        menu.appendChild(empty);
-      }
+      const entries = sortedCollections();
+      if (!entries.length) menu.appendChild(emptyMsg());
 
       entries.forEach(([id, col]) => {
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:center;gap:4px";
-
-        const selectBtn = document.createElement("button");
-        selectBtn.type = "button";
-        selectBtn.textContent = `${col.name} (${(col.ids || []).length})`;
-        selectBtn.style.cssText =
-          `flex:1;min-width:0;text-align:left;padding:6px 10px;font-size:11px;border:none;border-radius:3px;` +
-          `cursor:pointer;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` +
-          `background:${activeId === id ? "var(--osu-fav-accent)" : "transparent"};color:${activeId === id ? "#fff" : "var(--osu-fav-text)"}`;
-        hover(selectBtn, () => { if (activeId !== id) selectBtn.style.background = "var(--osu-fav-surface-alt)"; }, () => { if (activeId !== id) selectBtn.style.background = "transparent"; });
-        selectBtn.addEventListener("click", () => { onSelect(activeId === id ? "" : id); cleanup(); });
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.textContent = "\u2715";
-        delBtn.title = "Delete collection";
-        delBtn.style.cssText =
-          "flex-shrink:0;font-size:9px;padding:3px 5px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted);cursor:pointer";
-        let confirming = false;
-        delBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (!confirming) {
-            confirming = true;
-            delBtn.textContent = "Sure?";
-            delBtn.style.borderColor = "#e55";
-            delBtn.style.color = "#e55";
-            setTimeout(() => {
-              if (confirming) {
-                confirming = false;
-                delBtn.textContent = "\u2715";
-                delBtn.style.borderColor = "var(--osu-fav-border)";
-                delBtn.style.color = "var(--osu-fav-muted)";
-              }
-            }, 3000);
-          } else {
-            deleteCollection(id);
-            if (activeId === id) onSelect("");
-            renderRows();
-          }
+        const isActive = activeId === id;
+        const selectBtn = el("button", {
+          type: "button",
+          cls: "olf-menu-row",
+          text: `${col.name} (${(col.ids || []).length})`,
+          css: `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;background:${isActive ? "var(--osu-fav-accent)" : "transparent"};color:${isActive ? "#fff" : "var(--osu-fav-text)"}`,
+          on: { click: () => { onSelect(isActive ? "" : id); cleanup(); } },
         });
+        if (!isActive) hover(selectBtn, () => (selectBtn.style.background = "var(--osu-fav-surface-alt)"), () => (selectBtn.style.background = "transparent"));
 
-        row.append(selectBtn, delBtn);
-        menu.appendChild(row);
+        let confirming = false;
+        const delBtn = el("button", {
+          type: "button",
+          text: "✕",
+          title: "Delete collection",
+          css: "flex-shrink:0;font-size:9px;padding:3px 5px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted);cursor:pointer",
+          on: {
+            click: (e) => {
+              e.stopPropagation();
+              if (!confirming) {
+                confirming = true;
+                delBtn.textContent = "Sure?";
+                delBtn.style.borderColor = delBtn.style.color = "#e55";
+                setTimeout(() => {
+                  if (!confirming) return;
+                  confirming = false;
+                  delBtn.textContent = "✕";
+                  delBtn.style.borderColor = "var(--osu-fav-border)";
+                  delBtn.style.color = "var(--osu-fav-muted)";
+                }, 3000);
+              } else {
+                deleteCollection(id);
+                if (activeId === id) onSelect("");
+                renderRows();
+              }
+            },
+          },
+        });
+        menu.appendChild(el("div", { css: "display:flex;align-items:center;gap:4px" }, selectBtn, delBtn));
       });
 
-      const divider = document.createElement("div");
-      divider.style.cssText = "height:1px;background:var(--osu-fav-border);margin:4px 2px";
-      menu.appendChild(divider);
-
-      const newRow = document.createElement("div");
-      newRow.style.cssText = "display:flex;gap:4px;padding:4px";
-      const input = document.createElement("input");
-      input.type = "text";
-      input.placeholder = "New collection...";
-      input.style.cssText =
-        "flex:1;min-width:0;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-        "font-size:10px;padding:4px 6px;outline:none;box-sizing:border-box";
-      input.addEventListener("click", (e) => e.stopPropagation());
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") createBtn.click();
-      });
-      const createBtn = document.createElement("button");
-      createBtn.type = "button";
-      createBtn.textContent = "Create";
-      createBtn.style.cssText =
-        "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-accent);border-radius:3px;" +
-        "background:var(--osu-fav-accent);color:#fff;cursor:pointer;flex-shrink:0";
-      createBtn.addEventListener("click", () => {
-        const name = input.value.trim();
-        if (!name) return;
-        createCollection(name);
-        input.value = "";
-        renderRows();
-      });
-      newRow.append(input, createBtn);
-      menu.appendChild(newRow);
+      appendNewCollectionFooter(menu, "Create", (name) => { createCollection(name); renderRows(); });
     }
-    renderRows();
 
+    renderRows();
     show();
   }
 
@@ -3230,79 +2707,32 @@ function darkenHex(hex, amount = 0.25) {
 
     function renderRows() {
       menu.innerHTML = "";
-      const cols = getCollections();
-      const entries = Object.entries(cols).sort((a, b) => a[1].name.localeCompare(b[1].name));
-
-      if (entries.length === 0) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "font-size:11px;color:var(--osu-fav-muted);padding:8px 10px;line-height:1.4";
-        empty.textContent = "No collections yet - create one below.";
-        menu.appendChild(empty);
+      const entries = sortedCollections();
+      if (!entries.length) {
+        menu.appendChild(emptyMsg());
       } else {
         entries.forEach(([id, col]) => {
           const inCol = (col.ids || []).includes(mapId);
-          const row = document.createElement("button");
-          row.type = "button";
-          row.style.cssText =
-            "display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 10px;" +
-            "font-size:11px;color:var(--osu-fav-text);background:transparent;border:none;border-radius:3px;cursor:pointer;" +
-            "white-space:nowrap;box-sizing:border-box";
-          hover(row, () => (row.style.background = "var(--osu-fav-surface-alt)"), () => (row.style.background = "transparent"));
-
-          const check = document.createElement("span");
-          check.textContent = inCol ? "\u2713" : "";
-          check.style.cssText = "width:12px;flex-shrink:0;color:var(--osu-fav-accent);font-weight:700";
-
-          const label = document.createElement("span");
-          label.textContent = `${col.name} (${(col.ids || []).length})`;
-          label.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1";
-
-          row.append(check, label);
-          row.addEventListener("click", () => {
-            toggleMapInCollection(id, mapId);
-            renderRows();
-            if (onChange) onChange();
-          });
-          menu.appendChild(row);
+          menu.appendChild(el(
+            "button",
+            {
+              type: "button",
+              cls: "olf-menu-row",
+              on: { click: () => { toggleMapInCollection(id, mapId); renderRows(); if (onChange) onChange(); } },
+            },
+            el("span", { css: "width:12px;flex-shrink:0;color:var(--osu-fav-accent);font-weight:700", text: inCol ? "✓" : "" }),
+            el("span", { css: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1", text: `${col.name} (${(col.ids || []).length})` }),
+          ));
         });
       }
-
-      const divider = document.createElement("div");
-      divider.style.cssText = "height:1px;background:var(--osu-fav-border);margin:4px 2px";
-      menu.appendChild(divider);
-
-      const newRow = document.createElement("div");
-      newRow.style.cssText = "display:flex;gap:4px;padding:4px";
-      const input = document.createElement("input");
-      input.type = "text";
-      input.placeholder = "New collection...";
-      input.style.cssText =
-        "flex:1;min-width:0;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-        "font-size:10px;padding:4px 6px;outline:none;box-sizing:border-box";
-      input.addEventListener("click", (e) => e.stopPropagation());
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") confirmBtn.click();
-      });
-      const confirmBtn = document.createElement("button");
-      confirmBtn.type = "button";
-      confirmBtn.textContent = "Add";
-      confirmBtn.style.cssText =
-        "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-accent);border-radius:3px;" +
-        "background:var(--osu-fav-accent);color:#fff;cursor:pointer;flex-shrink:0";
-      confirmBtn.addEventListener("click", () => {
-        const name = input.value.trim();
-        if (!name) return;
-        const id = createCollection(name);
-        toggleMapInCollection(id, mapId);
-        input.value = "";
+      appendNewCollectionFooter(menu, "Add", (name) => {
+        toggleMapInCollection(createCollection(name), mapId);
         renderRows();
         if (onChange) onChange();
       });
-      newRow.append(input, confirmBtn);
-      menu.appendChild(newRow);
     }
-    renderRows();
 
+    renderRows();
     show();
   }
   // ━━━━━━━━━━ src/api/gist-backup.js ━━━━━━━━━━
@@ -3314,7 +2744,7 @@ function darkenHex(hex, amount = 0.25) {
   const OSU_API_TOKEN_KEY = "osu_api_token";
   const OSU_API_STATE_KEY = "osu_api_oauth_state";
   const OSU_API_USERNAME_KEY = "osu_api_username";
-  const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/home";
+  const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/";
   const GH_USERNAME_KEY = "osu_github_username";
   const GH_GIST_ID_KEY = "osu_github_gist_id";
   const GH_GIST_URL_KEY = "osu_github_gist_url";
@@ -3324,10 +2754,7 @@ function darkenHex(hex, amount = 0.25) {
 
   function ghApiRequest(method, path, token, body) {
     return new Promise((resolve, reject) => {
-      if (typeof GM_xmlhttpRequest === "undefined") {
-        reject(new Error("GM_xmlhttpRequest is unavailable"));
-        return;
-      }
+      if (typeof GM_xmlhttpRequest === "undefined") return reject(new Error("GM_xmlhttpRequest is unavailable"));
       GM_xmlhttpRequest({
         method,
         url: "https://api.github.com" + path,
@@ -3338,19 +2765,11 @@ function darkenHex(hex, amount = 0.25) {
         },
         data: body ? JSON.stringify(body) : undefined,
         timeout: 15000,
-        onload: (response) => {
+        onload: (r) => {
           let json = null;
-          try {
-            json = JSON.parse(response.responseText);
-          } catch (e) { }
-          if (response.status >= 200 && response.status < 300) {
-            resolve(json);
-          } else {
-            reject(Object.assign(
-              new Error((json && json.message) || ("GitHub error " + response.status)),
-              { status: response.status, statusText: response.statusText },
-            ));
-          }
+          try { json = JSON.parse(r.responseText); } catch (_) {}
+          if (r.status >= 200 && r.status < 300) resolve(json);
+          else reject(Object.assign(new Error((json && json.message) || ("GitHub error " + r.status)), { status: r.status, statusText: r.statusText }));
         },
         onerror: () => reject(Object.assign(new Error("Network error contacting GitHub"), { status: 0 })),
         ontimeout: () => reject(Object.assign(new Error("GitHub request timed out"), { status: 0 })),
@@ -3358,36 +2777,32 @@ function darkenHex(hex, amount = 0.25) {
     });
   }
 
-  function ghGetUser(token) {
-    return ghApiRequest("GET", "/user", token);
-  }
+  const ghGetUser = (token) => ghApiRequest("GET", "/user", token);
 
   function ghFindExistingGist(token) {
-    return ghApiRequest("GET", "/gists?per_page=100", token).then((gists) => {
-      if (!Array.isArray(gists)) return null;
-      return gists.find((g) => g.files && g.files[GIST_FILENAME]) || null;
-    });
+    return ghApiRequest("GET", "/gists?per_page=100", token).then((gists) =>
+      Array.isArray(gists) ? gists.find((g) => g.files && g.files[GIST_FILENAME]) || null : null,
+    );
   }
 
   function ghGistVisibility(gist) {
-    if (!gist || typeof gist.public !== "boolean") return null;
-    return gist.public ? "public" : "private";
+    return gist && typeof gist.public === "boolean" ? (gist.public ? "public" : "private") : null;
   }
 
   function ghAdoptGist(gist) {
     if (!gist || !gist.id) return null;
     GM_setValue(GH_GIST_ID_KEY, gist.id);
     GM_setValue(GH_GIST_URL_KEY, gist.html_url || "");
-    const visibility = ghGistVisibility(gist);
-    if (visibility) GM_setValue(GH_PRIVACY_KEY, visibility);
-    return visibility;
+    const v = ghGistVisibility(gist);
+    if (v) GM_setValue(GH_PRIVACY_KEY, v);
+    return v;
   }
 
   function ghDetectGistVisibility(token, gistId) {
     return ghApiRequest("GET", "/gists/" + gistId, token).then((gist) => {
-      const visibility = ghGistVisibility(gist);
-      if (visibility) GM_setValue(GH_PRIVACY_KEY, visibility);
-      return visibility;
+      const v = ghGistVisibility(gist);
+      if (v) GM_setValue(GH_PRIVACY_KEY, v);
+      return v;
     });
   }
 
@@ -3405,11 +2820,20 @@ function darkenHex(hex, amount = 0.25) {
     });
   }
 
+  function assertBackupBytes(text, msg = "Gist backup is too large (maximum 10 MB)") {
+    if (new Blob([text]).size > MAX_FAVORITE_IMPORT_BYTES) throw new Error(msg);
+  }
+
   function ghGetGistContent(token, gistId) {
     return ghApiRequest("GET", "/gists/" + gistId, token).then((gist) => {
       const file = gist && gist.files && gist.files[GIST_FILENAME];
       if (!file) throw new Error("Backup file not found in gist");
-      if (!file.truncated) return JSON.parse(file.content);
+      if (Number(file.size) > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Gist backup is too large (maximum 10 MB)");
+      if (!file.truncated) {
+        if (typeof file.content !== "string") throw new Error("Gist backup is too large or missing its content");
+        assertBackupBytes(file.content, "Gist backup is too large or missing its content");
+        return JSON.parse(file.content);
+      }
       return new Promise((resolve, reject) => {
         GM_xmlhttpRequest({
           method: "GET",
@@ -3417,9 +2841,10 @@ function darkenHex(hex, amount = 0.25) {
           timeout: 15000,
           onload: (r) => {
             try {
+              assertBackupBytes(r.responseText || "");
               resolve(JSON.parse(r.responseText));
             } catch (e) {
-              reject(new Error("Failed to parse backup data"));
+              reject(e.message.includes("too large") ? e : new Error("Failed to parse backup data"));
             }
           },
           onerror: () => reject(new Error("Network error fetching backup")),
@@ -3449,14 +2874,16 @@ function darkenHex(hex, amount = 0.25) {
   const _pending = new Map();
   let _leaderExecute = null;
   let _electionStarted = false;
+  const _pageId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let _leaderSeenId = "";
 
   function channel() {
-    if (_channel) return _channel;
-    if (typeof BroadcastChannel !== "function") return null;
+    if (_channel || typeof BroadcastChannel !== "function") return _channel;
     try {
       _channel = new BroadcastChannel(POOL_CHANNEL_NAME);
       if (typeof _channel.unref === "function") _channel.unref();
-    } catch (e) {
+      _channel.addEventListener("message", _onPoolMessage);
+    } catch (_) {
       _channel = null;
     }
     return _channel;
@@ -3468,28 +2895,15 @@ function darkenHex(hex, amount = 0.25) {
     if (msg.kind === "req") {
       if (!_isLeader || !_leaderExecute) return;
       const reply = (payload) => {
-        try {
-          _channel.postMessage({
-            kind: "res",
-            id: msg.id,
-            to: msg.from,
-            payload,
-          });
-        } catch (e2) {  }
+        try { _channel.postMessage({ kind: "res", id: msg.id, to: msg.from, payload }); } catch (_) {}
       };
       Promise.resolve()
         .then(() => _leaderExecute(msg.path))
         .then(
           (data) => reply({ ok: true, data }),
-          (err) => reply({
-            ok: false,
-            error: String((err && err.message) || err),
-            rateLimited: !!(err && err.rateLimited),
-          }),
+          (err) => reply({ ok: false, error: String((err && err.message) || err), rateLimited: !!(err && err.rateLimited) }),
         );
-      return;
-    }
-    if (msg.kind === "res") {
+    } else if (msg.kind === "res") {
       const entry = _pending.get(msg.id);
       if (!entry || msg.to !== _pageId) return;
       clearTimeout(entry.timer);
@@ -3500,78 +2914,51 @@ function darkenHex(hex, amount = 0.25) {
         if (msg.payload && msg.payload.rateLimited) err.rateLimited = true;
         entry.reject(err);
       }
-      return;
-    }
-    if (msg.kind === "hello") {
+    } else if (msg.kind === "hello") {
       if (!_isLeader && msg.from !== _pageId) _leaderSeenId = msg.from;
     }
   }
 
-  const _pageId = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  let _leaderSeenId = "";
-
   function tryBecomeLeader(execute) {
-    if (_electionStarted) return;
+    if (_electionStarted || !channel()) return;
     _electionStarted = true;
-    const ch = channel();
-    if (!ch) return;
     if (typeof navigator === "undefined" || !navigator.locks || typeof navigator.locks.request !== "function") return;
-    ch.addEventListener("message", _onPoolMessage);
-    ch._lofListens = true;
     try {
-      navigator.locks.request(
-        POOL_LOCK_NAME,
-        { ifAvailable: true },
-        (lock) => {
-          if (!lock) return;
-          _isLeader = true;
-          _leaderSeenId = _pageId;
-          _leaderExecute = execute;
-          return new Promise(() => { });
-        },
-      ).catch(() => {  });
-    } catch (e) {  }
-  }
-
-  function retryElection(execute) {
-    if (_isLeader || !channel()) return;
-    const ch = channel();
-    const previousLeader = _leaderSeenId;
-    _electionStarted = false;
-    _leaderSeenId = "";
-    tryBecomeLeader(execute);
-    _leaderSeenId = _leaderSeenId || previousLeader;
+      navigator.locks.request(POOL_LOCK_NAME, { ifAvailable: true }, (lock) => {
+        if (!lock) return;
+        _isLeader = true;
+        _leaderSeenId = _pageId;
+        _leaderExecute = execute;
+        return new Promise(() => {});
+      }).catch(() => {});
+    } catch (_) {}
   }
 
   function requestViaPool(path, execute, hint) {
-    if (_isLeader) return Promise.resolve(null);
-    const ch = channel();
+    const ch = !_isLeader ? channel() : null;
     if (!ch) return Promise.resolve(null);
-    if (typeof _channel.addEventListener === "function" && !_channel._lofListens) {
-      _channel._lofListens = true;
-      _channel.addEventListener("message", _onPoolMessage);
-    }
-    const probing = !_leaderSeenId;
-    const timeoutMs = probing
-      ? RPC_PROBE_MS
-      : ((hint && hint.rateLimited) ? RPC_TIMEOUT_RECENT_429_MS : RPC_TIMEOUT_MS);
+    const timeoutMs = !_leaderSeenId ? RPC_PROBE_MS : (hint && hint.rateLimited ? RPC_TIMEOUT_RECENT_429_MS : RPC_TIMEOUT_MS);
     const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
-        if (_pending.has(id)) {
-          _pending.delete(id);
-          retryElection(execute);
-          resolve(null);
+        if (!_pending.delete(id)) return;
+        if (!_isLeader) {
+          const prev = _leaderSeenId;
+          _electionStarted = false;
+          _leaderSeenId = "";
+          tryBecomeLeader(execute);
+          _leaderSeenId = _leaderSeenId || prev;
         }
+        resolve(null);
       }, timeoutMs);
       _pending.set(id, {
-        resolve: (data) => resolve(data),
+        resolve,
         reject: (err) => resolve(err && err.rateLimited ? err : null),
         timer,
       });
       try {
         ch.postMessage({ kind: "req", id, from: _pageId, path });
-      } catch (e) {
+      } catch (_) {
         clearTimeout(timer);
         _pending.delete(id);
         resolve(null);
@@ -3582,9 +2969,7 @@ function darkenHex(hex, amount = 0.25) {
   function announceLeadership() {
     const ch = channel();
     if (!_isLeader || !ch) return;
-    try {
-      ch.postMessage({ kind: "hello", from: _pageId });
-    } catch (e) {  }
+    try { ch.postMessage({ kind: "hello", from: _pageId }); } catch (_) {}
   }
 
   function registerPool(execute) {
@@ -3597,15 +2982,18 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function osuApiIsConnected() {
-    return !!GM_getValue(OSU_API_TOKEN_KEY, null);
+    const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+    return !!(token && (token.access || token.refresh));
   }
 
   function osuApiStartAuth() {
-    if (!osuApiIsConfigured()) {
-      showOsuFavToast("Enter your Client ID and Secret first");
-      return;
+    if (!osuApiIsConfigured()) return showOsuFavToast("Enter your Client ID and Secret first");
+    if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") {
+      return showOsuFavToast("Secure random generation is unavailable in this browser");
     }
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const random = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(random);
+    const state = Array.from(random, (b) => b.toString(16).padStart(2, "0")).join("");
     GM_setValue(OSU_API_STATE_KEY, state);
     const params = new URLSearchParams({
       client_id: GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
@@ -3614,7 +3002,7 @@ function darkenHex(hex, amount = 0.25) {
       scope: "public identify",
       state,
     });
-    const authorizeUrl = "https://osu.ppy.sh/oauth/authorize?" + params.toString();
+    const authorizeUrl = "https://osu.ppy.sh/oauth/authorize?" + params;
     fetch(authorizeUrl, { method: "GET", credentials: "include" })
       .then((r) => {
         if (r.ok || r.redirected || r.status === 302) {
@@ -3624,48 +3012,64 @@ function darkenHex(hex, amount = 0.25) {
         reportError(
           "osu! API connect",
           new Error(
-            "Authorization failed (HTTP " + r.status + "). The Application Callback URL on your " +
-            "osu! OAuth application must be exactly " + OSU_API_REDIRECT_URI +
-            " - check it at https://osu.ppy.sh/home/account/edit#oauth (OAuth applications)",
+            `Authorization failed (HTTP ${r.status}). Callback URL on your osu! OAuth app must be exactly ${OSU_API_REDIRECT_URI}`,
           ),
           { status: r.status },
         );
       })
-      .catch(() => {
-        location.href = authorizeUrl;
-      });
+      .catch(() => { location.href = authorizeUrl; });
+  }
+
+  function httpError(msg, r) {
+    return Object.assign(new Error(msg), { status: r.status, statusText: r.statusText });
+  }
+
+  async function osuFetchJson(url, options, validFn, fallbackMsg) {
+    const r = await fetch(url, options);
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !validFn(data)) {
+      throw httpError(
+        (data && (data.error_description || data.error || data.message)) || fallbackMsg(r.status),
+        r,
+      );
+    }
+    return data;
   }
 
   function osuApiTokenRequest(body) {
     const form = new URLSearchParams();
-    const credentials = Object.assign(
+    const creds = {
+      client_id: Number(GM_getValue(OSU_API_CLIENT_ID_KEY, "")) || GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
+      client_secret: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""),
+      ...body,
+    };
+    for (const [k, v] of Object.entries(creds)) form.set(k, String(v));
+    return osuFetchJson(
+      "https://osu.ppy.sh/oauth/token",
       {
-        client_id: Number(GM_getValue(OSU_API_CLIENT_ID_KEY, "")) || GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
-        client_secret: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""),
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        credentials: "same-origin",
+        body: form.toString(),
       },
-      body,
+      (d) => d && d.access_token,
+      (s) => `token request failed (HTTP ${s})`,
     );
-    Object.entries(credentials).forEach(([key, value]) => form.set(key, String(value)));
-    return fetch("https://osu.ppy.sh/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-      body: form.toString(),
-    }).then(async (r) => {
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data.access_token) {
-        throw Object.assign(
-          new Error(data.error_description || data.error || "token request failed (HTTP " + r.status + ")"),
-          { status: r.status, statusText: r.statusText },
-        );
-      }
-      return data;
-    });
   }
 
-  function osuApiSaveToken(data) {
+  function osuApiVerifyToken(accessToken) {
+    return osuFetchJson(
+      "https://osu.ppy.sh/api/v2/me",
+      { headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }, credentials: "omit", cache: "no-store" },
+      (u) => u && u.id,
+      (s) => `osu! API identity check failed (HTTP ${s})`,
+    );
+  }
+
+  function osuApiSaveToken(data, fallbackRefresh = "") {
     GM_setValue(OSU_API_TOKEN_KEY, {
       access: data.access_token,
-      refresh: data.refresh_token || "",
+      refresh: data.refresh_token || fallbackRefresh,
       expires_at: Date.now() + (data.expires_in || 86400) * 1000 - 60000,
     });
   }
@@ -3684,11 +3088,11 @@ function darkenHex(hex, amount = 0.25) {
         scope: "public identify",
       })
         .then((data) => {
-          osuApiSaveToken(data);
+          osuApiSaveToken(data, tok.refresh);
           return data.access_token;
         })
         .catch((err) => {
-          GM_setValue(OSU_API_TOKEN_KEY, null);
+          if (err && [400, 401, 403].includes(err.status)) GM_setValue(OSU_API_TOKEN_KEY, null);
           throw err;
         })
         .finally(() => { _osuApiRefreshInFlight = null; });
@@ -3697,188 +3101,145 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   const OSU_API_MIN_GAP_MS = 1050;
-  let _osuApiQueueTail = Promise.resolve();
-  let _osuApiRetryAfterUntil = 0;
-  let _osuApiBackoffMs = 0;
   const OSU_API_CACHE_KEY = "osu_api_response_cache";
   const OSU_API_BACKOFF_KEY = "osu_api_rate_limit_state";
   const OSU_API_CACHE_SHARED_MAX = 400;
   const OSU_API_CACHE_PERSIST_MAX_BYTES = 1.5 * 1024 * 1024;
-
-  const _osuApiCache = new Map();
   const OSU_API_CACHE_MAX = 500;
+
+  let _osuApiQueueTail = Promise.resolve();
+  let _osuApiRetryAfterUntil = 0;
+  let _osuApiBackoffMs = 0;
+  const _osuApiCache = new Map();
   const _osuApiEncoded = new Map();
   let _osuApiCacheFlushTimer = null;
+  let _osuApiStoreSnapshot = null;
 
-  function _osuApiLoadBackoffState() {
+  function _loadBackoff() {
     try {
       const s = GM_getValue(OSU_API_BACKOFF_KEY, null);
-      if (!s || typeof s !== "object") return { until: 0, backoff: 0 };
-      return { until: Number(s.until) || 0, backoff: Number(s.backoff) || 0 };
-    } catch (e) {
-      return { until: 0, backoff: 0 };
-    }
+      return s && typeof s === "object" ? { until: Number(s.until) || 0, backoff: Number(s.backoff) || 0 } : { until: 0, backoff: 0 };
+    } catch (_) { return { until: 0, backoff: 0 }; }
   }
 
-  function _osuApiSaveBackoffState(until, backoff) {
+  function _saveBackoff(until, backoff) {
     try {
-      const prev = _osuApiLoadBackoffState();
-      if (until > 0 && prev.until > until) return;
+      if (until > 0 && _loadBackoff().until > until) return;
       GM_setValue(OSU_API_BACKOFF_KEY, { until, backoff, ts: Date.now() });
-    } catch (e) {  }
+    } catch (_) {}
   }
 
   if (typeof window !== "undefined" && window.addEventListener) {
-    window.addEventListener("pagehide", () => {
-      if (_osuApiCacheFlushTimer) _osuApiFlushSharedCache();
-    });
+    window.addEventListener("pagehide", () => { if (_osuApiCacheFlushTimer) _flushSharedCache(); });
   }
 
-  function _osuApiDelay(ms) {
-    return new Promise((res) => setTimeout(res, ms));
-  }
+  const _delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
   function _osuApiGate(fn) {
     const run = () => {
       const now = Date.now();
-      const shared = _osuApiLoadBackoffState();
+      const shared = _loadBackoff();
       const wait = Math.max(
         _osuApiRetryAfterUntil - now,
         shared.until - now,
         _osuApiBackoffMs ? (_osuApiRetryAfterUntil || now) + _osuApiBackoffMs - now : 0,
       );
-      return (wait > 0 ? _osuApiDelay(wait) : Promise.resolve()).then(fn);
+      return (wait > 0 ? _delay(wait) : Promise.resolve()).then(fn);
     };
     const result = _osuApiQueueTail.then(run, run);
-    _osuApiQueueTail = result.catch(() => { }).then(() => _osuApiDelay(OSU_API_MIN_GAP_MS));
+    _osuApiQueueTail = result.catch(() => {}).then(() => _delay(OSU_API_MIN_GAP_MS));
     return result;
   }
 
   function osuApiGet(path) {
     const cleanPath = path.replace(/^\//, "");
-    const cached = _osuApiCacheGet(cleanPath);
+    const cached = _cacheGet(cleanPath);
     if (cached !== undefined) return Promise.resolve(cached);
 
     const attempt = (isRetry) =>
       osuApiGetToken().then((token) =>
         fetch("https://osu.ppy.sh/api/v2/" + cleanPath, {
           headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-        }).then(async (r) => {
+        }).then((r) => {
           if (r.status === 429) {
-            const raHeader = parseFloat(r.headers.get("Retry-After") || "0");
-            if (!isRetry && _osuApiBackoffMs === 0) _osuApiBackoffMs = 2000;
-            else _osuApiBackoffMs = Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
-            _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(raHeader) && raHeader > 0 ? raHeader * 1000 : _osuApiBackoffMs);
-            _osuApiSaveBackoffState(_osuApiRetryAfterUntil, _osuApiBackoffMs);
+            const ra = parseFloat(r.headers.get("Retry-After") || "0");
+            _osuApiBackoffMs = !isRetry && _osuApiBackoffMs === 0 ? 2000 : Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
+            _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(ra) && ra > 0 ? ra * 1000 : _osuApiBackoffMs);
+            _saveBackoff(_osuApiRetryAfterUntil, _osuApiBackoffMs);
             throw Object.assign(new Error("rate limited by osu! API"), { rateLimited: true });
           }
           _osuApiBackoffMs = 0;
-          const sharedNow = _osuApiLoadBackoffState();
-          if (sharedNow.until > 0 && sharedNow.until <= Date.now()) {
-            _osuApiSaveBackoffState(0, 0);
-          }
+          const shared = _loadBackoff();
+          if (shared.until > 0 && shared.until <= Date.now()) _saveBackoff(0, 0);
           if (r.status === 401 && !isRetry) {
-            GM_setValue(OSU_API_TOKEN_KEY, null);
+            const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+            GM_setValue(OSU_API_TOKEN_KEY, token && token.refresh ? { ...token, expires_at: 0 } : null);
             return attempt(true);
           }
-          if (!r.ok) throw Object.assign(
-            new Error("osu! API HTTP " + r.status + " for " + cleanPath),
-            { status: r.status, statusText: r.statusText },
-          );
+          if (!r.ok) throw httpError(`osu! API HTTP ${r.status} for ${cleanPath}`, r);
           return r.json();
         }),
       );
 
-    const dispatchLocal = () => _osuApiGate(() => attempt(false)).catch((err) => {
-      if (err && err.rateLimited) {
-        return _osuApiGate(() => attempt(true)).then((data) => {
-          _osuApiCacheSet(cleanPath, data);
-          return data;
-        });
-      }
-      throw err;
-    }).then((data) => {
-      _osuApiCacheSet(cleanPath, data);
-      announceLeadership();
-      return data;
-    }).catch((err) => {
-      const stale = _osuApiStaleStoreEntry(cleanPath);
-      if (stale !== undefined) {
-        _osuApiCacheSet(cleanPath, stale);
-        return stale;
-      }
-      throw err;
-    });
+    const retryRateLimited = () => _osuApiGate(() => attempt(true)).then((d) => { _cacheSet(cleanPath, d); return d; });
 
-    return requestViaPool(cleanPath, dispatchLocal).then((poolResult) => {
-      if (poolResult && poolResult.rateLimited) {
-        return _osuApiGate(() => attempt(true)).then((data) => {
-          _osuApiCacheSet(cleanPath, data);
-          return data;
-        });
-      }
-      if (poolResult) return poolResult;
-      return dispatchLocal();
+    const dispatchLocal = () => _osuApiGate(() => attempt(false))
+      .catch((err) => (err && err.rateLimited ? retryRateLimited() : Promise.reject(err)))
+      .then((data) => {
+        _cacheSet(cleanPath, data);
+        announceLeadership();
+        return data;
+      })
+      .catch((err) => {
+        const entry = (_readStore() || {})[cleanPath];
+        if (entry && typeof entry.j === "string") {
+          try {
+            const stale = JSON.parse(entry.j);
+            _cacheSet(cleanPath, stale);
+            return stale;
+          } catch (_) {}
+        }
+        throw err;
+      });
+
+    return requestViaPool(cleanPath, dispatchLocal).then((res) => {
+      if (res && res.rateLimited) return retryRateLimited();
+      return res || dispatchLocal();
     });
   }
 
   registerPool((path) => osuApiGet("/" + path));
 
-  function _osuApiStaleStoreEntry(path) {
-    const store = _osuApiReadStore();
-    const entry = store ? store[path] : null;
-    if (!entry || typeof entry.j !== "string") return undefined;
-    try {
-      return JSON.parse(entry.j);
-    } catch (e) {
-      return undefined;
-    }
-  }
-
-  function _osuApiCacheSet(path, data) {
+  function _cacheSet(path, data) {
     if (!data || typeof data !== "object") return;
     const cachedAt = Date.now();
-    if (_osuApiCache.size >= OSU_API_CACHE_MAX) {
-      _osuApiCache.delete(_osuApiCache.keys().next().value);
-    }
+    if (_osuApiCache.size >= OSU_API_CACHE_MAX) _osuApiCache.delete(_osuApiCache.keys().next().value);
     _osuApiCache.set(path, { d: data, c: cachedAt });
-
     if (!gmStorageIsNative()) return;
     try {
       _osuApiEncoded.set(path, { j: JSON.stringify(data), c: cachedAt });
-      while (_osuApiEncoded.size > OSU_API_CACHE_SHARED_MAX) {
-        _osuApiEncoded.delete(_osuApiEncoded.keys().next().value);
-      }
-      if (!_osuApiCacheFlushTimer) {
-        _osuApiCacheFlushTimer = setTimeout(_osuApiFlushSharedCache, 1000);
-      }
-    } catch (e) {  }
+      while (_osuApiEncoded.size > OSU_API_CACHE_SHARED_MAX) _osuApiEncoded.delete(_osuApiEncoded.keys().next().value);
+      if (!_osuApiCacheFlushTimer) _osuApiCacheFlushTimer = setTimeout(_flushSharedCache, 1000);
+    } catch (_) {}
   }
 
-  let _osuApiStoreSnapshot = null;
-  const OSU_API_STORE_SNAPSHOT_TTL_MS = 2000;
-
-  function _osuApiReadStore() {
+  function _readStore() {
     const now = Date.now();
-    if (_osuApiStoreSnapshot && now - _osuApiStoreSnapshot.at < OSU_API_STORE_SNAPSHOT_TTL_MS) {
-      return _osuApiStoreSnapshot.raw;
-    }
+    if (_osuApiStoreSnapshot && now - _osuApiStoreSnapshot.at < 2000) return _osuApiStoreSnapshot.raw;
     let raw = null;
     try {
       const v = GM_getValue(OSU_API_CACHE_KEY, null);
-      if (v && typeof v === "object" && v.v === 1 && v.entries && typeof v.entries === "object") {
-        raw = v.entries;
-      }
-    } catch (e) { raw = null; }
+      if (v && typeof v === "object" && v.v === 1 && v.entries && typeof v.entries === "object") raw = v.entries;
+    } catch (_) {}
     _osuApiStoreSnapshot = { raw, at: now };
     return raw;
   }
 
-  function _osuApiFlushSharedCache() {
+  function _flushSharedCache() {
     _osuApiCacheFlushTimer = null;
     if (!gmStorageIsNative()) return;
     try {
-      const entries = Object.assign({}, _osuApiReadStore() || {});
+      const entries = { ...(_readStore() || {}) };
       let bytes = 2;
       for (const [p, e] of _osuApiEncoded) {
         const cost = e.j.length + p.length + 16;
@@ -3888,25 +3249,20 @@ function darkenHex(hex, amount = 0.25) {
       }
       GM_setValue(OSU_API_CACHE_KEY, { v: 1, entries });
       _osuApiStoreSnapshot = { raw: entries, at: Date.now() };
-    } catch (e) {  }
+    } catch (_) {}
   }
 
-  function _osuApiCacheGet(path) {
+  function _cacheGet(path) {
     const hit = _osuApiCache.get(path);
     if (hit) return hit.d;
-    const store = _osuApiReadStore();
-    const entry = store ? store[path] : null;
+    const entry = (_readStore() || {})[path];
     if (!entry || typeof entry.j !== "string") return undefined;
     try {
       const d = JSON.parse(entry.j);
-      if (_osuApiCache.size >= OSU_API_CACHE_MAX) {
-        _osuApiCache.delete(_osuApiCache.keys().next().value);
-      }
+      if (_osuApiCache.size >= OSU_API_CACHE_MAX) _osuApiCache.delete(_osuApiCache.keys().next().value);
       _osuApiCache.set(path, { d, c: Number(entry.c) || 0 });
       return d;
-    } catch (e) {
-      return undefined;
-    }
+    } catch (_) { return undefined; }
   }
 
   function osuApiDisconnect() {
@@ -3915,28 +3271,51 @@ function darkenHex(hex, amount = 0.25) {
     GM_setValue(OSU_API_STATE_KEY, "");
   }
 
+  function notifyAfterDom(fn) {
+    if (document.body) fn();
+    else document.addEventListener("DOMContentLoaded", fn);
+  }
+
   function osuApiHandleOAuthCallback() {
     try {
+      if (typeof location === "undefined" || typeof history === "undefined") return;
+      if (location.origin !== "https://osu.ppy.sh" || location.pathname !== new URL(OSU_API_REDIRECT_URI).pathname) return;
       const q = new URLSearchParams(location.search);
       const code = q.get("code");
       const state = q.get("state");
+      const oauthError = q.get("error");
       const expected = GM_getValue(OSU_API_STATE_KEY, "");
-      if (!code || !state || !expected || state !== expected) return;
+      if (!state || !expected || state !== expected) return;
       GM_setValue(OSU_API_STATE_KEY, "");
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (oauthError || !code) {
+        const msg = oauthError
+          ? `osu! authorization failed: ${q.get("error_description") || oauthError}`
+          : "osu! returned without an authorization code";
+        notifyAfterDom(() => reportError("osu! API connect", new Error(msg)));
+        return;
+      }
       osuApiTokenRequest({ grant_type: "authorization_code", code, redirect_uri: OSU_API_REDIRECT_URI })
-        .then((data) => {
+        .then(async (data) => {
+          const user = await osuApiVerifyToken(data.access_token);
           osuApiSaveToken(data);
-          GM_setValue(OSU_API_USERNAME_KEY, "");
-          const notify = () => showOsuFavToast("osu! API connected");
-          if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
+          return user;
+        })
+        .then((user) => {
+          GM_setValue(OSU_API_USERNAME_KEY, user.username || "");
+          notifyAfterDom(() => showOsuFavToast("osu! API connected" + (user.username ? " as " + user.username : "")));
         })
         .catch((err) => {
-          const notify = () => reportError("osu! API connect", err);
-          if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
+          GM_setValue(OSU_API_TOKEN_KEY, null);
+          GM_setValue(OSU_API_USERNAME_KEY, "");
+          notifyAfterDom(() => reportError("osu! API connect", err));
         });
-    } catch (e) {  }
+    } catch (err) {
+      reportError("osu! API callback", err);
+    }
   }
+
+  if (typeof location !== "undefined") osuApiHandleOAuthCallback();
 
   function osuApiFetchBeatmapset(beatmapId) {
     return osuApiGet("/beatmapsets/" + beatmapId).then((bm) => {
@@ -3951,23 +3330,17 @@ function darkenHex(hex, amount = 0.25) {
     const favs = getFavorites();
     const gistId = GM_getValue(GH_GIST_ID_KEY, "");
     const isPublic = GM_getValue(GH_PRIVACY_KEY, "private") === "public";
-
-    const createAndLink = () => ghCreateGist(token, favs, isPublic).then((gist) => {
-        ghAdoptGist(gist);
-        return gist;
-      });
+    const createAndLink = () => ghCreateGist(token, favs, isPublic).then((g) => { ghAdoptGist(g); return g; });
 
     const p = gistId
-      ? ghUpdateGist(token, gistId, favs).then((gist) => {
-        const visibility = ghGistVisibility(gist);
-        if (visibility) GM_setValue(GH_PRIVACY_KEY, visibility);
-        return gist;
-      }).catch((err) => {
-        if (!err || err.status !== 404) throw err;
-        GM_setValue(GH_GIST_ID_KEY, "");
-        GM_setValue(GH_GIST_URL_KEY, "");
-        return createAndLink();
-      })
+      ? ghUpdateGist(token, gistId, favs)
+        .then((g) => { const v = ghGistVisibility(g); if (v) GM_setValue(GH_PRIVACY_KEY, v); return g; })
+        .catch((err) => {
+          if (!err || err.status !== 404) throw err;
+          GM_setValue(GH_GIST_ID_KEY, "");
+          GM_setValue(GH_GIST_URL_KEY, "");
+          return createAndLink();
+        })
       : createAndLink();
 
     return p.then((gist) => {
@@ -3978,9 +3351,7 @@ function darkenHex(hex, amount = 0.25) {
 
   let _autoBackupTimer = null;
   function scheduleAutoBackup() {
-    const token = GM_getValue(GH_TOKEN_KEY, "");
-    const auto = GM_getValue(GH_AUTO_BACKUP_KEY, false);
-    if (!token || !auto) return;
+    if (!GM_getValue(GH_TOKEN_KEY, "") || !GM_getValue(GH_AUTO_BACKUP_KEY, false)) return;
     if (_autoBackupTimer) clearTimeout(_autoBackupTimer);
     _autoBackupTimer = setTimeout(() => {
       _autoBackupTimer = null;
@@ -3998,7 +3369,7 @@ function darkenHex(hex, amount = 0.25) {
   function normalizeBeatmapset(bm, featuredFallback) {
     const id = String(bm.id);
     const named = (v) => (typeof v === "string" ? v : (v && v.name) || "");
-    return {
+    return createFavoriteRecord({
       id,
       artist: bm.artist || "",
       artist_unicode: bm.artist_unicode || bm.artist || "",
@@ -4017,13 +3388,32 @@ function darkenHex(hex, amount = 0.25) {
       language: named(bm.language),
       url: "https://osu.ppy.sh/beatmapsets/" + id,
       favourited_at: new Date().toISOString(),
-      is_artist_featured:
-        typeof bm.is_artist_featured === "boolean"
-          ? bm.is_artist_featured
-          : (bm.track_id != null ? !!bm.track_id : featuredFallback),
+      is_artist_featured: typeof bm.is_artist_featured === "boolean"
+        ? bm.is_artist_featured
+        : (bm.track_id != null ? !!bm.track_id : featuredFallback),
       nsfw: !!bm.nsfw,
       preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-    };
+    });
+  }
+
+  function mergeFavoriteRecord(existing, beatmapset) {
+    const norm = normalizeBeatmapset(beatmapset, null);
+    const patch = { ...existing, ...norm };
+    for (const k of ["artist", "title", "creator", "user_id", "status", "source", "tags", "genre", "language"]) {
+      patch[k] = norm[k] || existing[k] || "";
+    }
+    for (const k of ["favourite_count", "play_count", "bpm"]) {
+      patch[k] = beatmapset[k] ?? existing[k] ?? 0;
+    }
+    patch.artist_unicode = beatmapset.artist_unicode || existing.artist_unicode || norm.artist_unicode || existing.artist || "";
+    patch.title_unicode = beatmapset.title_unicode || existing.title_unicode || norm.title_unicode || existing.title || "";
+    patch.covers = Object.keys(norm.covers).length ? norm.covers : (existing.covers || {});
+    patch.favourited_at = existing.favourited_at || norm.favourited_at;
+    patch.is_artist_featured = norm.is_artist_featured === null ? !!existing.is_artist_featured : norm.is_artist_featured;
+    patch.nsfw = typeof beatmapset.nsfw === "boolean" ? beatmapset.nsfw : !!existing.nsfw;
+    patch.preview = existing.preview || norm.preview;
+    patch.metadata_enriched = true;
+    return createFavoriteRecord(patch);
   }
 
   function getBeatmapDataFromJSON() {
@@ -4032,191 +3422,108 @@ function darkenHex(hex, amount = 0.25) {
       if (!el) return null;
       const raw = JSON.parse(el.textContent);
       return normalizeBeatmapset(raw.beatmapset || raw, false);
-    } catch (e) {
-      return null;
+    } catch (_) { return null; }
+  }
+
+  const INFO_ROW_STRIP = '.beatmapset-badge, [class*="badge"], i, svg, [class*="stat"], [class*="count"], [class*="play"], [class*="fav"]';
+
+  function firstSelectorText(root, selectors, transform) {
+    for (const sel of selectors) {
+      const el = root.querySelector(sel);
+      if (el) return transform ? transform(el.textContent) : el.textContent.trim();
     }
+    return "";
+  }
+
+  function findInfoRowByPrefix(card, prefixRe, suffixRe) {
+    for (const row of card.querySelectorAll('.beatmapset-panel__info-row, [class*="info-row"]')) {
+      const clone = row.cloneNode(true);
+      clone.querySelectorAll(INFO_ROW_STRIP).forEach((n) => n.remove());
+      const txt = clone.textContent.trim();
+      if (prefixRe.test(txt)) {
+        let out = txt.replace(prefixRe, "");
+        if (suffixRe) out = out.replace(suffixRe, "");
+        return out.trim();
+      }
+    }
+    return "";
   }
 
   function getBeatmapDataFromCard(card) {
-    if (!card) return null;
-    if (
-      card.closest(
-        '[data-page-id="pinnedScores"], .js-sortable--page .title--page-extra-small',
-      )
-    )
-      return null;
+    if (!card || card.closest('[data-page-id="pinnedScores"], .js-sortable--page .title--page-extra-small')) return null;
     try {
       const link = card.querySelector('a[href*="/beatmapsets/"]');
-      if (!link) return null;
-      const m = link.href.match(/\/beatmapsets\/(\d+)/);
+      const m = link && link.href.match(/\/beatmapsets\/(\d+)/);
       if (!m) return null;
       const id = m[1];
 
       let title = "";
       const titleEl = card.querySelector(
-        '.beatmapset-panel__main-link, a[class*="main-link"], ' +
-        '.beatmapset-panel__title, [class*="beatmapset-panel__title"], ' +
-        ".beatmap-playcount__title",
+        '.beatmapset-panel__main-link, a[class*="main-link"], .beatmapset-panel__title, [class*="beatmapset-panel__title"], .beatmap-playcount__title',
       );
       if (titleEl) {
-        const titleClone = titleEl.cloneNode(true);
-        titleClone
-          .querySelectorAll('.beatmapset-badge, [class*="badge"], i, svg, [class*="title-artist"]')
-          .forEach((n) => n.remove());
-        title = titleClone.textContent.trim().replace(/\s*\[[^[\]]+\]\s*$/, "").trim();
+        const clone = titleEl.cloneNode(true);
+        clone.querySelectorAll('.beatmapset-badge, [class*="badge"], i, svg, [class*="title-artist"]').forEach((n) => n.remove());
+        title = clone.textContent.trim().replace(/\s*\[[^[\]]+\]\s*$/, "").trim();
       }
-      if (!title) {
-        const ml = card.querySelector('a[href*="/beatmapsets/"]');
-        if (ml) title = ml.textContent.trim();
-      }
+      if (!title) title = link.textContent.trim();
 
-      let artist = "";
-      for (const sel of [
-        ".beatmapset-panel__artist",
-        '[class*="beatmapset-panel__artist"]',
-        ".beatmapset-panel__info-row--artist",
-        '[class*="info-row--artist"]',
-        ".beatmap-playcount__artist",
-      ]) {
-        const el = card.querySelector(sel);
-        if (el) {
-          artist = el.textContent.replace(/^\s*by\s+/i, "").trim();
-          break;
-        }
-      }
-      if (!artist) {
-        for (const row of card.querySelectorAll(
-          '.beatmapset-panel__info-row, [class*="info-row"]',
-        )) {
-          const clone = row.cloneNode(true);
-          clone
-            .querySelectorAll(
-              '.beatmapset-badge, [class*="badge"], i, svg, ' +
-              '[class*="stat"], [class*="count"], [class*="play"], [class*="fav"]',
-            )
-            .forEach((n) => n.remove());
-          const txt = clone.textContent.trim();
-          if (txt.startsWith("by ")) {
-            artist = txt
-              .replace(/^by\s+/, "")
-              .replace(/Featured\s*Artist$/i, "")
-              .trim();
-            break;
-          }
-        }
-      }
+      const artist =
+        firstSelectorText(card, [
+          ".beatmapset-panel__artist", '[class*="beatmapset-panel__artist"]',
+          ".beatmapset-panel__info-row--artist", '[class*="info-row--artist"]', ".beatmap-playcount__artist",
+        ], (t) => t.replace(/^\s*by\s+/i, "").trim()) ||
+        findInfoRowByPrefix(card, /^by\s+/, /Featured\s*Artist$/i);
 
-      let creator = "";
-      for (const sel of [
-        ".beatmapset-panel__mapper",
-        '[class*="beatmapset-panel__mapper"]',
-        ".beatmapset-panel__info-row--mapper",
-        '[class*="info-row--mapper"]',
-        ".beatmap-playcount__mapper-link",
-      ]) {
-        const el = card.querySelector(sel);
-        if (el) {
-          creator = el.textContent.trim();
-          break;
-        }
-      }
+      let creator =
+        firstSelectorText(card, [
+          ".beatmapset-panel__mapper", '[class*="beatmapset-panel__mapper"]',
+          ".beatmapset-panel__info-row--mapper", '[class*="info-row--mapper"]', ".beatmap-playcount__mapper-link",
+        ]) ||
+        findInfoRowByPrefix(card, /^mapped by\s+/);
       if (!creator) {
-        for (const row of card.querySelectorAll(
-          '.beatmapset-panel__info-row, [class*="info-row"]',
-        )) {
-          const clone = row.cloneNode(true);
-          clone
-            .querySelectorAll(
-              '.beatmapset-badge, [class*="badge"], i, svg, ' +
-              '[class*="stat"], [class*="count"], [class*="play"], [class*="fav"]',
-            )
-            .forEach((n) => n.remove());
-          const txt = clone.textContent.trim();
-          if (txt.startsWith("mapped by ")) {
-            creator = txt.replace(/^mapped by\s+/, "").trim();
-            break;
-          }
-        }
-      }
-      if (!creator) {
-        const mapperLink = card.querySelector(
-          'a[href*="/users/"], .beatmapset-panel__mapper a, [class*="mapper"] a',
-        );
+        const mapperLink = card.querySelector('a[href*="/users/"], .beatmapset-panel__mapper a, [class*="mapper"] a');
         if (mapperLink) creator = mapperLink.textContent.trim();
       }
 
-      const source = "";
-
       let coverUrl = "";
-
       const coverEl = card.querySelector('[class*="beatmapset-cover"]');
       if (coverEl) {
         const cs = getComputedStyle(coverEl);
-        let bg = cs.getPropertyValue("--bg") || "";
-        if (!bg) bg = cs.backgroundImage || "";
+        const bg = cs.getPropertyValue("--bg") || cs.backgroundImage || "";
         const m2 = bg.match(/url\("([^"]+)"\)/) || bg.match(/url\(([^)]+)\)/);
         if (m2) coverUrl = m2[1];
       }
-
       if (!coverUrl) {
-        const coverImg = card.querySelector(
-          'img[src*="cover"], [class*="cover"] img, .beatmapset-cover img',
-        );
-        if (coverImg)
-          coverUrl = coverImg.src || coverImg.getAttribute("data-src") || "";
+        const coverImg = card.querySelector('img[src*="cover"], [class*="cover"] img, .beatmapset-cover img');
+        if (coverImg) coverUrl = coverImg.src || coverImg.getAttribute("data-src") || "";
       }
-
       if (!coverUrl) {
-        const imgs = card.querySelectorAll("img");
-        for (const img of imgs) {
-          const src = img.src || "";
-          if (src.includes("cover") || src.includes("thumb")) {
-            coverUrl = src;
-            break;
-          }
-        }
-        if (!coverUrl && imgs.length > 0) {
-          for (const img of imgs) {
-            if (img.width > 40) {
-              coverUrl = img.src;
-              break;
-            }
-          }
-        }
+        const imgs = [...card.querySelectorAll("img")];
+        const matchImg = imgs.find((img) => (img.src || "").includes("cover") || (img.src || "").includes("thumb"))
+          || imgs.find((img) => img.width > 40);
+        if (matchImg) coverUrl = matchImg.src;
       }
-
       if (coverUrl && !coverUrl.startsWith("http")) {
         if (coverUrl.startsWith("//")) coverUrl = "https:" + coverUrl;
-        else if (coverUrl.startsWith("/"))
-          coverUrl = "https://osu.ppy.sh" + coverUrl;
+        else if (coverUrl.startsWith("/")) coverUrl = "https://osu.ppy.sh" + coverUrl;
       }
 
-      return {
+      return createFavoriteRecord({
         id,
         artist,
         artist_unicode: artist,
         title,
         title_unicode: title,
         creator,
-        user_id: "",
-        covers: { list: coverUrl, card: coverUrl, cover: coverUrl },
-        status: "",
-        favourite_count: 0,
-        play_count: 0,
-        bpm: 0,
-        source,
-        tags: "",
-        genre: "",
-        language: "",
+        covers: coverUrl ? { list: coverUrl, card: coverUrl, cover: coverUrl } : {},
         url: "https://osu.ppy.sh/beatmapsets/" + id,
         favourited_at: new Date().toISOString(),
         is_artist_featured: !!card.querySelector(".beatmapset-badge--featured_artist"),
-        nsfw: !!card.querySelector(".beatmapset-badge--nsfw") || false,
+        nsfw: !!card.querySelector(".beatmapset-badge--nsfw"),
         preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-      };
-    } catch (e) {
-      return null;
-    }
+      });
+    } catch (_) { return null; }
   }
 
   function getBeatmapId() {
@@ -4230,226 +3537,113 @@ function darkenHex(hex, amount = 0.25) {
 
     let el = button.parentElement;
     while (el && el !== document.body && el !== document.documentElement) {
-      const cls = (el.className || "").toString();
-      if (cls.includes("beatmapset-panel__menu")) {
-        el = el.parentElement;
-        continue;
+      if (!(el.className || "").toString().includes("beatmapset-panel__menu")) {
+        const ids = new Set();
+        el.querySelectorAll('a[href*="/beatmapsets/"]').forEach((a) => {
+          const m = a.href.match(/\/beatmapsets\/(\d+)/);
+          if (m) ids.add(m[1]);
+        });
+        if (ids.size === 1) return { beatmapId: [...ids][0], card: el, pageType: "listing" };
+        if (ids.size > 1) break;
       }
-      const ids = new Set();
-      el.querySelectorAll('a[href*="/beatmapsets/"]').forEach((a) => {
-        const m = a.href.match(/\/beatmapsets\/(\d+)/);
-        if (m) ids.add(m[1]);
-      });
-      if (ids.size === 1) {
-        return { beatmapId: [...ids][0], card: el, pageType: "listing" };
-      }
-      if (ids.size > 1) break;
       el = el.parentElement;
     }
-
     return { beatmapId: null, card: null, pageType: "unknown" };
   }
   // ━━━━━━━━━━ src/data/favorite-detection.js ━━━━━━━━━━
 
-  function isFavButton(el) {
-    if (el.id === "osu-local-guest-fav-btn") return false;
-    const tag = el.tagName;
-    const isInteractive = tag === "BUTTON" || tag === "A" || tag === "SPAN";
-    if (!isInteractive) return false;
+  const FAV_WORD_RE = /favou?rite/i;
 
-    const cls = (el.className || "").toString();
-    const title = (
-      el.getAttribute("title") ||
-      el.getAttribute("data-orig-title") ||
-      el.getAttribute("aria-label") ||
-      ""
-    ).toLowerCase();
-    const text = (el.textContent || "").toLowerCase().trim();
+  function isFavButton(node) {
+    if (node.id === "osu-local-guest-fav-btn") return false;
+    const tag = node.tagName;
+    if (tag !== "BUTTON" && tag !== "A" && tag !== "SPAN") return false;
 
-    if (
-      cls.includes("download") ||
-      title.includes("download") ||
-      text.includes("download") ||
-      el.querySelector(".fa-file-download, .fa-download, .fas.fa-file-download, .fas.fa-download")
-    ) return false;
+    const cls = (node.className || "").toString();
+    const title = (node.getAttribute("title") || node.getAttribute("data-orig-title") || node.getAttribute("aria-label") || "").toLowerCase();
+    const text = (node.textContent || "").toLowerCase().trim();
 
-    if (
-      cls.includes("beatmapset-panel__menu-item") &&
-      (cls.includes("disabled") || cls.includes("avourite") || cls.includes("avorite"))
-    ) return true;
-    if (cls.includes("beatmapset-panel__menu-item") && el.querySelector(".fa-heart"))
-      return true;
-
-    if (tag === "SPAN") {
-      if (title.includes("avourite") || title.includes("avorite")) return true;
-      if (
-        el.querySelector(".fa-heart, .fas.fa-heart, .far.fa-heart") &&
-        el.closest(".beatmapset-panel")
-
-      ) return true;
+    if (cls.includes("download") || title.includes("download") || text.includes("download") || node.querySelector(".fa-file-download, .fa-download")) {
       return false;
     }
 
-    const hasBeatmapContext =
-      !!getBeatmapId() || !!el.closest(".beatmapset-panel");
-    if (!hasBeatmapContext) return false;
-
-    if (
-      el.querySelector(
-        ".fa-heart, .fas.fa-heart, .far.fa-heart, .fal.fa-heart, .fa-solid.fa-heart, .fa-regular.fa-heart",
-      )
-    )
+    if (cls.includes("beatmapset-panel__menu-item") && (cls.includes("disabled") || FAV_WORD_RE.test(cls) || node.querySelector(".fa-heart"))) {
       return true;
+    }
+    if (tag === "SPAN") {
+      return FAV_WORD_RE.test(title) || !!(node.querySelector(".fa-heart") && node.closest(".beatmapset-panel"));
+    }
+    if (!getBeatmapId() && !node.closest(".beatmapset-panel")) return false;
+    if (node.querySelector(".fa-heart") || FAV_WORD_RE.test(title) || FAV_WORD_RE.test(text) || FAV_WORD_RE.test(cls)) return true;
 
-    const svg = el.querySelector("svg");
-    if (svg) {
-      const path = svg.querySelector("path");
-      if (path) {
-        const d = path.getAttribute("d") || "";
-        const svgClass = (svg.getAttribute("class") || "").toLowerCase();
-        if (
-          d.startsWith("M") &&
-          d.includes("C") &&
-          d.length > 20 &&
-          svgClass.includes("heart")
-        )
-          return true;
-      }
+    const svg = node.querySelector("svg");
+    const d = svg?.querySelector("path")?.getAttribute("d") || "";
+    if (d.startsWith("M") && d.includes("C") && d.length > 20 && (svg.getAttribute("class") || "").toLowerCase().includes("heart")) {
+      return true;
     }
 
-    if (title.includes("avourite") || title.includes("avorite")) return true;
-
-    if (text.includes("avourite") || text.includes("avorite")) return true;
-
-    if (
-      typeof cls === "string" &&
-      (cls.includes("avourite") || cls.includes("avorite"))
-    )
-      return true;
-
-    if (el.closest(".beatmapset-panel__menu-container")) {
-      const iconEl = el.querySelector(
-        'i, span[class*="icon"], span[class*="heart"]',
-      );
-      if (iconEl) {
-        const ic = (iconEl.className || "").toLowerCase();
-        if (ic.includes("heart") || ic.includes("fa-")) return true;
-      }
-      if (
-        el.getAttribute("data-action") === "favourite" ||
-        el.getAttribute("data-method") === "favourite"
-      )
-        return true;
-      if (
-        /[\u{2764}\u{1F493}-\u{1F49C}\u{1F5A4}\u{1F90D}\u{1F90E}\u{2661}\u{2665}]/u.test(
-          el.textContent || "",
-        )
-      )
-        return true;
+    if (node.closest(".beatmapset-panel__menu-container")) {
+      const ic = (node.querySelector('i, span[class*="icon"], span[class*="heart"]')?.className || "").toLowerCase();
+      if (ic.includes("heart") || ic.includes("fa-")) return true;
+      if (node.getAttribute("data-action") === "favourite" || node.getAttribute("data-method") === "favourite") return true;
+      if (/[\u{2764}\u{1F493}-\u{1F49C}\u{1F5A4}\u{1F90D}\u{1F90E}\u{2661}\u{2665}]/u.test(node.textContent || "")) return true;
     }
     return false;
-  }
-  // ━━━━━━━━━━ src/ui/heart-visual.js ━━━━━━━━━━
-
-  function updateHeartVisual(el, isFav) {
-    const heart = el.querySelector(".fa-heart");
-    if (heart) {
-      heart.classList.toggle("far", !isFav);
-      heart.classList.toggle("fas", isFav);
-    }
-
-    const svg = el.querySelector("svg");
-    if (svg) {
-      svg.style.color = isFav ? "var(--osu-fav-heart-color)" : "";
-      svg.style.fill = isFav ? "currentColor" : "";
-      svg.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
-    }
-    el.setAttribute("aria-pressed", isFav ? "true" : "false");
-    el.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
-
-    const cls = (el.className || "").toString();
-    if (cls.includes("beatmapset-panel__menu-item")) {
-      el.classList.toggle("beatmapset-panel__menu-item--disabled", false);
-      if (isFav) {
-        el.style.color = "var(--osu-fav-heart-color)";
-        el.style.cursor = "pointer";
-        el.removeAttribute("data-orig-title");
-        el.title = "Remove from local favorites";
-      } else {
-        el.style.color = "";
-        el.style.cursor = "pointer";
-        el.title = "Add to local favorites";
-      }
-    }
   }
   // ━━━━━━━━━━ src/data/enrichment.js ━━━━━━━━━━
 
   const ENRICH_RATE_LIMIT_MS = 1000;
-
   const ENRICH_QUEUE_KEY = "osu_enrich_queue";
+  const _enrichmentRequests = new Map();
 
   function getEnrichQueue() {
     const q = GM_getValue(ENRICH_QUEUE_KEY, []);
     return Array.isArray(q) ? q : [];
   }
-  function setEnrichQueue(q) {
-    GM_setValue(ENRICH_QUEUE_KEY, q);
-  }
+  const setEnrichQueue = (q) => GM_setValue(ENRICH_QUEUE_KEY, q);
+
   function addToEnrichQueue(id) {
     const q = getEnrichQueue();
-    if (!q.includes(id)) {
-      q.push(id);
-      setEnrichQueue(q);
-    }
+    if (!q.includes(id)) { q.push(id); setEnrichQueue(q); }
   }
 
   function addManyToEnrichQueue(ids) {
-    if (!Array.isArray(ids) || ids.length === 0) return;
+    if (!Array.isArray(ids) || !ids.length) return;
     const q = getEnrichQueue();
     const known = new Set(q);
     let changed = false;
-    ids.forEach((id) => {
-      if (known.has(id)) return;
-      known.add(id);
-      q.push(id);
-      changed = true;
-    });
+    for (const id of ids) {
+      if (!known.has(id)) { known.add(id); q.push(id); changed = true; }
+    }
     if (changed) setEnrichQueue(q);
   }
 
   function removeFromEnrichQueue(id) {
     const q = getEnrichQueue();
     const idx = q.indexOf(id);
-    if (idx !== -1) {
-      q.splice(idx, 1);
-      setEnrichQueue(q);
-    }
+    if (idx !== -1) { q.splice(idx, 1); setEnrichQueue(q); }
   }
 
   function enrichBeatmapData(beatmapId) {
-    const useApi = osuApiIsConnected() && osuApiIsConfigured();
-    const fetchNormalized = useApi
-      ? osuApiFetchBeatmapset(beatmapId)
-      : fetch("https://osu.ppy.sh/beatmapsets/" + beatmapId, {
-        credentials: "include",
-      })
-        .then((r) => (r.ok ? r.text() : null))
-        .then((html) => {
-          if (!html) return null;
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(html, "text/html");
-          const el = doc.getElementById("json-beatmapset");
-          if (!el) return null;
-          try {
-            const raw = JSON.parse(el.textContent);
-            const bm = raw.beatmapset || raw;
-            return bm && bm.id ? bm : null;
-          } catch (e) {
-            return null;
-          }
-        });
+    const id = String(beatmapId);
+    if (_enrichmentRequests.has(id)) return _enrichmentRequests.get(id);
 
-    return Promise.resolve(fetchNormalized)
+    const request = Promise.resolve()
+      .then(() => {
+        if (osuApiIsConnected() && osuApiIsConfigured()) return osuApiFetchBeatmapset(id);
+        return fetch("https://osu.ppy.sh/beatmapsets/" + id, { credentials: "include" })
+          .then((r) => (r.ok ? r.text() : null))
+          .then((html) => {
+            if (!html) return null;
+            const el = new DOMParser().parseFromString(html, "text/html").getElementById("json-beatmapset");
+            if (!el) return null;
+            try {
+              const raw = JSON.parse(el.textContent);
+              const bm = raw.beatmapset || raw;
+              return bm && bm.id ? bm : null;
+            } catch (_) { return null; }
+          });
+      })
       .then((bm) => {
         if (!bm) return false;
         const favs = getFavorites();
@@ -4458,52 +3652,18 @@ function darkenHex(hex, amount = 0.25) {
           removeFromEnrichQueue(sid);
           return false;
         }
-        const existing = favs[sid];
-        const apiFeatured = typeof bm.is_artist_featured === "boolean"
-          ? bm.is_artist_featured
-          : (bm.track_id != null ? !!bm.track_id : null);
-        favs[sid] = {
-          ...existing,
-          id: sid,
-          artist: bm.artist || existing.artist || "",
-          artist_unicode: bm.artist_unicode || bm.artist || existing.artist_unicode || existing.artist || "",
-          title: bm.title || existing.title || "",
-          title_unicode: bm.title_unicode || bm.title || existing.title_unicode || existing.title || "",
-          creator: bm.creator || existing.creator || "",
-          user_id: String(bm.user_id || existing.user_id || ""),
-          covers: Object.keys(bm.covers || {}).length ? bm.covers : (existing.covers || {}),
-          status: bm.status || existing.status || "",
-          favourite_count: bm.favourite_count ?? existing.favourite_count ?? 0,
-          play_count: bm.play_count ?? existing.play_count ?? 0,
-          bpm: bm.bpm || existing.bpm || 0,
-          source: bm.source || existing.source || "",
-          tags: bm.tags || existing.tags || "",
-          genre: typeof bm.genre === "string" ? bm.genre : ((bm.genre && bm.genre.name) || existing.genre || ""),
-          language: typeof bm.language === "string" ? bm.language : ((bm.language && bm.language.name) || existing.language || ""),
-          url: "https://osu.ppy.sh/beatmapsets/" + sid,
-          favourited_at: existing.favourited_at || new Date().toISOString(),
-          is_artist_featured: apiFeatured === null ? !!existing.is_artist_featured : apiFeatured,
-          nsfw: typeof bm.nsfw === "boolean" ? bm.nsfw : !!existing.nsfw,
-          preview: existing.preview || "https://b.ppy.sh/preview/" + sid + ".mp3",
-          metadata_enriched: true,
-        };
+        favs[sid] = mergeFavoriteRecord(favs[sid], bm);
         setFavorites(favs);
         scheduleAutoBackup();
         removeFromEnrichQueue(sid);
-        const genreMenu = document.getElementById("osu-fav-genre-menu");
-        if (genreMenu && typeof genreMenu._refreshTerms === "function") genreMenu._refreshTerms();
         return true;
       })
       .catch(() => false);
-  }
 
-  function enrichBeatmapsSequential(ids, delayMs = ENRICH_RATE_LIMIT_MS) {
-    let i = 0;
-    function next() {
-      if (i >= ids.length) return;
-      enrichBeatmapData(ids[i++]).then(() => setTimeout(next, delayMs));
-    }
-    setTimeout(next, delayMs);
+    _enrichmentRequests.set(id, request);
+    return request.finally(() => {
+      if (_enrichmentRequests.get(id) === request) _enrichmentRequests.delete(id);
+    });
   }
 
   let _enrichDrainerActive = false;
@@ -4512,10 +3672,7 @@ function darkenHex(hex, amount = 0.25) {
     _enrichDrainerActive = true;
 
     function drainNext() {
-      if (isReenrichRunning()) {
-        setTimeout(drainNext, ENRICH_RATE_LIMIT_MS);
-        return;
-      }
+      if (isReenrichRunning()) return setTimeout(drainNext, ENRICH_RATE_LIMIT_MS);
       const queue = getEnrichQueue().filter((qid) => {
         const fav = getFavorites()[qid];
         return fav && !fav.metadata_enriched;
@@ -4543,13 +3700,14 @@ function darkenHex(hex, amount = 0.25) {
   }
   // ━━━━━━━━━━ src/data/reenrichment.js ━━━━━━━━━━
 
-  let _reenrichRunning = false;
+  let _manualEnrichmentRunning = false;
   let _reenrichCancelFlag = false;
   let _reenrichDone = 0;
   let _reenrichTotal = 0;
+  let _reenrichFailed = 0;
 
   function isReenrichRunning() {
-    return _reenrichRunning;
+    return _manualEnrichmentRunning;
   }
 
   function updateReenrichmentUI(finished, cancelled) {
@@ -4559,50 +3717,42 @@ function darkenHex(hex, amount = 0.25) {
     const text = document.getElementById("osu-fav-reenrich-text");
     const pct = _reenrichTotal ? Math.round((_reenrichDone / _reenrichTotal) * 100) : 0;
 
-    if (progressWrap) progressWrap.style.display = _reenrichRunning || finished || cancelled ? "block" : "none";
+    if (progressWrap) progressWrap.style.display = _manualEnrichmentRunning || finished || cancelled ? "block" : "none";
     if (bar) bar.style.width = pct + "%";
     if (text) {
-      if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal})`;
-      else if (finished) text.textContent = `Done - refreshed ${_reenrichDone}/${_reenrichTotal} maps`;
-      else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})`;
+      if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal}), ${_reenrichFailed} failed`;
+      else if (finished) text.textContent = `Done - refreshed ${_reenrichDone - _reenrichFailed}, ${_reenrichFailed} failed`;
+      else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})${_reenrichFailed ? `, ${_reenrichFailed} failed` : ""}`;
     }
     if (btn) {
       btn.disabled = false;
-      btn.textContent = _reenrichRunning
-        ? "Cancel re-enrichment"
-        : `Re-enrich all maps (${Object.keys(getFavorites()).length})`;
+      btn.textContent = _manualEnrichmentRunning ? "Cancel re-enrichment" : `Re-enrich all maps (${Object.keys(getFavorites()).length})`;
     }
   }
 
   function runGlobalReenrichment() {
-    if (_reenrichRunning) return;
+    if (_manualEnrichmentRunning) return;
     const ids = Object.keys(getFavorites());
-    if (ids.length === 0) {
-      showOsuFavToast("No favorites to re-enrich");
-      return;
-    }
-    _reenrichRunning = true;
+    if (!ids.length) return showOsuFavToast("No favorites to re-enrich");
+    _manualEnrichmentRunning = true;
     _reenrichCancelFlag = false;
     _reenrichDone = 0;
     _reenrichTotal = ids.length;
+    _reenrichFailed = 0;
     updateReenrichmentUI(false, false);
 
     function next(i) {
-      if (_reenrichCancelFlag) {
-        _reenrichRunning = false;
-        updateReenrichmentUI(false, true);
+      if (_reenrichCancelFlag || i >= ids.length) {
+        const cancelled = _reenrichCancelFlag;
+        _manualEnrichmentRunning = false;
+        updateReenrichmentUI(!cancelled, cancelled);
+        if (!cancelled) showOsuFavToast(`Re-enrichment complete: ${_reenrichDone - _reenrichFailed} refreshed, ${_reenrichFailed} failed`);
         scheduleAutoBackup();
         return;
       }
-      if (i >= ids.length) {
-        _reenrichRunning = false;
-        updateReenrichmentUI(true, false);
-        showOsuFavToast("Re-enrichment complete!");
-        scheduleAutoBackup();
-        return;
-      }
-      enrichBeatmapData(ids[i]).then(() => {
+      enrichBeatmapData(ids[i]).then((ok) => {
         _reenrichDone++;
+        if (!ok && getFavorites()[ids[i]]) _reenrichFailed++;
         updateReenrichmentUI(false, false);
         setTimeout(() => next(i + 1), ENRICH_RATE_LIMIT_MS);
       });
@@ -4611,7 +3761,7 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function cancelGlobalReenrichment() {
-    if (_reenrichRunning) _reenrichCancelFlag = true;
+    if (_manualEnrichmentRunning) _reenrichCancelFlag = true;
   }
   // ━━━━━━━━━━ src/data/toggle-favorite.js ━━━━━━━━━━
 
@@ -4630,12 +3780,12 @@ function darkenHex(hex, amount = 0.25) {
         favs[beatmapId] = jsonData;
       } else {
         needsEnrich = true;
-        const data = (card ? getBeatmapDataFromCard(card) : null) || {
-          id: beatmapId,
+        favs[beatmapId] = (card && getBeatmapDataFromCard(card)) || createFavoriteRecord({
+          id: String(beatmapId),
           url: "https://osu.ppy.sh/beatmapsets/" + beatmapId,
+          preview: "https://b.ppy.sh/preview/" + beatmapId + ".mp3",
           favourited_at: new Date().toISOString(),
-        };
-        favs[beatmapId] = data;
+        });
       }
     }
 
@@ -4669,31 +3819,43 @@ function darkenHex(hex, amount = 0.25) {
 
   function addFavoriteAllButton({ pageId, headingMatch, gridSelector, rowSelector }) {
     const container = document.querySelector(`.js-sortable--page[data-page-id="${pageId}"]`);
-    if (!container) return;
-    const heading = Array.from(
-      container.querySelectorAll("h3.title--page-extra-small"),
-    ).find((h) => headingMatch(h.textContent || ""));
-    if (!heading) return;
-    if (heading.querySelector(".osu-fav-all-btn")) return;
+    const heading = container && [...container.querySelectorAll("h3.title--page-extra-small")].find((h) => headingMatch(h.textContent || ""));
+    if (!heading || heading.querySelector(".osu-fav-all-btn")) return;
 
     const scope = (gridSelector && container.querySelector(gridSelector)) || container;
-
-    const btn = document.createElement("button");
-    btn.className = "osu-fav-all-btn";
-    btn.textContent = "Favorite all";
-    Object.assign(btn.style, {
-      marginLeft: "10px",
-      padding: "2px 10px",
-      fontSize: "11px",
-      background: "var(--osu-fav-accent)",
-      color: "#fff",
-      border: "none",
-      borderRadius: "3px",
-      cursor: "pointer",
-      fontWeight: "600",
-      transform: "scale(1)",
-      transition: "transform 0.1s",
+    const btn = el("button", {
+      cls: "osu-fav-all-btn",
+      text: "Favorite all",
+      css: "margin-left:10px;padding:2px 10px;font-size:11px;background:var(--osu-fav-accent);color:#fff;border:none;border-radius:3px;cursor:pointer;font-weight:600;transform:scale(1);transition:transform 0.1s",
     });
+
+    function clickShowMoreOnce() {
+      return new Promise((resolve, reject) => {
+        const showMore = scope.querySelector(".show-more-link--profile-page");
+        if (!showMore || showMore.offsetParent === null) return resolve();
+        const before = scope.querySelectorAll(rowSelector).length;
+        let clicked = false, attempts = 0;
+        if (!showMore.disabled) { showMore.click(); clicked = true; }
+
+        function check() {
+          attempts++;
+          const after = scope.querySelectorAll(rowSelector).length;
+          const sm = scope.querySelector(".show-more-link--profile-page");
+          if (!sm || sm.offsetParent === null || (after > before && !sm.disabled)) return resolve();
+          if (attempts > 30) return reject(new Error("Timed out waiting for more beatmaps to load"));
+          if (!clicked && !sm.disabled) { sm.click(); clicked = true; }
+          setTimeout(check, 400);
+        }
+        setTimeout(check, 500);
+      });
+    }
+
+    function loadAllRows() {
+      return clickShowMoreOnce().then(() => {
+        const sm = scope.querySelector(".show-more-link--profile-page");
+        if (sm && sm.offsetParent !== null && !sm.disabled) return loadAllRows();
+      });
+    }
 
     btn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -4701,58 +3863,11 @@ function darkenHex(hex, amount = 0.25) {
       btn.textContent = "Loading all...";
       btn.disabled = true;
 
-      function clickShowMoreOnce() {
-        return new Promise((resolve) => {
-          const showMore = scope.querySelector(".show-more-link--profile-page");
-          if (
-            !showMore ||
-            showMore.offsetParent === null ||
-            showMore.disabled
-          ) {
-            resolve();
-            return;
-          }
-          const before = scope.querySelectorAll(rowSelector).length;
-          showMore.click();
-
-          let attempts = 0;
-          function check() {
-            attempts++;
-            const after = scope.querySelectorAll(rowSelector).length;
-            const sm = scope.querySelector(".show-more-link--profile-page");
-            if (
-              after > before ||
-              !sm ||
-              sm.offsetParent === null ||
-              attempts > 30
-            ) {
-              resolve();
-            } else {
-              setTimeout(check, 400);
-            }
-          }
-          setTimeout(check, 500);
-        });
-      }
-
-      function loadAllRows() {
-        return clickShowMoreOnce().then(() => {
-          const sm = scope.querySelector(".show-more-link--profile-page");
-          if (sm && sm.offsetParent !== null && !sm.disabled) {
-            return loadAllRows();
-          }
-        });
-      }
-
       loadAllRows()
         .then(() => {
-          const favs = getFavorites();
-          const rows = scope.querySelectorAll(rowSelector);
-          const baseTime = Date.now();
-          let count = 0;
-          let alreadyHad = 0;
-          const newIds = [];
-          rows.forEach((row, i) => {
+          const favs = getFavorites(), baseTime = Date.now(), newIds = [];
+          let count = 0, alreadyHad = 0;
+          scope.querySelectorAll(rowSelector).forEach((row, i) => {
             const data = getBeatmapDataFromCard(row);
             if (!data) return;
             if (favs[data.id]) {
@@ -4764,27 +3879,23 @@ function darkenHex(hex, amount = 0.25) {
               count++;
             }
           });
-
           setFavorites(favs);
           updateFloatingHeart();
           scheduleAutoBackup();
-          const skippedLabel = alreadyHad > 0
-            ? " *[matching " + alreadyHad + "| " + alreadyHad + " not added]"
-            : "";
-          btn.textContent = "Added " + count + skippedLabel + ", enriching...";
           addManyToEnrichQueue(newIds);
-          enrichBeatmapsSequential(newIds);
+          if (newIds.length) ensureEnrichDrainerRunning();
+          btn.textContent = `Added ${count}${alreadyHad > 0 ? ", skipped " + alreadyHad : ""}, enriching...`;
+        })
+        .catch((err) => {
+          btn.textContent = "Loading failed";
+          btn.title = err?.message || "Unable to load all beatmaps";
+        })
+        .then(() => {
           setTimeout(() => {
             btn.textContent = "Favorite all";
+            btn.title = "";
             btn.disabled = false;
           }, 3500);
-        })
-        .catch(() => {
-          btn.textContent = "Error";
-          setTimeout(() => {
-            btn.textContent = "Favorite all";
-            btn.disabled = false;
-          }, 2000);
         });
     });
 
@@ -4794,118 +3905,113 @@ function darkenHex(hex, amount = 0.25) {
 
   const IND_POS_KEY = "osu_fav_ind_pos";
 
+  function updateHeartVisual(node, isFav) {
+    const heart = node.querySelector(".fa-heart");
+    if (heart) {
+      heart.classList.toggle("far", !isFav);
+      heart.classList.toggle("fas", isFav);
+    }
+    const svg = node.querySelector("svg");
+    if (svg) {
+      svg.style.color = isFav ? "var(--osu-fav-heart-color)" : "";
+      svg.style.fill = isFav ? "currentColor" : "";
+      svg.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
+    }
+    node.setAttribute("aria-pressed", isFav ? "true" : "false");
+    node.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
+
+    if ((node.className || "").toString().includes("beatmapset-panel__menu-item")) {
+      node.classList.toggle("beatmapset-panel__menu-item--disabled", false);
+      node.style.color = isFav ? "var(--osu-fav-heart-color)" : "";
+      node.style.cursor = "pointer";
+      if (isFav) node.removeAttribute("data-orig-title");
+      node.title = isFav ? "Remove from local favorites" : "Add to local favorites";
+    }
+  }
+
+  function setGuestButtonState(btn, fav) {
+    const heart = btn.querySelector(".fa-heart");
+    if (heart) {
+      heart.classList.toggle("far", !fav);
+      heart.classList.toggle("fas", fav);
+      heart.style.color = "var(--osu-fav-heart-color)";
+    }
+    btn.setAttribute("data-orig-title", fav ? "remove from local favorites" : "save to local favorites");
+  }
+
   function indApplyVisual(ind, fav, dragging) {
     ind.style.background = "var(--osu-fav-floating-button-bg)";
     if (ind._lastFav === fav && ind._lastDragging === dragging) return;
     ind._lastFav = fav;
     ind._lastDragging = dragging;
     ind.innerHTML = heartSVG(fav);
-    ind.style.border = fav ? "1px solid var(--osu-fav-accent)" : "1px solid var(--osu-fav-border)";
-    ind.style.setProperty("box-shadow", "none", "important");
-    ind.style.setProperty("filter", "none", "important");
-    ind.style.setProperty("text-shadow", "none", "important");
+    ind.style.border = `1px solid var(${fav ? "--osu-fav-accent" : "--osu-fav-border"})`;
+    ["box-shadow", "filter", "text-shadow"].forEach((p) => ind.style.setProperty(p, "none", "important"));
     ind.style.opacity = dragging ? "0.85" : "";
   }
 
   function ensureHeartIndicator() {
     if (document.getElementById("osu-local-fav-ind")) return;
-
     const ind = document.createElement("div");
     ind.id = "osu-local-fav-ind";
+    ind.title = "View local favorites (hold + drag to move)";
     Object.assign(ind.style, {
-      position: "fixed",
-      bottom: "40px",
-      right: "100px",
-      zIndex: "99999",
-      width: "42px",
-      height: "42px",
-      borderRadius: "12px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      cursor: "pointer",
-      transition: "border-color 0.15s ease, opacity 0.15s ease",
-      userSelect: "none",
-      touchAction: "none",
+      position: "fixed", bottom: "40px", right: "100px", zIndex: "99999", width: "42px", height: "42px",
+      borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+      transition: "border-color 0.15s ease, opacity 0.15s ease", userSelect: "none", touchAction: "none",
     });
 
     try {
       const saved = GM_getValue(IND_POS_KEY, null);
       if (saved && typeof saved.right === "number" && typeof saved.bottom === "number") {
-        const maxR = Math.max(0, window.innerWidth - 46);
-        const maxB = Math.max(0, window.innerHeight - 46);
-        ind.style.right = Math.min(Math.max(0, saved.right), maxR) + "px";
-        ind.style.bottom = Math.min(Math.max(0, saved.bottom), maxB) + "px";
+        ind.style.right = Math.min(Math.max(0, saved.right), Math.max(0, window.innerWidth - 46)) + "px";
+        ind.style.bottom = Math.min(Math.max(0, saved.bottom), Math.max(0, window.innerHeight - 46)) + "px";
       }
-    } catch (e) { }
+    } catch (_) {}
 
-    const update = () => {
-      const bmid = getBeatmapId();
-      const fav = bmid ? isFavorited(bmid) : false;
-      indApplyVisual(ind, fav, false);
-      ind.title = "View local favorites (hold + drag to move)";
-    };
-
-    const HOLD_MS = 250;
-    const MOVE_THRESHOLD = 6;
-    let pressTimer = null;
-    let dragging = false;
-    let dragMoved = false;
+    let pressTimer = null, dragging = false, dragMoved = false, suppressClick = false;
     let startX = 0, startY = 0, startRight = 0, startBottom = 0;
-    let suppressClick = false;
 
     ind.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      dragging = false;
-      dragMoved = false;
-      suppressClick = false;
+      dragging = dragMoved = suppressClick = false;
       startX = e.clientX;
       startY = e.clientY;
       startRight = parseFloat(ind.style.right) || 100;
       startBottom = parseFloat(ind.style.bottom) || 40;
       pressTimer = setTimeout(() => {
-        dragging = true;
-        suppressClick = true;
+        dragging = suppressClick = true;
         ind.setPointerCapture(e.pointerId);
-        indApplyVisual(ind, isFavorited(getBeatmapId()) , true);
-      }, HOLD_MS);
+        indApplyVisual(ind, isFavorited(getBeatmapId()), true);
+      }, 250);
       e.preventDefault();
     });
 
     ind.addEventListener("pointermove", (e) => {
       if (!dragging) {
-        if (pressTimer && Math.hypot(e.clientX - startX, e.clientY - startY) > MOVE_THRESHOLD) {
+        if (pressTimer && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
           clearTimeout(pressTimer);
           pressTimer = null;
         }
         return;
       }
       dragMoved = true;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const right = Math.min(Math.max(0, startRight - dx), Math.max(0, window.innerWidth - ind.offsetWidth));
-      const bottom = Math.min(Math.max(0, startBottom - dy), Math.max(0, window.innerHeight - ind.offsetHeight));
-      ind.style.right = right + "px";
-      ind.style.bottom = bottom + "px";
+      ind.style.right = Math.min(Math.max(0, startRight - (e.clientX - startX)), Math.max(0, window.innerWidth - ind.offsetWidth)) + "px";
+      ind.style.bottom = Math.min(Math.max(0, startBottom - (e.clientY - startY)), Math.max(0, window.innerHeight - ind.offsetHeight)) + "px";
     });
 
-    const endPress = (e) => {
+    const endPress = () => {
       if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-      if (dragging) {
-        dragging = false;
-        indApplyVisual(ind, isFavorited(getBeatmapId()), false);
-        if (dragMoved) {
-          GM_setValue(IND_POS_KEY, {
-            right: parseFloat(ind.style.right) || 0,
-            bottom: parseFloat(ind.style.bottom) || 0,
-          });
-          suppressClick = true;
-        }
+      if (!dragging) return;
+      dragging = false;
+      indApplyVisual(ind, isFavorited(getBeatmapId()), false);
+      if (dragMoved) {
+        GM_setValue(IND_POS_KEY, { right: parseFloat(ind.style.right) || 0, bottom: parseFloat(ind.style.bottom) || 0 });
+        suppressClick = true;
       }
     };
     ind.addEventListener("pointerup", endPress);
     ind.addEventListener("pointercancel", endPress);
-
     ind.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -4914,82 +4020,47 @@ function darkenHex(hex, amount = 0.25) {
     });
 
     document.body.appendChild(ind);
-    update();
+    indApplyVisual(ind, (() => { const b = getBeatmapId(); return b ? isFavorited(b) : false; })(), false);
   }
 
   function updateGuestButtonVisual() {
     const btn = document.getElementById("osu-local-guest-fav-btn");
-    if (!btn) return;
-    const bmid = getBeatmapId();
-    if (!bmid) return;
-    const fav = isFavorited(bmid);
-    const heart = btn.querySelector(".fa-heart");
-    if (heart) {
-      heart.classList.toggle("far", !fav);
-      heart.classList.toggle("fas", fav);
-      heart.style.color = "var(--osu-fav-heart-color)";
-    }
-    btn.setAttribute(
-      "data-orig-title",
-      fav ? "remove from local favorites" : "save to local favorites"
-    );
+    const bmid = btn && getBeatmapId();
+    if (bmid) setGuestButtonState(btn, isFavorited(bmid));
   }
 
   function updateFloatingHeart() {
     const ind = document.getElementById("osu-local-fav-ind");
     if (!ind) return;
     const bmid = getBeatmapId();
-    const fav = bmid ? isFavorited(bmid) : false;
-    indApplyVisual(ind, fav, false);
+    indApplyVisual(ind, bmid ? isFavorited(bmid) : false, false);
     updateGuestButtonVisual();
   }
 
-  document.addEventListener(
-    "click",
-    function (e) {
-      if (e.target.closest("#osu-local-fav-panel, #osu-fav-dl-menu")) return;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#osu-local-fav-panel, #osu-fav-dl-menu")) return;
+    const button = e.target.closest("button, a, span.beatmapset-panel__menu-item");
+    if (!button || !isFavButton(button)) return;
 
-      const button = e.target.closest("button, a, span.beatmapset-panel__menu-item");
-      if (!button || !isFavButton(button)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
 
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-
-      try {
-        const ctx = resolveBeatmapContext(button);
-        if (!ctx.beatmapId) {
-          console.debug(
-            "[osu-local-favorites] ignoring heart-like button without resolvable beatmap id",
-            button,
-          );
-          return;
-        }
-
-        const nowFav = toggleFavorite(ctx.beatmapId, ctx.card);
-        updateHeartVisual(button, nowFav);
-
-        button.style.transform = "scale(1.2)";
-        button.style.transition = "transform 0.1s ease";
-        setTimeout(() => {
-          button.style.transform = "scale(1)";
-        }, 120);
-      } catch (err) {
-        reportError("Toggle favorite", err);
-      }
-    },
-    true,
-  );
+    try {
+      const ctx = resolveBeatmapContext(button);
+      if (!ctx.beatmapId) return;
+      updateHeartVisual(button, toggleFavorite(ctx.beatmapId, ctx.card));
+      button.style.transform = "scale(1.2)";
+      button.style.transition = "transform 0.1s ease";
+      setTimeout(() => { button.style.transform = "scale(1)"; }, 120);
+    } catch (err) {
+      reportError("Toggle favorite", err);
+    }
+  }, true);
 
   function refreshButtons() {
-    if (!getBeatmapId() && !document.querySelector(".beatmapset-panel, .beatmapset-panel__menu-item")) {
-      return;
-    }
-
-    const candidates = document.querySelectorAll(
-      "button, span.beatmapset-panel__menu-item",
-    );
-    candidates.forEach((btn) => {
+    if (!getBeatmapId() && !document.querySelector(".beatmapset-panel, .beatmapset-panel__menu-item")) return;
+    document.querySelectorAll("button, span.beatmapset-panel__menu-item").forEach((btn) => {
       if (btn.dataset.osuFavChecked) return;
       if (btn.closest("#osu-local-fav-panel, #osu-fav-dl-menu, #osu-local-fav-ind")) return;
       if (!isFavButton(btn)) return;
@@ -5009,22 +4080,15 @@ function darkenHex(hex, amount = 0.25) {
   function clearFavoritesPanelAudio() {
     const audio = window._osuFavAudio;
     if (!audio) return;
-    audio._activeBtn = null;
-    audio._activeBar = null;
-    audio._activeDim = null;
-    audio._npBar = null;
-    audio._npTitle = null;
-    audio._npArtist = null;
-    audio._npPlayBtn = null;
-    audio._npProgressBar = null;
-    audio._queueAdvance = null;
+    Object.assign(audio, {
+      _activeBtn: null, _activeBar: null, _activeDim: null,
+      _npBar: null, _npTitle: null, _npArtist: null, _npPlayBtn: null, _npProgressBar: null, _queueAdvance: null,
+    });
   }
 
   function resyncFavoriteButtons() {
     document.querySelectorAll("[data-osu-fav-id]").forEach((btn) => {
-      const id = btn.dataset.osuFavId;
-      if (!id) return;
-      updateHeartVisual(btn, isFavorited(id));
+      if (btn.dataset.osuFavId) updateHeartVisual(btn, isFavorited(btn.dataset.osuFavId));
     });
     updateFloatingHeart();
     updateGuestButtonVisual();
@@ -5039,82 +4103,68 @@ function darkenHex(hex, amount = 0.25) {
   // ━━━━━━━━━━ src/ui/settings.js ━━━━━━━━━━
 
   const _visibilityChecked = new Set();
+  let _settingsLabelSeq = 0;
 
-  function showToast(msg) {
-    showOsuFavToast(msg, "380px");
-  }
+  const showToast = (msg) => showOsuFavToast(msg, "380px");
+  const sectionLabel = (text) => el("div", { cls: "olf-sec", text });
+  const divider = () => el("div", { cls: "olf-div" });
+  const hintBox = (opts) => el("div", { cls: "olf-hint", ...opts });
 
-  function sectionLabel(text) {
-    const el = document.createElement("div");
-    el.style.cssText =
-      "font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--osu-fav-accent);padding:14px 0 8px";
-    el.textContent = text;
-    return el;
-  }
-
-  function divider() {
-    const d = document.createElement("div");
-    d.style.cssText = "height:1px;background:var(--osu-fav-divider);margin:4px 0";
-    return d;
-  }
-
-  function settingsRow(labelText, controlEl, subtitleText) {
-    const row = document.createElement("div");
-    row.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0";
-    const left = document.createElement("div");
-    left.style.cssText = "flex:1;min-width:0";
-    const lbl = document.createElement("div");
-    lbl.style.cssText = "font-size:11px;color:var(--osu-fav-text);font-weight:500";
-    lbl.textContent = labelText;
-    left.appendChild(lbl);
-    if (subtitleText) {
-      const sub = document.createElement("div");
-      sub.style.cssText = "font-size:10px;color:var(--osu-fav-muted);margin-top:2px;line-height:1.4";
-      if (typeof subtitleText === "string") sub.textContent = subtitleText;
-      else sub.appendChild(subtitleText);
-      left.appendChild(sub);
-    }
-    row.append(left, controlEl);
-    return row;
+  function settingsRow(labelText, controlEl, subtitle) {
+    const lbl = el("div", { id: `osu-fav-setting-label-${++_settingsLabelSeq}`, cls: "olf-row-lbl", text: labelText });
+    if (controlEl?.setAttribute) controlEl.setAttribute("aria-labelledby", lbl.id);
+    const left = el("div", { css: "flex:1;min-width:0" }, lbl);
+    if (subtitle) left.appendChild(el("div", { cls: "olf-row-sub" }, subtitle));
+    return el("div", { cls: "olf-row" }, left, controlEl);
   }
 
   function makeToggleSwitch(initialOn, onChange) {
-    const wrap = document.createElement("button");
-    wrap.type = "button";
     let on = initialOn;
-    wrap.style.cssText = `position:relative;width:34px;height:18px;border-radius:9px;flex-shrink:0;padding:0;cursor:pointer;border:1px solid ${on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"};background:${on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)"};transition:background .15s,border-color .15s`;
-    const knob = document.createElement("span");
-    knob.style.cssText = `position:absolute;top:1px;left:${on ? "17px" : "1px"};width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s`;
-    wrap.appendChild(knob);
-    wrap.addEventListener("click", () => {
-      on = !on;
-      wrap.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)";
-      wrap.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-      knob.style.left = on ? "17px" : "1px";
-      onChange(on);
-    });
+    const knob = el("span", { css: `position:absolute;top:1px;left:${on ? "17px" : "1px"};width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s` });
+    const wrap = el("button", {
+      type: "button",
+      attrs: { role: "switch", "aria-checked": on ? "true" : "false" },
+      css: `position:relative;width:34px;height:18px;border-radius:9px;flex-shrink:0;padding:0;cursor:pointer;border:1px solid ${on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"};background:${on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)"};transition:background .15s,border-color .15s`,
+      on: {
+        click: () => {
+          on = !on;
+          wrap.setAttribute("aria-checked", on ? "true" : "false");
+          wrap.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)";
+          wrap.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
+          knob.style.left = on ? "17px" : "1px";
+          onChange(on);
+        },
+      },
+    }, knob);
     return wrap;
   }
 
   function makeSegmented(options, initial, onChange) {
-    const wrap = document.createElement("div");
-    wrap.style.cssText =
-      "display:flex;gap:2px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;padding:2px;flex-shrink:0";
     let current = initial;
     const btns = {};
+    const wrap = el("div", {
+      attrs: { role: "group" },
+      css: "display:flex;gap:2px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;padding:2px;flex-shrink:0",
+    });
     options.forEach(({ value, label }) => {
-      const btn = document.createElement("button");
-      btn.textContent = label;
-      btn.style.cssText = `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`;
-      btn.addEventListener("click", () => {
-        if (current === value) return;
-        current = value;
-        options.forEach((o) => {
-          btns[o.value].style.background = o.value === current ? "var(--osu-fav-accent)" : "transparent";
-          btns[o.value].style.color = o.value === current ? "#fff" : "var(--osu-fav-muted)";
-        });
-        onChange(current);
+      const btn = el("button", {
+        type: "button",
+        text: label,
+        attrs: { "aria-pressed": value === current ? "true" : "false" },
+        css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
+        on: {
+          click: () => {
+            if (current === value) return;
+            current = value;
+            options.forEach((o) => {
+              const active = o.value === current;
+              btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "transparent";
+              btns[o.value].style.color = active ? "#fff" : "var(--osu-fav-muted)";
+              btns[o.value].setAttribute("aria-pressed", active ? "true" : "false");
+            });
+            onChange(current);
+          },
+        },
       });
       btns[value] = btn;
       wrap.appendChild(btn);
@@ -5122,204 +4172,124 @@ function darkenHex(hex, amount = 0.25) {
     return wrap;
   }
 
-// Tall palette swatches for the Appearance style picker. Each preview
-  // shows the actual colors from its preset rather than another generic pill.
   function makeStylePreviews(options, initial, onChange) {
-    const wrap = document.createElement("div");
-    wrap.style.cssText =
-      "display:flex;justify-content:center;align-items:center;gap:14px;width:100%;" +
-      "padding:12px 0 8px;box-sizing:border-box";
     let current = initial;
     const buttons = {};
-  
-    function makeBlock(parent, cssText, text) {
-      const el = document.createElement("div");
-      el.style.cssText = cssText;
-      if (text) el.textContent = text;
-      parent.appendChild(el);
-      return el;
-    }
-  
-    function paintButton(option) {
-      const btn = buttons[option.value];
-      const colors = option.palette.colors;
-      const selected = option.value === current;
-      btn.style.border = `2px solid ${selected ? colors.heading : colors.border}`;
-      btn.style.background = colors["panel-bg"];
-      btn.setAttribute("aria-pressed", selected ? "true" : "false");
-    }
-  
-    options.forEach((option) => {
-      const colors = option.palette.colors;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.title = `${option.label} appearance`;
-      btn.setAttribute("aria-label", `${option.label} appearance preview`);
-      btn.style.cssText =
-        "display:flex;flex-direction:column;box-sizing:border-box;width:48px;height:96px;" +
-        "min-width:48px;flex:0 0 48px;padding:0;border-radius:5px;overflow:hidden;" +
-        "cursor:pointer;box-shadow:none;transition:border-color .15s ease,transform .15s ease";
-  
-      // A tiny page mockup, using the same background, header, navigation,
-      // surfaces, stats, and text colors that applyTheme() puts on the panel.
-      makeBlock(
-        btn,
-        "height:12px;flex:0 0 12px;background:linear-gradient(to bottom," +
-          colors["header-bg"] + "," + colors["header-bg-low"] + ")",
+    const box = (css, text, ...ch) => el("div", { css, text }, ...ch);
+    const paint = (opt) => {
+      const c = opt.palette.colors, sel = opt.value === current;
+      buttons[opt.value].style.border = `2px solid ${sel ? c.heading : c.border}`;
+      buttons[opt.value].style.background = c["panel-bg"];
+      buttons[opt.value].setAttribute("aria-pressed", sel ? "true" : "false");
+    };
+
+    const wrap = el("div", { css: "display:flex;justify-content:center;align-items:center;gap:14px;width:100%;padding:12px 0 8px;box-sizing:border-box" });
+    options.forEach((opt) => {
+      const c = opt.palette.colors;
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          title: `${opt.label} appearance`,
+          attrs: { "aria-label": `${opt.label} appearance preview` },
+          css: "display:flex;flex-direction:column;box-sizing:border-box;width:48px;height:96px;min-width:48px;flex:0 0 48px;padding:0;border-radius:5px;overflow:hidden;cursor:pointer;box-shadow:none;transition:border-color .15s ease,transform .15s ease",
+          on: {
+            click: () => {
+              if (current === opt.value) return;
+              current = opt.value;
+              options.forEach(paint);
+              onChange(current);
+            },
+          },
+        },
+        box(`height:12px;flex:0 0 12px;background:linear-gradient(to bottom,${c["header-bg"]},${c["header-bg-low"]})`),
+        box(`height:7px;flex:0 0 7px;background:${c["nav-bg"]}`),
+        box(
+          `display:flex;flex:1;min-height:0;flex-direction:column;gap:2px;padding:3px;box-sizing:border-box;background:${c["panel-bg"]}`,
+          undefined,
+          box(`height:9px;flex:0 0 9px;background:${c["stats-bg"]};border-radius:1px`),
+          box(
+            "display:flex;flex:1;min-height:0;gap:2px",
+            undefined,
+            box(
+              `display:flex;flex:1;flex-direction:column;gap:2px;padding:3px;box-sizing:border-box;background:${c.surface}`,
+              undefined,
+              box(`height:3px;width:70%;background:${c.heading};border-radius:1px`),
+              box(`height:2px;width:48%;background:${c.label};border-radius:1px`),
+              box(`height:8px;background:${c["surface-soft"]};border-radius:1px`),
+            ),
+            box(`width:12px;flex:0 0 12px;background:${c["surface-alt"]};border-radius:1px`, undefined, box(`height:8px;margin:2px;background:${c["bio-box"]};border-radius:1px`)),
+          ),
+        ),
+        box(`height:13px;flex:0 0 13px;display:flex;align-items:center;justify-content:center;background:${c["surface-soft"]};border-top:1px solid ${c["section-bar"]};color:${c.heading};font-size:8px;font-weight:700;line-height:1`, opt.label),
       );
-      makeBlock(
-        btn,
-        "height:7px;flex:0 0 7px;background:" + colors["nav-bg"],
-      );
-  
-      const page = makeBlock(
-        btn,
-        "display:flex;flex:1;min-height:0;flex-direction:column;gap:2px;padding:3px;" +
-          "box-sizing:border-box;background:" + colors["panel-bg"],
-      );
-      makeBlock(
-        page,
-        "height:9px;flex:0 0 9px;background:" + colors["stats-bg"] +
-          ";border-radius:1px",
-      );
-      const columns = makeBlock(
-        page,
-        "display:flex;flex:1;min-height:0;gap:2px",
-      );
-      const content = makeBlock(
-        columns,
-        "display:flex;flex:1;flex-direction:column;gap:2px;padding:3px;" +
-          "box-sizing:border-box;background:" + colors.surface,
-      );
-      makeBlock(
-        content,
-        "height:3px;width:70%;background:" + colors.heading + ";border-radius:1px",
-      );
-      makeBlock(
-        content,
-        "height:2px;width:48%;background:" + colors.label + ";border-radius:1px",
-      );
-      makeBlock(
-        content,
-        "height:8px;background:" + colors["surface-soft"] + ";border-radius:1px",
-      );
-      const sidebar = makeBlock(
-        columns,
-        "width:12px;flex:0 0 12px;background:" + colors["surface-alt"] +
-          ";border-radius:1px",
-      );
-      makeBlock(
-        sidebar,
-        "height:8px;margin:2px;background:" + colors["bio-box"] + ";border-radius:1px",
-      );
-      makeBlock(
-        btn,
-        "height:13px;flex:0 0 13px;display:flex;align-items:center;justify-content:center;" +
-          "background:" + colors["surface-soft"] + ";border-top:1px solid " +
-          colors["section-bar"] + ";color:" + colors.heading +
-          ";font-size:8px;font-weight:700;line-height:1",
-        option.label,
-      );
-  
-      btn.addEventListener("click", () => {
-        if (current === option.value) return;
-        current = option.value;
-        options.forEach(paintButton);
-        onChange(current);
-      });
-      buttons[option.value] = btn;
-      paintButton(option);
+      buttons[opt.value] = btn;
+      paint(opt);
       wrap.appendChild(btn);
     });
-  
     return wrap;
   }
 
-function makeDropdown(options, initial, onChange) {
-    const select = document.createElement("select");
-    select.style.cssText =
-      "background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-      "font-size:10px;font-family:inherit;padding:4px 6px;cursor:pointer;flex-shrink:0;max-width:150px";
+  function makeDropdown(options, initial, onChange) {
+    const select = el("select", { cls: "olf-select", on: { change: () => onChange(select.value) } });
     options.forEach(({ value, label }) => {
-      const o = document.createElement("option");
-      o.value = value;
-      o.textContent = label;
+      const o = el("option", { value, text: label });
       if (value === initial) o.selected = true;
       select.appendChild(o);
     });
-    select.addEventListener("change", () => onChange(select.value));
     return select;
   }
 
   function makeSlider(initialPct, onChange) {
-    const wrap = document.createElement("div");
-    wrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;width:150px";
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = "0";
-    slider.max = "100";
-    slider.value = String(initialPct);
-    slider.style.cssText = "flex:1;min-width:0;accent-color:var(--osu-fav-accent);cursor:pointer";
-  
-    const valSpan = document.createElement("button");
-    valSpan.type = "button";
-    valSpan.title = "Tap to enter a percentage";
-    valSpan.setAttribute("aria-label", "Edit percentage");
-    valSpan.style.cssText =
-      "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;" +
-      "padding:3px 4px;border:1px solid transparent;border-radius:3px;background:transparent;" +
-      "font-family:inherit;cursor:text";
-    valSpan.textContent = initialPct + "%";
-  
+    const slider = el("input", {
+      type: "range",
+      value: String(initialPct),
+      attrs: { min: "0", max: "100" },
+      css: "flex:1;min-width:0;accent-color:var(--osu-fav-accent);cursor:pointer",
+    });
+    const valSpan = el("button", {
+      type: "button",
+      title: "Tap to enter a percentage",
+      attrs: { "aria-label": "Edit percentage" },
+      text: initialPct + "%",
+      css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:transparent;font-family:inherit;cursor:text",
+    });
+    const wrap = el("div", { css: "display:flex;align-items:center;gap:8px;flex-shrink:0;width:150px" }, slider, valSpan);
+
     slider.addEventListener("input", () => {
       valSpan.textContent = slider.value + "%";
       onChange(Number(slider.value) / 100);
     });
-  
+
     valSpan.addEventListener("click", () => {
       if (valSpan.parentNode !== wrap) return;
-      const editor = document.createElement("input");
-      editor.type = "text";
-      editor.inputMode = "numeric";
-      editor.pattern = "[0-9]*";
-      editor.maxLength = 3;
-      editor.value = slider.value;
-      editor.setAttribute("aria-label", "Percentage from 0 to 100");
-      editor.style.cssText =
-        "box-sizing:border-box;width:46px;height:28px;padding:3px 4px;text-align:right;" +
-        "border:1px solid var(--osu-fav-accent);border-radius:3px;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);" +
-        "font-size:11px;font-family:inherit;flex-shrink:0";
       let cancelled = false;
-      const closeEditor = (commit) => {
-        if (editor.parentNode !== wrap) return;
-        if (commit) {
-          const raw = editor.value.trim();
-          if (/^\d{1,3}$/.test(raw)) {
-            const pct = Math.max(0, Math.min(100, Number(raw)));
-            slider.value = String(pct);
-            valSpan.textContent = pct + "%";
-            onChange(pct / 100);
-          }
-        }
-        editor.replaceWith(valSpan);
-      };
-      editor.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          editor.blur();
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          cancelled = true;
-          editor.blur();
-        }
+      const editor = el("input", {
+        type: "text",
+        value: slider.value,
+        attrs: { inputMode: "numeric", pattern: "[0-9]*", maxLength: "3", "aria-label": "Percentage from 0 to 100" },
+        css: "box-sizing:border-box;width:46px;height:28px;padding:3px 4px;text-align:right;border:1px solid var(--osu-fav-accent);border-radius:3px;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-size:11px;font-family:inherit;flex-shrink:0",
+        on: {
+          keydown: (e) => {
+            if (e.key === "Enter") { e.preventDefault(); editor.blur(); }
+            else if (e.key === "Escape") { e.preventDefault(); cancelled = true; editor.blur(); }
+          },
+          blur: () => {
+            if (editor.parentNode !== wrap) return;
+            if (!cancelled && /^\d{1,3}$/.test(editor.value.trim())) {
+              const pct = Math.max(0, Math.min(100, Number(editor.value.trim())));
+              slider.value = String(pct);
+              valSpan.textContent = pct + "%";
+              onChange(pct / 100);
+            }
+            editor.replaceWith(valSpan);
+          },
+        },
       });
-      editor.addEventListener("blur", () => closeEditor(!cancelled), { once: true });
       valSpan.replaceWith(editor);
       editor.focus();
       editor.select();
     });
-  
-    wrap.append(slider, valSpan);
     return wrap;
   }
 
@@ -5327,629 +4297,320 @@ function makeDropdown(options, initial, onChange) {
     hex = String(hex).replace("#", "");
     if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
     const num = parseInt(hex, 16);
-    if (Number.isNaN(num)) return { r: 255, g: 145, b: 187 };
-    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    return Number.isNaN(num) ? { r: 255, g: 145, b: 187 } : { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
   }
   function rgbToHex(r, g, b) {
-    const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-    return `#${c(r)}${c(g)}${c(b)}`;
+    return "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
   }
   function rgbToHsv(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
     let h = 0;
-    if (d !== 0) {
-      if (max === r) h = ((g - b) / d) % 6;
-      else if (max === g) h = (b - r) / d + 2;
-      else h = (r - g) / d + 4;
-      h *= 60;
-      if (h < 0) h += 360;
+    if (d) {
+      h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      if ((h *= 60) < 0) h += 360;
     }
-    return { h, s: max === 0 ? 0 : d / max, v: max };
+    return { h, s: max ? d / max : 0, v: max };
   }
   function hsvToRgb(h, s, v) {
-    const c = v * s;
-    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-    const m = v - c;
-    let r = 0, g = 0, b = 0;
-    if (h < 60) [r, g, b] = [c, x, 0];
-    else if (h < 120) [r, g, b] = [x, c, 0];
-    else if (h < 180) [r, g, b] = [0, c, x];
-    else if (h < 240) [r, g, b] = [0, x, c];
-    else if (h < 300) [r, g, b] = [x, 0, c];
-    else [r, g, b] = [c, 0, x];
+    const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+    const idx = Math.floor(h / 60) % 6;
+    const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][idx] || [c, 0, x];
     return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
   }
 
-  function attachColorDrag(el, onMove) {
+  function attachColorDrag(target, onMove) {
     let dragging = false, rafId = null, lastX = 0, lastY = 0;
-    function apply() {
+    const apply = () => {
       rafId = null;
-      const rect = el.getBoundingClientRect();
-      onMove(lastX - rect.left, lastY - rect.top, rect.width, rect.height);
-    }
-    function point(e) {
-      lastX = e.clientX; lastY = e.clientY;
+      const r = target.getBoundingClientRect();
+      onMove(lastX - r.left, lastY - r.top, r.width, r.height);
+    };
+    const point = (e) => {
+      lastX = e.clientX;
+      lastY = e.clientY;
       if (rafId == null) rafId = requestAnimationFrame(apply);
-    }
-    el.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      el.setPointerCapture(e.pointerId);
-      point(e);
-      e.preventDefault();
-    });
-    el.addEventListener("pointermove", (e) => { if (dragging) point(e); });
+    };
+    target.addEventListener("pointerdown", (e) => { dragging = true; target.setPointerCapture(e.pointerId); point(e); e.preventDefault(); });
+    target.addEventListener("pointermove", (e) => { if (dragging) point(e); });
     const stop = () => { dragging = false; };
-    el.addEventListener("pointerup", stop);
-    el.addEventListener("pointercancel", stop);
+    target.addEventListener("pointerup", stop);
+    target.addEventListener("pointercancel", stop);
   }
 
   let _openColorPanelCleanup = null;
-    function makeColorInput(root, initialHex, onChange) {
-    const swatch = document.createElement("div");
-    swatch.style.cssText =
-      `width:40px;height:24px;border:1px solid var(--osu-fav-border);border-radius:3px;cursor:pointer;` +
-      `background:${initialHex};flex-shrink:0`;
-
+  function makeColorInput(root, initialHex, onChange) {
+    const swatch = el("div", { css: `width:40px;height:24px;border:1px solid var(--osu-fav-border);border-radius:3px;cursor:pointer;background:${initialHex};flex-shrink:0` });
     const rgb0 = hexToRgb(initialHex);
-    let hsv = rgbToHsv(rgb0.r, rgb0.g, rgb0.b);
-    let panel = null;
-
-    function currentHex() {
-      const { r, g, b } = hsvToRgb(hsv.h, hsv.s, hsv.v);
-      return rgbToHex(r, g, b);
-    }
+    let hsv = rgbToHsv(rgb0.r, rgb0.g, rgb0.b), panel = null;
+    const currentHex = () => { const { r, g, b } = hsvToRgb(hsv.h, hsv.s, hsv.v); return rgbToHex(r, g, b); };
 
     function openPanel() {
       if (_openColorPanelCleanup) _openColorPanelCleanup();
-
-      panel = document.createElement("div");
-      panel.style.cssText =
-        "position:fixed;z-index:100002;width:200px;box-sizing:border-box;" +
-        "background:var(--osu-fav-surface);border:1px solid var(--osu-fav-border);border-radius:4px;" +
-        "box-shadow:0 4px 16px rgba(0,0,0,.5);padding:10px;" +
-        "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;" +
-        "display:flex;flex-direction:column;gap:8px";
-
-      const plane = document.createElement("div");
-      plane.style.cssText =
-        "position:relative;width:100%;height:130px;border-radius:3px;cursor:crosshair;touch-action:none";
-      const planeCursor = document.createElement("div");
-      planeCursor.style.cssText =
-        "position:absolute;width:12px;height:12px;border-radius:50%;" +
-        "border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);" +
-        "transform:translate(-50%,-50%);pointer-events:none";
-      plane.appendChild(planeCursor);
-
-      const hueBar = document.createElement("div");
-      hueBar.style.cssText =
-        "position:relative;width:100%;height:14px;border-radius:3px;cursor:pointer;touch-action:none;" +
-        "background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)";
-      const hueCursor = document.createElement("div");
-      hueCursor.style.cssText =
-        "position:absolute;top:-2px;bottom:-2px;width:4px;border-radius:2px;" +
-        "background:#fff;border:1px solid #000;box-shadow:0 0 2px rgba(0,0,0,.8);" +
-        "transform:translateX(-50%);pointer-events:none";
-      hueBar.appendChild(hueCursor);
-
-      const hexRow = document.createElement("div");
-      hexRow.style.cssText = "display:flex;gap:6px;align-items:center";
-      const preview = document.createElement("div");
-      preview.style.cssText =
-        "width:24px;height:24px;border:1px solid var(--osu-fav-border);border-radius:3px;flex-shrink:0";
-      const hexInput = document.createElement("input");
-      hexInput.type = "text";
-      hexInput.maxLength = 7;
-      hexInput.style.cssText =
-        "flex:1;min-width:0;box-sizing:border-box;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);" +
-        "border-radius:3px;color:var(--osu-fav-text);font-size:11px;font-family:inherit;padding:5px 6px";
-      hexRow.append(preview, hexInput);
-
-      panel.append(plane, hueBar, hexRow);
+      const planeCursor = el("div", { css: "position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);transform:translate(-50%,-50%);pointer-events:none" });
+      const plane = el("div", { css: "position:relative;width:100%;height:130px;border-radius:3px;cursor:crosshair;touch-action:none" }, planeCursor);
+      const hueCursor = el("div", { css: "position:absolute;top:-2px;bottom:-2px;width:4px;border-radius:2px;background:#fff;border:1px solid #000;box-shadow:0 0 2px rgba(0,0,0,.8);transform:translateX(-50%);pointer-events:none" });
+      const hueBar = el("div", { css: "position:relative;width:100%;height:14px;border-radius:3px;cursor:pointer;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)" }, hueCursor);
+      const preview = el("div", { css: "width:24px;height:24px;border:1px solid var(--osu-fav-border);border-radius:3px;flex-shrink:0" });
+      const hexInput = el("input", {
+        type: "text",
+        attrs: { maxLength: "7" },
+        css: "flex:1;min-width:0;box-sizing:border-box;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:11px;font-family:inherit;padding:5px 6px",
+        on: {
+          change: () => {
+            let v = hexInput.value.trim();
+            if (!/^#?[0-9a-f]{6}$/i.test(v)) return (hexInput.value = currentHex());
+            if (v[0] !== "#") v = "#" + v;
+            const rgb = hexToRgb(v);
+            hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+            render();
+            onChange(currentHex());
+          },
+          keydown: (e) => { if (e.key === "Enter") hexInput.blur(); },
+        },
+      });
+      panel = el(
+        "div",
+        { cls: "olf-popup", css: "width:200px;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:8px" },
+        plane, hueBar, el("div", { css: "display:flex;gap:6px;align-items:center" }, preview, hexInput),
+      );
       document.body.appendChild(panel);
 
       function render() {
-        plane.style.background =
-          `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(${hsv.h},100%,50%)`;
+        plane.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(${hsv.h},100%,50%)`;
         planeCursor.style.left = hsv.s * 100 + "%";
         planeCursor.style.top = (1 - hsv.v) * 100 + "%";
         hueCursor.style.left = (hsv.h / 360) * 100 + "%";
         const hex = currentHex();
-        preview.style.background = hex;
-        swatch.style.background = hex;
+        preview.style.background = swatch.style.background = hex;
         if (document.activeElement !== hexInput) hexInput.value = hex;
       }
       render();
 
-      attachColorDrag(plane, (x, y, w, h) => {
-        hsv.s = Math.max(0, Math.min(1, x / w));
-        hsv.v = Math.max(0, Math.min(1, 1 - y / h));
-        render();
-        onChange(currentHex());
-      });
-      attachColorDrag(hueBar, (x, y, w) => {
-        hsv.h = Math.max(0, Math.min(360, (x / w) * 360));
-        render();
-        onChange(currentHex());
-      });
+      attachColorDrag(plane, (x, y, w, h) => { hsv.s = Math.max(0, Math.min(1, x / w)); hsv.v = Math.max(0, Math.min(1, 1 - y / h)); render(); onChange(currentHex()); });
+      attachColorDrag(hueBar, (x, _y, w) => { hsv.h = Math.max(0, Math.min(360, (x / w) * 360)); render(); onChange(currentHex()); });
 
-      function commitHex() {
-        let v = hexInput.value.trim();
-        if (!/^#?[0-9a-f]{6}$/i.test(v)) { hexInput.value = currentHex(); return; }
-        if (v[0] !== "#") v = "#" + v;
-        const rgb = hexToRgb(v);
-        hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
-        render();
-        onChange(currentHex());
-      }
-      hexInput.addEventListener("change", commitHex);
-      hexInput.addEventListener("keydown", (e) => { if (e.key === "Enter") hexInput.blur(); });
-
-      const w = 220, h = 210;
       const rect = swatch.getBoundingClientRect();
-      let left = rect.left - w - 8;
+      let left = rect.left - 228;
       if (left < 8) left = rect.right + 8;
-      left = Math.max(8, Math.min(window.innerWidth - w - 8, left));
-      const top = Math.max(8, Math.min(window.innerHeight - h - 8, rect.top));
-      panel.style.left = left + "px";
-      panel.style.top = top + "px";
+      panel.style.left = Math.max(8, Math.min(window.innerWidth - 228, left)) + "px";
+      panel.style.top = Math.max(8, Math.min(window.innerHeight - 218, rect.top)) + "px";
 
+      const onOutsideDown = (e) => { if (!panel.contains(e.target) && e.target !== swatch) cleanup(); };
+      const onKey = (e) => { if (e.key === "Escape") cleanup(); };
+      const onScroll = (e) => { if (!panel.contains(e.target)) cleanup(); };
       function cleanup() {
         panel.remove();
         panel = null;
         if (_openColorPanelCleanup === cleanup) _openColorPanelCleanup = null;
         document.removeEventListener("pointerdown", onOutsideDown, true);
         document.removeEventListener("keydown", onKey, true);
-        window.removeEventListener("scroll", onWindowScroll, true);
-      }
-      function onOutsideDown(e) {
-        if (panel.contains(e.target) || e.target === swatch) return;
-        cleanup();
-      }
-      function onKey(e) { if (e.key === "Escape") cleanup(); }
-      function onWindowScroll(e) {
-        if (panel.contains(e.target)) return;
-        cleanup();
+        window.removeEventListener("scroll", onScroll, true);
       }
       document.addEventListener("pointerdown", onOutsideDown, true);
       document.addEventListener("keydown", onKey, true);
-      window.addEventListener("scroll", onWindowScroll, true);
-
+      window.addEventListener("scroll", onScroll, true);
       panel._cleanup = cleanup;
       _openColorPanelCleanup = cleanup;
     }
 
-    swatch.addEventListener("click", () => {
-      if (panel) { panel._cleanup(); return; }
-      openPanel();
-    });
-
-    root.addEventListener(
-      "osu-fav-settings-teardown",
-      () => { if (panel) panel._cleanup(); },
-      { once: true },
-    );
-
+    swatch.addEventListener("click", () => (panel ? panel._cleanup() : openPanel()));
+    root.addEventListener("osu-fav-settings-teardown", () => { if (panel) panel._cleanup(); }, { once: true });
     return swatch;
   }
 
   function createSettingsView(deps) {
     const { makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView } = deps;
-
-    const settingsView = document.createElement("div");
-    settingsView.id = "osu-fav-settings";
-    settingsView.style.cssText = "flex:1 1 0%;min-height:0;overflow-y:auto;display:none;padding-bottom:42px;box-sizing:border-box";
+    const settingsView = el("div", { id: "osu-fav-settings" });
 
     function renderSettingsView() {
       settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
       settingsView.innerHTML = "";
-      const wrap = document.createElement("div");
-      wrap.style.cssText = "padding:0 14px 20px";
+      const wrap = el("div", { css: "padding:0 14px 20px" });
       settingsView.appendChild(wrap);
 
-      function appendBackupRestoreSection() {
-        wrap.appendChild(sectionLabel("Backup & Restore"));
+      const withBusyBtn = (btn, busyText, fn) => {
+        const idle = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = busyText;
+        return Promise.resolve().then(fn).finally(() => {
+          btn.disabled = false;
+          btn.textContent = idle;
+        });
+      };
 
-      const backupRow = document.createElement("div");
-      backupRow.style.cssText = "display:flex;gap:6px;padding-bottom:4px";
+      const makeFullBtn = (label, extraCss = "", onClick) =>
+        el("button", { type: "button", cls: "olf-btn olf-btn-full", css: extraCss, text: label, on: onClick ? { click: onClick } : undefined });
 
-      const exportBtn = makeBtn("Export JSON", "flex:1;text-align:center;padding:6px");
-      const importBtn = makeBtn("Import JSON", "flex:1;text-align:center;padding:6px");
-      const importFile = document.createElement("input");
-      importFile.type = "file";
-      importFile.accept = ".json";
-      importFile.style.display = "none";
-      backupRow.append(exportBtn, importBtn, importFile);
-      wrap.appendChild(backupRow);
+      const mergeAndRefreshFavorites = (rawObj) => {
+        const result = mergeImportedFavorites(parseImportedFavorites(rawObj));
+        updateFloatingHeart();
+        renderList();
+        return result;
+      };
 
-      exportBtn.addEventListener("click", () => {
-        const blob = new Blob([serializeFavorites(getFavorites())], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `osu-favorites-${new Date().toISOString().slice(0, 10)}.json`;
+      const makeStatusRow = (text, onDisconnect) =>
+        el(
+          "div",
+          { cls: "olf-status-row" },
+          el("span", { cls: "olf-dot" }),
+          el("span", { css: "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text }),
+          el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }),
+        );
+
+      const downloadJson = (filename, content, toastMsg) => {
+        const a = el("a", { href: URL.createObjectURL(new Blob([content], { type: "application/json" })) });
+        a.download = filename;
         a.click();
         URL.revokeObjectURL(a.href);
-        showToast("Exported!");
-      });
+        showToast(toastMsg);
+      };
 
-      importBtn.addEventListener("click", () => importFile.click());
-      importFile.addEventListener("change", async (e) => {
-        if (!e.target.files[0]) return;
-        try {
-          const text = await e.target.files[0].text();
-          const data = parseImportedFavorites(JSON.parse(text));
-          const existing = getFavorites();
-          let added = 0;
-          for (const [id, fav] of Object.entries(data)) {
-            if (!existing[id]) {
-              existing[id] = fav;
-              added++;
-            }
+      const makeFilePickerRow = (exportLabel, importLabel, accept, onExport, onImport, errLabel) => {
+        const fileInput = el("input", { type: "file", css: "display:none", attrs: { accept } });
+        fileInput.addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            if (file.size > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Backup is too large (maximum 10 MB)");
+            await onImport(JSON.parse(await file.text()));
+          } catch (err) {
+            reportError(errLabel, err);
           }
-          setFavorites(existing);
-          updateFloatingHeart();
-          scheduleAutoBackup();
-          renderList();
-          showToast(`Added ${added}. Total: ${Object.keys(existing).length}`);
-        } catch (err) {
-          reportError("Import backup", err);
-        }
-        e.target.value = "";
-      });
+          e.target.value = "";
+        });
+        return el(
+          "div",
+          { css: "display:flex;gap:6px;padding-bottom:4px" },
+          makeBtn(exportLabel, "flex:1;text-align:center;padding:6px", onExport),
+          makeBtn(importLabel, "flex:1;text-align:center;padding:6px", () => fileInput.click()),
+          fileInput,
+        );
+      };
 
-      const collectionsRow = document.createElement("div");
-      collectionsRow.style.cssText = "display:flex;gap:6px;padding-bottom:4px";
-      const backupCollectionsBtn = makeBtn("Backup Collections", "flex:1;text-align:center;padding:6px");
-      const importCollectionsBtn = makeBtn("Import Collections", "flex:1;text-align:center;padding:6px");
-      const importCollectionsFile = document.createElement("input");
-      importCollectionsFile.type = "file";
-      importCollectionsFile.accept = ".json,application/json";
-      importCollectionsFile.style.display = "none";
-      collectionsRow.append(backupCollectionsBtn, importCollectionsBtn, importCollectionsFile);
-      wrap.appendChild(collectionsRow);
-
-      function collectionBackupUsername() {
-        let username = "";
-        try {
-          const currentUser = document.getElementById("json-current-user");
-          const user = currentUser && JSON.parse(currentUser.textContent || "{}");
-          username = (user && user.username) || "";
-        } catch (_) {}
-        username = username || GM_getValue(OSU_API_USERNAME_KEY, "") || GM_getValue(GH_USERNAME_KEY, "") || "local";
-        return String(username).trim().replace(/[\\/:*?"<>|]+/g, "_") || "local";
-      }
-
-      backupCollectionsBtn.addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(getCollections(), null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `collections-${collectionBackupUsername()}.json`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-        showToast("Collections backed up!");
-      });
-
-      importCollectionsBtn.addEventListener("click", () => importCollectionsFile.click());
-      importCollectionsFile.addEventListener("change", async (e) => {
-        if (!e.target.files[0]) return;
-        try {
-          const imported = JSON.parse(await e.target.files[0].text());
-          if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
-            throw new Error("Expected a collections JSON object");
-          }
-
-          const collections = getCollections();
-          const importedMapIds = new Set();
-          const byName = new Map(
-            Object.entries(collections).map(([id, col]) => [String((col && col.name) || "").trim().toLowerCase(), id]),
+      const appendGistFetchBlock = (authToken, afterMerge) => {
+        const fetchInput = styledInput({ type: "text", placeholder: "Gist ID or URL", css: "flex:1;min-width:0;font-size:11px" });
+        const fetchBtn = makeBtn("Fetch", "flex-shrink:0;padding:6px 12px");
+        fetchBtn.addEventListener("click", () => {
+          const raw = fetchInput.value.trim();
+          if (!raw) return showToast("Paste a gist ID or URL first");
+          withBusyBtn(fetchBtn, "Fetching...", () =>
+            ghGetGistContent(authToken, parseGistId(raw))
+              .then((data) => {
+                const { added } = mergeAndRefreshFavorites(data);
+                if (afterMerge) afterMerge();
+                fetchInput.value = "";
+                showToast(`Fetched - added ${added} maps`);
+              })
+              .catch((err) => reportError("Gist fetch", err)),
           );
-          let added = 0;
-          let merged = 0;
-          for (const [sourceId, source] of Object.entries(imported)) {
-            if (!source || typeof source !== "object" || Array.isArray(source)) continue;
-            const name = String(source.name || "Untitled").trim() || "Untitled";
-            const ids = Array.isArray(source.ids) ? [...new Set(source.ids.map(String).filter(Boolean))] : [];
-            ids.forEach((id) => importedMapIds.add(id));
-            const nameKey = name.toLowerCase();
-            const existingId = byName.get(nameKey);
-            if (existingId && collections[existingId]) {
-              const existingIds = Array.isArray(collections[existingId].ids) ? collections[existingId].ids.map(String) : [];
-              const combined = [...new Set([...existingIds, ...ids])];
-              if (combined.length !== existingIds.length) merged++;
-              collections[existingId].ids = combined;
-              continue;
-            }
+        });
+        wrap.append(
+          el("div", { css: `display:flex;gap:6px;margin-top:${authToken ? "6px" : "10px"}` }, fetchInput, fetchBtn),
+          el("div", {
+            css: "font-size:10px;color:var(--osu-fav-muted);margin-top:4px;line-height:1.4",
+            text: "Pull from any gist - your own or someone else's shared list - without changing what Backup now targets. Handy on a new device before your first backup.",
+          }),
+        );
+      };
 
-            let id = String(sourceId || "");
-            while (!id || collections[id] || ["__proto__", "constructor", "prototype"].includes(id)) {
-              id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-            }
-            collections[id] = {
-              name,
-              created: typeof source.created === "string" ? source.created : new Date().toISOString(),
-              ids,
-            };
-            byName.set(nameKey, id);
-            added++;
-          }
-          const favorites = getFavorites();
-          const idsToEnrich = [];
-          for (const id of importedMapIds) {
-            const existing = favorites[id];
-            if (!existing) {
-              favorites[id] = {
-                id,
-                url: "https://osu.ppy.sh/beatmapsets/" + id,
-                favourited_at: new Date().toISOString(),
-                metadata_enriched: false,
-              };
-              idsToEnrich.push(id);
-            } else if (!existing.metadata_enriched) {
-              idsToEnrich.push(id);
-            }
-          }
-          if (idsToEnrich.length) {
-            addManyToEnrichQueue(idsToEnrich);
-            setFavorites(favorites);
-            updateFloatingHeart();
-            scheduleAutoBackup();
-            ensureEnrichDrainerRunning();
-          }
-
-          setCollections(collections);
-          updateCollectionsBtn();
-          renderList();
-          showToast(
-            `Imported ${added} collection${added === 1 ? "" : "s"}${merged ? `; merged ${merged}` : ""}` +
-              (idsToEnrich.length ? `; resolving ${idsToEnrich.length} map${idsToEnrich.length === 1 ? "" : "s"} in background` : ""),
-          );
-        } catch (err) {
-          reportError("Import collections", err);
-        }
-        e.target.value = "";
-      });
-
-      }
-
-      wrap.appendChild(sectionLabel("About"));
-      const aboutHint = document.createElement("div");
-      aboutHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:8px";
-      aboutHint.innerHTML =
-        "osu! Local Favorites v" + getCurrentVersion() + " - " +
-        '<a href="https://github.com/starhollow2008/osu-local-favorites" target="_blank" rel="noopener" style="color:var(--osu-fav-accent);text-decoration:none">GitHub repository</a>' +
-        " &middot; " +
-        '<a href="https://github.com/starhollow2008/osu-local-favorites/issues" target="_blank" rel="noopener" style="color:var(--osu-fav-accent);text-decoration:none">Report an issue</a>';
-      wrap.appendChild(aboutHint);
-
-      const autoUpdateToggle = makeToggleSwitch(autoUpdateChecksEnabled(), (on) => {
-        GM_setValue(AUTO_UPDATE_CHECK_KEY, on);
-        showToast(on ? "Automatic update checks enabled" : "Automatic update checks disabled");
-      });
-      wrap.appendChild(
-        settingsRow(
-          "Automatic updates",
-          autoUpdateToggle,
-          "Check for new script versions on page load and when opening this panel",
-        ),
-      );
-
-      const checkUpdateBtn = makeBtn("Check for update", "width:100%;box-sizing:border-box;text-align:center;padding:6px;margin-bottom:4px");
-      wrap.appendChild(checkUpdateBtn);
-      checkUpdateBtn.addEventListener("click", () => {
-        checkUpdateBtn.textContent = "Checking...";
-        checkUpdateBtn.disabled = true;
-        checkVersionUpdate(true)
-          .then((latest) => {
-            if (latest) {
-              showToast("Update available: v" + latest + " - reinstall from the repo to update");
-              setTimeout(() => {
-                window.open(
-                  "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-                  "_blank",
-                );
-              }, 500);
-            } else {
-              showToast("You're on the latest version (v" + getCurrentVersion() + ")");
-            }
-          })
-          .catch(() => showToast("Update check failed - try again later"))
-          .then(() => {
-            checkUpdateBtn.textContent = "Check for update";
-            checkUpdateBtn.disabled = false;
-          });
-      });
-
-      wrap.appendChild(divider());
-
-      const apiSectionStart = document.createComment("osu-api-section-start");
-      wrap.appendChild(apiSectionStart);
       wrap.appendChild(sectionLabel("osu! API"));
-
-      const apiConnected = osuApiIsConnected();
-      if (!apiConnected) {
-        const apiHint = document.createElement("div");
-        apiHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:8px";
-        apiHint.innerHTML =
-          "Connect the official osu! API v2 for reliable metadata enrichment. Create an " +
-          '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
-          " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/home</code>, then paste its Client ID and Secret below.";
-        wrap.appendChild(apiHint);
+      if (!osuApiIsConnected()) {
+        wrap.appendChild(hintBox({
+          html:
+            'Connect the official osu! API v2 for reliable metadata enrichment. Create an ' +
+            '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
+            " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/</code>, then paste its Client ID and Secret below. If you already registered the old /home callback, update it to this exact URL.",
+        }));
+        const idInp = styledInput({ type: "text", placeholder: "Client ID", value: GM_getValue(OSU_API_CLIENT_ID_KEY, ""), attrs: { inputMode: "numeric" }, css: "margin-bottom:6px" });
+        const secInp = styledInput({ type: "password", placeholder: "Client Secret", value: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""), css: "margin-bottom:6px" });
+        wrap.append(
+          idInp,
+          secInp,
+          makeFullBtn("Connect osu! API", "margin-bottom:4px", () => {
+            const id = idInp.value.trim(), secret = secInp.value.trim();
+            if (!id || !secret || Number.isNaN(Number(id))) return showToast("Enter a valid numeric Client ID and a Secret");
+            GM_setValue(OSU_API_CLIENT_ID_KEY, id);
+            GM_setValue(OSU_API_CLIENT_SECRET_KEY, secret);
+            osuApiStartAuth();
+          }),
+        );
       } else {
-        const apiUsername = GM_getValue(OSU_API_USERNAME_KEY, "");
-        const apiStatusRow = document.createElement("div");
-        apiStatusRow.style.cssText = "display:flex;align-items:center;gap:6px;margin-bottom:10px";
-        const apiStatusDot = document.createElement("span");
-        apiStatusDot.style.cssText = "width:6px;height:6px;border-radius:50%;background:#4caf50;flex-shrink:0";
-        const apiStatusText = document.createElement("span");
-        apiStatusText.style.cssText = "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        apiStatusText.textContent =
-          "Connected" + (apiUsername ? " as " + apiUsername : "") + " - enrichment uses the API";
-        const apiRowDisconnectBtn = makeBtn("Disconnect");
-        apiStatusRow.append(apiStatusDot, apiStatusText, apiRowDisconnectBtn);
-        wrap.appendChild(apiStatusRow);
-
-        apiRowDisconnectBtn.addEventListener("click", () => {
+        const apiUser = GM_getValue(OSU_API_USERNAME_KEY, "");
+        wrap.appendChild(makeStatusRow("Connected" + (apiUser ? " as " + apiUser : "") + " - enrichment uses the API", () => {
           osuApiDisconnect();
           showToast("Disconnected from osu! API");
           renderSettingsView();
-        });
-      }
-
-      if (!apiConnected) {
-        const apiIdInput = document.createElement("input");
-        apiIdInput.type = "text";
-        apiIdInput.inputMode = "numeric";
-        apiIdInput.placeholder = "Client ID";
-        apiIdInput.value = GM_getValue(OSU_API_CLIENT_ID_KEY, "");
-        const apiSecretInput = document.createElement("input");
-        apiSecretInput.type = "password";
-        apiSecretInput.placeholder = "Client Secret";
-        apiSecretInput.value = GM_getValue(OSU_API_CLIENT_SECRET_KEY, "");
-        for (const inp of [apiIdInput, apiSecretInput]) {
-          inp.style.cssText = "width:100%;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;margin-bottom:6px";
-          inp.addEventListener("focus", () => (inp.style.borderColor = "var(--osu-fav-accent)"));
-          inp.addEventListener("blur", () => (inp.style.borderColor = "var(--osu-fav-border)"));
-          wrap.appendChild(inp);
-        }
-
-        const apiConnectBtn = makeBtn("Connect osu! API", "width:100%;box-sizing:border-box;text-align:center;padding:6px;margin-bottom:4px");
-        wrap.appendChild(apiConnectBtn);
-        apiConnectBtn.addEventListener("click", () => {
-          const id = apiIdInput.value.trim();
-          const secret = apiSecretInput.value.trim();
-          if (!id || !secret || Number.isNaN(Number(id))) {
-            showToast("Enter a valid numeric Client ID and a Secret");
-            return;
-          }
-          GM_setValue(OSU_API_CLIENT_ID_KEY, id);
-          GM_setValue(OSU_API_CLIENT_SECRET_KEY, secret);
-          osuApiStartAuth();
-        });
+        }));
       }
 
       wrap.appendChild(divider());
-      const apiSectionEnd = document.createComment("osu-api-section-end");
-      wrap.appendChild(apiSectionEnd);
+
+      wrap.appendChild(sectionLabel("About"));
+      wrap.appendChild(hintBox({
+        html:
+          `osu! Local Favorites v${getCurrentVersion()} - ` +
+          '<a href="https://github.com/starhollow2008/osu-local-favorites" target="_blank" rel="noopener" style="color:var(--osu-fav-accent);text-decoration:none">GitHub repository</a>' +
+          " &middot; " +
+          '<a href="https://github.com/starhollow2008/osu-local-favorites/issues" target="_blank" rel="noopener" style="color:var(--osu-fav-accent);text-decoration:none">Report an issue</a>',
+      }));
+      wrap.appendChild(settingsRow(
+        "Automatic updates",
+        makeToggleSwitch(autoUpdateChecksEnabled(), (on) => {
+          GM_setValue(AUTO_UPDATE_CHECK_KEY, on);
+          showToast(on ? "Automatic update checks enabled" : "Automatic update checks disabled");
+        }),
+        "Check for new script versions on page load and when opening this panel",
+      ));
+      const checkUpdateBtn = makeFullBtn("Check for update", "margin-bottom:4px", () =>
+        withBusyBtn(checkUpdateBtn, "Checking...", () =>
+          checkVersionUpdate(true)
+            .then((latest) => {
+              if (latest) {
+                showToast(`Update available: v${latest} - reinstall from the repo to update`);
+                setTimeout(() => window.open(UPDATE_SCRIPT_URL, "_blank"), 500);
+              } else showToast(`You're on the latest version (v${getCurrentVersion()})`);
+            })
+            .catch(() => showToast("Update check failed - try again later")),
+        ),
+      );
+      wrap.appendChild(checkUpdateBtn);
+
+      wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("GitHub Gist Backup"));
-
       const token = GM_getValue(GH_TOKEN_KEY, "");
       const username = GM_getValue(GH_USERNAME_KEY, "");
-
       if (!token) {
-        const hint = document.createElement("div");
-        hint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:8px";
-        hint.innerHTML =
-          "Connect a GitHub account to back up your favorites to a Gist. " +
-          '<a href="https://github.com/settings/tokens/new?scopes=gist&description=osu%20Local%20Favorites" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">Create a token →</a>';
-        wrap.appendChild(hint);
-
-        const tokenInput = document.createElement("input");
-        tokenInput.type = "password";
-        tokenInput.placeholder = "Paste a token with 'gist' scope";
-        tokenInput.style.cssText =
-          "width:100%;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;margin-bottom:6px";
-        tokenInput.addEventListener("focus", () => (tokenInput.style.borderColor = "var(--osu-fav-accent)"));
-        tokenInput.addEventListener("blur", () => (tokenInput.style.borderColor = "var(--osu-fav-border)"));
-        wrap.appendChild(tokenInput);
-
-        const connectBtn = makeBtn("Connect GitHub", "width:100%;box-sizing:border-box;text-align:center;padding:6px");
-        wrap.appendChild(connectBtn);
-
-        connectBtn.addEventListener("click", () => {
+        wrap.appendChild(hintBox({
+          html:
+            "Connect a GitHub account to back up your favorites to a Gist. " +
+            '<a href="https://github.com/settings/tokens/new?scopes=gist&description=osu%20Local%20Favorites" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">Create a token →</a>',
+        }));
+        const tokenInput = styledInput({ type: "password", placeholder: "Paste a token with 'gist' scope", css: "margin-bottom:6px" });
+        const connectBtn = makeFullBtn("Connect GitHub", "", () => {
           const t = tokenInput.value.trim();
-          if (!t) {
-            showToast("Enter a token first");
-            return;
-          }
-          connectBtn.textContent = "Connecting...";
-          connectBtn.disabled = true;
-          ghGetUser(t)
-            .then((user) => {
-              GM_setValue(GH_TOKEN_KEY, t);
-              GM_setValue(GH_USERNAME_KEY, user.login);
-              return ghFindExistingGist(t).then((found) => {
-                if (found) {
-                  const visibility = ghAdoptGist(found);
-                  showToast("Connected - linked existing " + (visibility ? visibility + " " : "") + "backup gist");
-                } else {
-                  showToast("Connected as " + user.login);
-                }
-              });
-            })
-            .catch((err) => reportError("GitHub connect", err))
-            .then(() => {
-              renderSettingsView();
-              updateFooterStatus();
-            });
+          if (!t) return showToast("Enter a token first");
+          withBusyBtn(connectBtn, "Connecting...", () =>
+            ghGetUser(t)
+              .then((user) => {
+                GM_setValue(GH_TOKEN_KEY, t);
+                GM_setValue(GH_USERNAME_KEY, user.login);
+                return ghFindExistingGist(t).then((found) => {
+                  if (found) {
+                    const vis = ghAdoptGist(found);
+                    showToast("Connected - linked existing " + (vis ? vis + " " : "") + "backup gist");
+                  } else showToast("Connected as " + user.login);
+                });
+              })
+              .catch((err) => reportError("GitHub connect", err))
+              .then(() => { renderSettingsView(); updateFooterStatus(); }),
+          );
         });
-
-        const fetchRow = document.createElement("div");
-        fetchRow.style.cssText = "display:flex;gap:6px;margin-top:10px";
-        const fetchInput = document.createElement("input");
-        fetchInput.type = "text";
-        fetchInput.placeholder = "Gist ID or URL";
-        fetchInput.style.cssText =
-          "flex:1;min-width:0;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);" +
-          "border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:11px;outline:none";
-        fetchInput.addEventListener("focus", () => (fetchInput.style.borderColor = "var(--osu-fav-accent)"));
-        fetchInput.addEventListener("blur", () => (fetchInput.style.borderColor = "var(--osu-fav-border)"));
-        const fetchBtn = makeBtn("Fetch", "flex-shrink:0;padding:6px 12px");
-        fetchRow.append(fetchInput, fetchBtn);
-        wrap.appendChild(fetchRow);
-
-        const fetchHint = document.createElement("div");
-        fetchHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);margin-top:4px;line-height:1.4";
-        fetchHint.textContent =
-          "Pull from any gist - your own or someone else's shared list - without " +
-          "changing what Backup now targets. Handy on a new device before your first backup.";
-        wrap.appendChild(fetchHint);
-
-        fetchBtn.addEventListener("click", () => {
-          const raw = fetchInput.value.trim();
-          if (!raw) {
-            showToast("Paste a gist ID or URL first");
-            return;
-          }
-          const gistId = parseGistId(raw);
-          fetchBtn.textContent = "Fetching...";
-          fetchBtn.disabled = true;
-          ghGetGistContent("", gistId)
-            .then((data) => {
-              const clean = parseImportedFavorites(data);
-              const existing = getFavorites();
-              let added = 0;
-              for (const [id, fav] of Object.entries(clean)) {
-                if (!existing[id]) {
-                  existing[id] = fav;
-                  added++;
-                }
-              }
-              setFavorites(existing);
-              updateFloatingHeart();
-              renderList();
-              fetchInput.value = "";
-              showToast(`Fetched - added ${added} maps`);
-            })
-            .catch((err) => reportError("Gist fetch", err))
-            .then(() => {
-              fetchBtn.disabled = false;
-              fetchBtn.textContent = "Fetch";
-            });
-        });
+        wrap.append(tokenInput, connectBtn);
+        appendGistFetchBlock("");
       } else {
-        const statusRow = document.createElement("div");
-        statusRow.style.cssText = "display:flex;align-items:center;gap:6px;margin-bottom:10px";
-        const dot = document.createElement("span");
-        dot.style.cssText = "width:6px;height:6px;border-radius:50%;background:#4caf50;flex-shrink:0";
-        const statusText = document.createElement("span");
-        statusText.style.cssText = "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        statusText.textContent = "Connected as " + (username || "GitHub user");
-        const disconnectBtn = makeBtn("Disconnect");
-        statusRow.append(dot, statusText, disconnectBtn);
-        wrap.appendChild(statusRow);
-
-        disconnectBtn.addEventListener("click", () => {
+        wrap.appendChild(makeStatusRow("Connected as " + (username || "GitHub user"), () => {
           GM_setValue(GH_TOKEN_KEY, "");
           GM_setValue(GH_USERNAME_KEY, "");
           GM_setValue(GH_AUTO_BACKUP_KEY, false);
@@ -5957,644 +4618,447 @@ function makeDropdown(options, initial, onChange) {
           showToast("Disconnected from GitHub");
           renderSettingsView();
           updateFooterStatus();
-        });
+        }));
 
-        const autoOn = GM_getValue(GH_AUTO_BACKUP_KEY, false);
-        const autoToggle = makeToggleSwitch(autoOn, (on) => {
-          GM_setValue(GH_AUTO_BACKUP_KEY, on);
-          showToast(on ? "Auto-backup enabled" : "Switched to manual backup");
-          updateFooterStatus();
-          if (on) scheduleAutoBackup();
-        });
-        wrap.appendChild(
-          settingsRow("Auto-backup", autoToggle, "Automatically push newly added maps to the Gist"),
-        );
+        wrap.appendChild(settingsRow(
+          "Auto-backup",
+          makeToggleSwitch(GM_getValue(GH_AUTO_BACKUP_KEY, false), (on) => {
+            GM_setValue(GH_AUTO_BACKUP_KEY, on);
+            showToast(on ? "Auto-backup enabled" : "Switched to manual backup");
+            updateFooterStatus();
+            if (on) scheduleAutoBackup();
+          }),
+          "Automatically push newly added maps to the Gist",
+        ));
 
         const privacy = GM_getValue(GH_PRIVACY_KEY, "private");
         const linkedGistId = GM_getValue(GH_GIST_ID_KEY, "");
-        const privacyControl = makeSegmented(
-          [
-            { value: "private", label: "Private" },
-            { value: "public", label: "Public" },
-          ],
-          privacy,
-          (val) => {
+        wrap.appendChild(settingsRow(
+          "Gist visibility",
+          makeSegmented([{ value: "private", label: "Private" }, { value: "public", label: "Public" }], privacy, (val) => {
             const gistToCheck = GM_getValue(GH_GIST_ID_KEY, "");
             GM_setValue(GH_PRIVACY_KEY, val);
             if (!gistToCheck) return;
+            const resetLinkedGist = (msg) => {
+              GM_setValue(GH_GIST_ID_KEY, "");
+              GM_setValue(GH_GIST_URL_KEY, "");
+              showToast(msg);
+              renderSettingsView();
+            };
             ghDetectGistVisibility(token, gistToCheck)
               .then((actual) => {
                 GM_setValue(GH_PRIVACY_KEY, val);
-                if (actual === val) {
-                  showToast("This gist is already " + val + " - nothing to change");
-                  return;
-                }
-                GM_setValue(GH_GIST_ID_KEY, "");
-                GM_setValue(GH_GIST_URL_KEY, "");
-                showToast("Visibility changed - a new " + val + " gist will be created on next backup");
-                renderSettingsView();
+                if (actual === val) return showToast(`This gist is already ${val} - nothing to change`);
+                resetLinkedGist(`Visibility changed - a new ${val} gist will be created on next backup`);
               })
-              .catch(() => {
-                GM_setValue(GH_GIST_ID_KEY, "");
-                GM_setValue(GH_GIST_URL_KEY, "");
-                showToast("Visibility changed - a new gist will be created on next backup");
-                renderSettingsView();
-              });
-          },
-        );
-        wrap.appendChild(
-          settingsRow("Gist visibility", privacyControl, "Detected from the linked gist. GitHub can't change visibility later, so switching creates a new gist"),
-        );
+              .catch(() => resetLinkedGist("Visibility changed - a new gist will be created on next backup"));
+          }),
+          "Detected from the linked gist. GitHub can't change visibility later, so switching creates a new gist",
+        ));
 
         if (linkedGistId && !_visibilityChecked.has(linkedGistId)) {
           _visibilityChecked.add(linkedGistId);
           ghDetectGistVisibility(token, linkedGistId)
-            .then((actual) => {
-              if (actual && actual !== privacy) renderSettingsView();
-            })
-            .catch(() => {
-              _visibilityChecked.delete(linkedGistId);
-            });
+            .then((actual) => { if (actual && actual !== privacy) renderSettingsView(); })
+            .catch(() => _visibilityChecked.delete(linkedGistId));
         }
 
-        const actionRow = document.createElement("div");
-        actionRow.style.cssText = "display:flex;gap:6px;margin-top:10px";
-        const backupNowBtn = makeBtn("Backup now", "flex:1;text-align:center;padding:6px");
-        const restoreBtn = makeBtn("Restore from Gist", "flex:1;text-align:center;padding:6px");
-        const gistIdNow = GM_getValue(GH_GIST_ID_KEY, "");
-        if (!gistIdNow) restoreBtn.style.opacity = "0.5";
-        actionRow.append(backupNowBtn, restoreBtn);
-        wrap.appendChild(actionRow);
-
-        backupNowBtn.addEventListener("click", () => {
-          backupNowBtn.textContent = "Backing up...";
-          backupNowBtn.disabled = true;
-          performGistBackup()
-            .then(() => {
-              showToast("Backup complete!");
-              updateFooterStatus();
-              renderSettingsView();
-            })
-            .catch((err) => reportError("Gist backup", err))
-            .then(() => {
-              backupNowBtn.disabled = false;
-              backupNowBtn.textContent = "Backup now";
-            });
-        });
-
-        restoreBtn.addEventListener("click", () => {
+        const backupNowBtn = makeBtn("Backup now", "flex:1;text-align:center;padding:6px", () =>
+          withBusyBtn(backupNowBtn, "Backing up...", () =>
+            performGistBackup()
+              .then(() => { showToast("Backup complete!"); updateFooterStatus(); renderSettingsView(); })
+              .catch((err) => reportError("Gist backup", err)),
+          ),
+        );
+        const restoreBtn = makeBtn("Restore from Gist", "flex:1;text-align:center;padding:6px", () => {
           const gistId = GM_getValue(GH_GIST_ID_KEY, "");
-          if (!gistId) {
-            showToast("No backup gist linked yet - run a backup first");
-            return;
-          }
-          restoreBtn.textContent = "Restoring...";
-          restoreBtn.disabled = true;
-          ghGetGistContent(token, gistId)
-            .then((data) => {
-              const clean = parseImportedFavorites(data);
-              const existing = getFavorites();
-              let added = 0;
-              for (const [id, fav] of Object.entries(clean)) {
-                if (!existing[id]) {
-                  existing[id] = fav;
-                  added++;
-                }
-              }
-              setFavorites(existing);
-              updateFloatingHeart();
-              renderList();
-              showToast(`Restored ${added} maps from Gist backup`);
-            })
-            .catch((err) => reportError("Gist restore", err))
-            .then(() => {
-              restoreBtn.disabled = false;
-              restoreBtn.textContent = "Restore from Gist";
-            });
+          if (!gistId) return showToast("No backup gist linked yet - run a backup first");
+          withBusyBtn(restoreBtn, "Restoring...", () =>
+            ghGetGistContent(token, gistId)
+              .then((data) => showToast(`Restored ${mergeAndRefreshFavorites(data).added} maps from Gist backup`))
+              .catch((err) => reportError("Gist restore", err)),
+          );
         });
+        if (!GM_getValue(GH_GIST_ID_KEY, "")) restoreBtn.style.opacity = "0.5";
 
-        const fetchRow = document.createElement("div");
-        fetchRow.style.cssText = "display:flex;gap:6px;margin-top:6px";
-        const fetchInput = document.createElement("input");
-        fetchInput.type = "text";
-        fetchInput.placeholder = "Gist ID or URL";
-        fetchInput.style.cssText =
-          "flex:1;min-width:0;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);" +
-          "border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:11px;outline:none";
-        fetchInput.addEventListener("focus", () => (fetchInput.style.borderColor = "var(--osu-fav-accent)"));
-        fetchInput.addEventListener("blur", () => (fetchInput.style.borderColor = "var(--osu-fav-border)"));
-        const fetchBtn = makeBtn("Fetch", "flex-shrink:0;padding:6px 12px");
-        fetchRow.append(fetchInput, fetchBtn);
-        wrap.appendChild(fetchRow);
-
-        const fetchHint = document.createElement("div");
-        fetchHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);margin-top:4px;line-height:1.4";
-        fetchHint.textContent =
-          "Pull from any gist - your own or someone else's shared list - without " +
-          "changing what Backup now targets. Handy on a new device before your first backup.";
-        wrap.appendChild(fetchHint);
-
-        fetchBtn.addEventListener("click", () => {
-          const raw = fetchInput.value.trim();
-          if (!raw) {
-            showToast("Paste a gist ID or URL first");
-            return;
-          }
-          const gistId = parseGistId(raw);
-          fetchBtn.textContent = "Fetching...";
-          fetchBtn.disabled = true;
-          ghGetGistContent(token, gistId)
-            .then((data) => {
-              const clean = parseImportedFavorites(data);
-              const existing = getFavorites();
-              let added = 0;
-              for (const [id, fav] of Object.entries(clean)) {
-                if (!existing[id]) {
-                  existing[id] = fav;
-                  added++;
-                }
-              }
-              setFavorites(existing);
-              updateFloatingHeart();
-              scheduleAutoBackup();
-              renderList();
-              fetchInput.value = "";
-              showToast(`Fetched - added ${added} maps`);
-            })
-            .catch((err) => reportError("Gist fetch", err))
-            .then(() => {
-              fetchBtn.disabled = false;
-              fetchBtn.textContent = "Fetch";
-            });
-        });
+        wrap.appendChild(el("div", { css: "display:flex;gap:6px;margin-top:10px" }, backupNowBtn, restoreBtn));
+        appendGistFetchBlock(token, scheduleAutoBackup);
 
         const gistUrl = GM_getValue(GH_GIST_URL_KEY, "");
         const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-        const syncInfo = document.createElement("div");
-        syncInfo.style.cssText =
-          "font-size:10px;color:var(--osu-fav-muted);margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px";
-        const syncText = document.createElement("span");
-        syncText.textContent = lastSync
-          ? "Last synced " + formatDate(new Date(lastSync).toISOString())
-          : "Not yet synced";
-        syncInfo.appendChild(syncText);
-        if (gistUrl) {
-          const viewLink = document.createElement("a");
-          viewLink.href = gistUrl;
-          viewLink.target = "_blank";
-          viewLink.textContent = "View on GitHub →";
-          viewLink.style.cssText = "color:var(--osu-fav-accent);text-decoration:none;flex-shrink:0";
-          syncInfo.appendChild(viewLink);
-        }
-        wrap.appendChild(syncInfo);
+        wrap.appendChild(el(
+          "div",
+          { css: "font-size:10px;color:var(--osu-fav-muted);margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px" },
+          el("span", { text: lastSync ? "Last synced " + formatDate(new Date(lastSync).toISOString()) : "Not yet synced" }),
+          gistUrl ? el("a", { href: gistUrl, target: "_blank", text: "View on GitHub →", css: "color:var(--osu-fav-accent);text-decoration:none;flex-shrink:0" }) : null,
+        ));
       }
 
-      appendBackupRestoreSection();
+      wrap.appendChild(divider());
+
+      wrap.appendChild(sectionLabel("Backup & Restore"));
+      wrap.appendChild(makeFilePickerRow(
+        "Export JSON",
+        "Import JSON",
+        ".json",
+        () => downloadJson(`osu-favorites-${new Date().toISOString().slice(0, 10)}.json`, serializeFavorites(getFavorites()), "Exported!"),
+        (parsed) => {
+          const { added, total } = mergeAndRefreshFavorites(parsed);
+          scheduleAutoBackup();
+          showToast(`Added ${added}. Total: ${total}`);
+        },
+        "Import backup",
+      ));
+
+      const collectionBackupUser = () => {
+        let name = "";
+        try { name = JSON.parse(document.getElementById("json-current-user")?.textContent || "{}")?.username || ""; } catch (_) {}
+        name = name || GM_getValue(OSU_API_USERNAME_KEY, "") || GM_getValue(GH_USERNAME_KEY, "") || "local";
+        return String(name).trim().replace(/[\\/:*?"<>|]+/g, "_") || "local";
+      };
+
+      wrap.appendChild(makeFilePickerRow(
+        "Backup Collections",
+        "Import Collections",
+        ".json,application/json",
+        () => downloadJson(`collections-${collectionBackupUser()}.json`, JSON.stringify(getCollections(), null, 2), "Collections backed up!"),
+        (parsed) => {
+          const imported = parseImportedCollections(parsed);
+          const collections = { ...getCollections() };
+          const importedMapIds = new Set();
+          const byName = new Map(Object.entries(collections).map(([id, col]) => [String(col?.name || "").trim().toLowerCase(), id]));
+          let added = 0, merged = 0;
+
+          for (const { id: sourceId, record } of imported) {
+            record.ids.forEach((id) => importedMapIds.add(id));
+            const nameKey = record.name.toLowerCase();
+            const existingId = byName.get(nameKey);
+            if (existingId && collections[existingId]) {
+              const existingIds = Array.isArray(collections[existingId].ids) ? collections[existingId].ids.map(String).filter(isValidBeatmapsetId) : [];
+              const combined = [...new Set([...existingIds, ...record.ids])];
+              if (combined.length > COLLECTION_LIMITS.mapsPerCollection) {
+                throw new Error(`Collection "${record.name}" would exceed ${COLLECTION_LIMITS.mapsPerCollection} beatmaps`);
+              }
+              if (combined.length !== existingIds.length) merged++;
+              collections[existingId] = createCollectionRecord(collections[existingId].name, combined, collections[existingId].created);
+              continue;
+            }
+            let id = String(sourceId || "");
+            while (!id || collections[id] || ["__proto__", "constructor", "prototype"].includes(id)) {
+              id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            }
+            collections[id] = record;
+            byName.set(nameKey, id);
+            added++;
+          }
+
+          const favorites = { ...getFavorites() };
+          const idsToEnrich = [];
+          for (const id of importedMapIds) {
+            if (!favorites[id]) {
+              favorites[id] = createFavoriteRecord({
+                id,
+                url: "https://osu.ppy.sh/beatmapsets/" + id,
+                preview: "https://b.ppy.sh/preview/" + id + ".mp3",
+                favourited_at: new Date().toISOString(),
+                metadata_enriched: false,
+              });
+              idsToEnrich.push(id);
+            } else if (!favorites[id].metadata_enriched) {
+              idsToEnrich.push(id);
+            }
+          }
+          if (idsToEnrich.length) {
+            setFavorites(favorites);
+            addManyToEnrichQueue(idsToEnrich);
+            updateFloatingHeart();
+            scheduleAutoBackup();
+            ensureEnrichDrainerRunning();
+          }
+          setCollections(collections);
+          updateCollectionsBtn();
+          renderList();
+          showToast(
+            `Imported ${added} collection${added === 1 ? "" : "s"}${merged ? `; merged ${merged}` : ""}` +
+              (idsToEnrich.length ? `; resolving ${idsToEnrich.length} map${idsToEnrich.length === 1 ? "" : "s"} in background` : ""),
+          );
+        },
+        "Import collections",
+      ));
+
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Download Mirrors"));
-      const mirrorHint = document.createElement("div");
-      mirrorHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:4px";
-      mirrorHint.textContent =
-        "osu!'s own download requires being signed in, and some maps have downloads " +
-        "disabled entirely. Enable mirrors below to download anyway - they're offered " +
-        "on the Download button in this panel and injected on beatmap pages.";
-      wrap.appendChild(mirrorHint);
-      MIRRORS.forEach((mirror) => {
-        const toggle = makeToggleSwitch(isMirrorEnabled(mirror), (on) => {
-          GM_setValue(mirror.settingKey, on);
-        });
-        wrap.appendChild(settingsRow(mirror.label, toggle));
-      });
-
-      const defaultMirrorControl = makeDropdown(
-        [{ value: "", label: "Not set - show options" }, ...getAllDownloadDestinations().map((d) => ({ value: d.key, label: d.label }))],
-        GM_getValue(DL_DEFAULT_MIRROR_KEY, ""),
-        (val) => GM_setValue(DL_DEFAULT_MIRROR_KEY, val),
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Default download mirror",
-          defaultMirrorControl,
-          "Skips the dropdown and downloads straight from this source. Falls back to showing the dropdown if it's disabled or unavailable (e.g. Official while signed out).",
-        ),
-      );
-
-      const videoPrefControl = makeSegmented(
-        [
-          { value: "video", label: "With video" },
-          { value: "novideo", label: "No video" },
-        ],
-        GM_getValue(DL_VIDEO_PREF_KEY, "video"),
-        (val) => GM_setValue(DL_VIDEO_PREF_KEY, val),
-      );
-      wrap.appendChild(
-        settingsRow("Preferred video option", videoPrefControl, "Only reorders - every option stays available in the dropdown"),
-      );
-
-      const sourcePrefControl = makeSegmented(
-        [
-          { value: "official", label: "Official first" },
-          { value: "mirrors", label: "Mirrors first" },
-        ],
-        GM_getValue(DL_SOURCE_PREF_KEY, "official"),
-        (val) => GM_setValue(DL_SOURCE_PREF_KEY, val),
-      );
-      wrap.appendChild(
-        settingsRow("Preferred source order", sourcePrefControl, "Guests always see mirrors first - Official won't work without signing in"),
-      );
+      wrap.appendChild(hintBox({
+        css: "margin-bottom:4px",
+        text: "osu!'s own download requires being signed in, and some maps have downloads disabled entirely. Enable mirrors below to download anyway - they're offered on the Download button in this panel and injected on beatmap pages.",
+      }));
+      MIRRORS.forEach((m) => wrap.appendChild(settingsRow(m.label, makeToggleSwitch(isMirrorEnabled(m), (on) => GM_setValue(m.settingKey, on)))));
+      wrap.appendChild(settingsRow(
+        "Default download mirror",
+        makeDropdown([{ value: "", label: "Not set - show options" }, ...getAllDownloadDestinations().map((d) => ({ value: d.key, label: d.label }))], GM_getValue(DL_DEFAULT_MIRROR_KEY, ""), (v) => GM_setValue(DL_DEFAULT_MIRROR_KEY, v)),
+        "Skips the dropdown and downloads straight from this source. Falls back to showing the dropdown if it's disabled or unavailable (e.g. Official while signed out).",
+      ));
+      wrap.appendChild(settingsRow(
+        "Preferred video option",
+        makeSegmented([{ value: "video", label: "With video" }, { value: "novideo", label: "No video" }], GM_getValue(DL_VIDEO_PREF_KEY, "video"), (v) => GM_setValue(DL_VIDEO_PREF_KEY, v)),
+        "Only reorders - every option stays available in the dropdown",
+      ));
+      wrap.appendChild(settingsRow(
+        "Preferred source order",
+        makeSegmented([{ value: "official", label: "Official first" }, { value: "mirrors", label: "Mirrors first" }], GM_getValue(DL_SOURCE_PREF_KEY, "official"), (v) => GM_setValue(DL_SOURCE_PREF_KEY, v)),
+        "Guests always see mirrors first - Official won't work without signing in",
+      ));
 
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Music Playback"));
-      const fullSongHint = document.createElement("div");
-      fullSongHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:4px";
-      fullSongHint.textContent =
-        "The ▶ preview button in this panel plays osu!'s own ~10s clip by default. " +
-        "Hinamizawa's music mirror streams the full track instead whenever it has one " +
-        "cached, and falls back to that same clip automatically when it doesn't.";
-      wrap.appendChild(fullSongHint);
-      const fullSongToggle = makeToggleSwitch(fullSongPreviewsEnabled(), (on) => {
-        GM_setValue(PREVIEW_FULLSONG_KEY, on);
-      });
+      wrap.appendChild(hintBox({
+        css: "margin-bottom:4px",
+        text: "The ▶ preview button in this panel plays osu!'s own ~10s clip by default. Hinamizawa's music mirror streams the full track instead whenever it has one cached, and falls back to that same clip automatically when it doesn't.",
+      }));
       const fullSongSubtitle = document.createDocumentFragment();
-      const hinaLink = document.createElement("a");
-      hinaLink.href = "https://mirror.hinamizawa.ai";
-      hinaLink.target = "_blank";
-      hinaLink.rel = "noopener";
-      hinaLink.textContent = "mirror.hinamizawa.ai";
-      hover.props(hinaLink, { textDecoration: "underline" }, { textDecoration: "none" });
-      fullSongSubtitle.append("Streams from ", hinaLink);
-      wrap.appendChild(settingsRow("Full-length previews", fullSongToggle, fullSongSubtitle));
+      fullSongSubtitle.append("Streams from ", hover.props(
+        el("a", { href: "https://mirror.hinamizawa.ai", target: "_blank", rel: "noopener", text: "mirror.hinamizawa.ai" }),
+        { textDecoration: "underline" },
+        { textDecoration: "none" },
+      ));
+      [
+        ["Full-length previews", fullSongPreviewsEnabled(), PREVIEW_FULLSONG_KEY, fullSongSubtitle],
+        ["Loop track", musicLoopEnabled(), MUSIC_LOOP_KEY, "Replays the current song instead of stopping when it ends"],
+        ["Autoplay", musicAutoNextEnabled(), MUSIC_AUTONEXT_KEY, "Plays the next favorite automatically when a track ends - ignored while Loop track is on"],
+        ["Shuffle", musicShuffleEnabled(), MUSIC_SHUFFLE_KEY, "Picks the next favorite at random instead of going in list order"],
+      ].forEach(([label, init, key, sub]) => wrap.appendChild(settingsRow(label, makeToggleSwitch(init, (on) => GM_setValue(key, on)), sub)));
 
-      const loopToggle = makeToggleSwitch(musicLoopEnabled(), (on) => {
-        GM_setValue(MUSIC_LOOP_KEY, on);
-      });
-      wrap.appendChild(
-        settingsRow("Loop track", loopToggle, "Replays the current song instead of stopping when it ends"),
-      );
-
-      const autoNextToggle = makeToggleSwitch(musicAutoNextEnabled(), (on) => {
-        GM_setValue(MUSIC_AUTONEXT_KEY, on);
-      });
-      wrap.appendChild(
-        settingsRow("Autoplay", autoNextToggle, "Plays the next favorite automatically when a track ends - ignored while Loop track is on"),
-      );
-
-      const shuffleToggle = makeToggleSwitch(musicShuffleEnabled(), (on) => {
-        GM_setValue(MUSIC_SHUFFLE_KEY, on);
-      });
-      wrap.appendChild(
-        settingsRow("Shuffle", shuffleToggle, "Picks the next favorite at random instead of going in list order"),
-      );
-
-      const volumeSlider = makeSlider(musicVolumePct(), (frac) => {
-        const pct = Math.round(frac * 100);
-        GM_setValue(MUSIC_VOLUME_KEY, pct);
-        if (window._osuFavAudio) window._osuFavAudio.volume = frac;
-      });
-      wrap.appendChild(
-        settingsRow("Preview volume", volumeSlider, "Applies to both the panel's preview player and the Now Playing bar"),
-      );
+      wrap.appendChild(settingsRow(
+        "Preview volume",
+        makeSlider(musicVolumePct(), (frac) => {
+          GM_setValue(MUSIC_VOLUME_KEY, Math.round(frac * 100));
+          if (window._osuFavAudio) window._osuFavAudio.volume = frac;
+        }),
+        "Applies to both the panel's preview player and the Now Playing bar",
+      ));
 
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Media Cache"));
-      const cacheHint = document.createElement("div");
-      cacheHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:4px";
-      cacheHint.textContent =
-        "Background covers and preview clips are stored locally so reloading the page or " +
-        "reopening the panel doesn't re-request them. Songs are written as they stream, so " +
-        "a track that was interrupted half-way resumes instead of downloading again; a " +
-        "fully cached song then plays from disk with no network request at all. \"Never\" " +
-        "turns this off entirely; \"Always\" keeps a cached copy until you clear it below, or " +
-        "until the size limit is reached (the oldest copies are dropped first).";
-      wrap.appendChild(cacheHint);
+      wrap.appendChild(hintBox({
+        css: "margin-bottom:4px",
+        text: 'Background covers and preview clips are stored locally so reloading the page or reopening the panel doesn\'t re-request them. Songs are written as they stream, so a track that was interrupted half-way resumes instead of downloading again; a fully cached song then plays from disk with no network request at all. "Never" turns this off entirely; "Always" keeps a cached copy until you clear it below, or until the size limit is reached (the oldest copies are dropped first).',
+      }));
 
-      const cacheDurationControl = makeDropdown(
-        [
-          { value: "custom", label: "Custom..." },
-          { value: "30min", label: "30 minutes" },
-          { value: "1h", label: "1 hour" },
-          { value: "6h", label: "6 hours" },
-          { value: "12h", label: "12 hours" },
-          { value: "24h", label: "24 hours" },
-          { value: "1week", label: "1 week" },
-          { value: "1month", label: "1 month" },
-          { value: "always", label: "Always" },
-          { value: "never", label: "Never" },
-        ],
-        cacheDurationMode(),
-        (val) => {
-          GM_setValue(CACHE_DURATION_KEY, val);
-          renderSettingsView();
-        },
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Cache duration",
-          cacheDurationControl,
-          "How long a cached cover/preview stays valid before it's re-fetched",
+      const makeNumberRow = (label, min, step, initial, fallback, onCommit) => {
+        const inp = el("input", {
+          type: "number",
+          value: String(initial),
+          attrs: { min: String(min), step: String(step) },
+          css: "width:70px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:10px;font-family:inherit;padding:4px 6px;flex-shrink:0",
+          on: {
+            change: () => {
+              const n = Math.max(min, Math.round(Number(inp.value) || fallback));
+              inp.value = String(n);
+              onCommit(n);
+            },
+          },
+        });
+        return settingsRow(label, inp);
+      };
+
+      wrap.appendChild(settingsRow(
+        "Cache duration",
+        makeDropdown(
+          [
+            ["custom", "Custom..."], ["30min", "30 minutes"], ["1h", "1 hour"], ["6h", "6 hours"], ["12h", "12 hours"],
+            ["24h", "24 hours"], ["1week", "1 week"], ["1month", "1 month"], ["always", "Always"], ["never", "Never"],
+          ].map(([value, label]) => ({ value, label })),
+          cacheDurationMode(),
+          (v) => { GM_setValue(CACHE_DURATION_KEY, v); renderSettingsView(); },
         ),
-      );
-
+        "How long a cached cover/preview stays valid before it's re-fetched",
+      ));
       if (cacheDurationMode() === "custom") {
-        const customInput = document.createElement("input");
-        customInput.type = "number";
-        customInput.min = "1";
-        customInput.step = "1";
-        customInput.value = String(cacheCustomMinutes());
-        customInput.style.cssText =
-          "width:70px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-          "font-size:10px;font-family:inherit;padding:4px 6px;flex-shrink:0";
-        customInput.addEventListener("change", () => {
-          const n = Math.max(1, Math.round(Number(customInput.value) || 60));
-          customInput.value = String(n);
-          GM_setValue(CACHE_CUSTOM_MINUTES_KEY, n);
-        });
-        wrap.appendChild(settingsRow("Custom duration (minutes)", customInput));
+        wrap.appendChild(makeNumberRow("Custom duration (minutes)", 1, 1, cacheCustomMinutes(), 60, (n) => GM_setValue(CACHE_CUSTOM_MINUTES_KEY, n)));
       }
 
-      const cacheSizeControl = makeDropdown(
-        [
-          { value: "custom", label: "Custom..." },
-          { value: "100mb", label: "100 MB" },
-          { value: "250mb", label: "250 MB" },
-          { value: "512mb", label: "512 MB" },
-          { value: "1gb", label: "1 GB" },
-          { value: "2gb", label: "2 GB" },
-          { value: "5gb", label: "5 GB" },
-          { value: "unlimited", label: "Unlimited" },
-        ],
-        cacheSizeMode(),
-        (val) => {
-          GM_setValue(CACHE_SIZE_KEY, val);
-          pruneMediaCache(true).then(() => refreshCacheStats());
-          renderSettingsView();
-        },
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Cache size limit",
-          cacheSizeControl,
-          "When the cache grows past this, the oldest copies are removed first",
+      const cacheStatsText = el("div", { css: "font-size:10px;color:var(--osu-fav-muted);margin:4px 0 8px", text: "Checking cache size…" });
+      const refreshCacheStats = () => cacheStats().then(({ count, bytes, partialBytes }) => {
+        const partial = partialBytes ? ` (+${formatCacheBytes(partialBytes)} in progress)` : "";
+        cacheStatsText.textContent = count || partialBytes ? `${count} item${count === 1 ? "" : "s"} cached, ${formatCacheBytes(bytes)}${partial}` : "Nothing cached yet";
+      });
+
+      wrap.appendChild(settingsRow(
+        "Cache size limit",
+        makeDropdown(
+          [
+            ["custom", "Custom..."], ["100mb", "100 MB"], ["250mb", "250 MB"], ["512mb", "512 MB"],
+            ["1gb", "1 GB"], ["2gb", "2 GB"], ["5gb", "5 GB"], ["unlimited", "Unlimited"],
+          ].map(([value, label]) => ({ value, label })),
+          cacheSizeMode(),
+          (v) => { GM_setValue(CACHE_SIZE_KEY, v); pruneMediaCache(true).then(refreshCacheStats); renderSettingsView(); },
+        ),
+        "When the cache grows past this, the oldest copies are removed first",
+      ));
+      if (cacheSizeMode() === "custom") {
+        wrap.appendChild(makeNumberRow("Custom size limit (MB)", 10, 10, cacheSizeCustomMb(), 512, (n) => {
+          GM_setValue(CACHE_SIZE_CUSTOM_MB_KEY, n);
+          pruneMediaCache(true).then(refreshCacheStats);
+        }));
+      }
+
+      wrap.appendChild(cacheStatsText);
+      refreshCacheStats();
+      const clearCacheBtn = makeFullBtn("Clear cache", "", () =>
+        withBusyBtn(clearCacheBtn, "Clearing…", () =>
+          cacheClearAll().then(() => { cacheStatsText.textContent = "Nothing cached yet"; }),
         ),
       );
-
-      if (cacheSizeMode() === "custom") {
-        const customSizeInput = document.createElement("input");
-        customSizeInput.type = "number";
-        customSizeInput.min = "10";
-        customSizeInput.step = "10";
-        customSizeInput.value = String(cacheSizeCustomMb());
-        customSizeInput.style.cssText =
-          "width:70px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
-          "font-size:10px;font-family:inherit;padding:4px 6px;flex-shrink:0";
-        customSizeInput.addEventListener("change", () => {
-          const n = Math.max(10, Math.round(Number(customSizeInput.value) || 512));
-          customSizeInput.value = String(n);
-          GM_setValue(CACHE_SIZE_CUSTOM_MB_KEY, n);
-          pruneMediaCache(true).then(() => refreshCacheStats());
-        });
-        wrap.appendChild(settingsRow("Custom size limit (MB)", customSizeInput));
-      }
-
-      const cacheStatsText = document.createElement("div");
-      cacheStatsText.style.cssText = "font-size:10px;color:var(--osu-fav-muted);margin:4px 0 8px";
-      cacheStatsText.textContent = "Checking cache size…";
-      wrap.appendChild(cacheStatsText);
-      function refreshCacheStats() {
-        cacheStats().then(({ count, bytes, partialBytes }) => {
-          const partialNote = partialBytes ? ` (+${formatCacheBytes(partialBytes)} in progress)` : "";
-          cacheStatsText.textContent = count || partialBytes
-            ? `${count} item${count === 1 ? "" : "s"} cached, ${formatCacheBytes(bytes)}${partialNote}`
-            : "Nothing cached yet";
-        });
-      }
-      refreshCacheStats();
-
-      const clearCacheBtn = makeBtn("Clear cache", "width:100%;box-sizing:border-box;text-align:center;padding:6px");
-      clearCacheBtn.addEventListener("click", () => {
-        clearCacheBtn.disabled = true;
-        clearCacheBtn.textContent = "Clearing…";
-        cacheClearAll().then(() => {
-          clearCacheBtn.disabled = false;
-          clearCacheBtn.textContent = "Clear cache";
-          cacheStatsText.textContent = "Nothing cached yet";
-        });
-      });
       wrap.appendChild(clearCacheBtn);
 
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Appearance"));
       const theme = getThemeSettings();
-
-      const styleSelector = makeStylePreviews(
-        [
-          { value: "neo", label: "Neo", palette: THEME_PALETTES.neo },
-          { value: "modern", label: "Modern", palette: THEME_PALETTES.modern },
-          { value: "classic", label: "Classic", palette: THEME_PALETTES.classic },
-        ],
+      wrap.appendChild(makeStylePreviews(
+        [["neo", "Neo"], ["modern", "Modern"], ["classic", "Classic"]].map(([value, label]) => ({ value, label, palette: THEME_PALETTES[value] })),
         theme.style,
-        (style) => {
-          GM_setValue(THEME_STYLE_KEY, style);
-          applyTheme();
-          updateFloatingHeart();
-          renderSettingsView();
-        },
-      );
-      wrap.appendChild(styleSelector);
+        (style) => { GM_setValue(THEME_STYLE_KEY, style); applyTheme(); updateFloatingHeart(); renderSettingsView(); },
+      ));
+      wrap.appendChild(settingsRow("Accent color", makeColorInput(settingsView, theme.accent, (hex) => { GM_setValue(THEME_ACCENT_KEY, hex); applyTheme(); })));
+      wrap.appendChild(settingsRow("Heart fill color", makeColorInput(settingsView, theme.heartColor, (hex) => { GM_setValue(THEME_HEART_KEY, hex); applyTheme(); }), "Independent of accent - keeps our heart distinct from osu!'s own"));
 
-      const colorSwatch = makeColorInput(settingsView, theme.accent, (hex) => {
-        GM_setValue(THEME_ACCENT_KEY, hex);
+      [
+        ["Play button idle opacity", theme.idleOpacity, THEME_IDLE_OPACITY_KEY],
+        ["Cover dim on idle", theme.idleDim, THEME_IDLE_DIM_KEY, "Baseline darkening on cover art before you hover - 0 leaves it untouched"],
+        ["Cover dim on hover", theme.hoverDim, THEME_HOVER_DIM_KEY],
+        ["Play button active opacity", theme.activeOpacity, THEME_ACTIVE_OPACITY_KEY],
+      ].forEach(([label, val, key, sub]) =>
+        wrap.appendChild(settingsRow(label, makeSlider(Math.round(val * 100), (v) => { GM_setValue(key, v); applyTheme(); }), sub)),
+      );
+
+      wrap.appendChild(makeFullBtn("Reset appearance to defaults", "margin-top:6px", () => {
+        [
+          [THEME_STYLE_KEY, THEME_DEFAULTS.style], [THEME_ACCENT_KEY, THEME_DEFAULTS.accent],
+          [THEME_HEART_KEY, THEME_DEFAULTS.heartColor], [THEME_IDLE_OPACITY_KEY, THEME_DEFAULTS.idleOpacity],
+          [THEME_IDLE_DIM_KEY, THEME_DEFAULTS.idleDim], [THEME_HOVER_DIM_KEY, THEME_DEFAULTS.hoverDim],
+          [THEME_ACTIVE_OPACITY_KEY, THEME_DEFAULTS.activeOpacity],
+        ].forEach(([k, v]) => GM_setValue(k, v));
         applyTheme();
-      });
-      wrap.appendChild(settingsRow("Accent color", colorSwatch));
-
-      const heartColorSwatch = makeColorInput(settingsView, theme.heartColor, (hex) => {
-        GM_setValue(THEME_HEART_KEY, hex);
-        applyTheme();
-      });
-      wrap.appendChild(
-        settingsRow(
-          "Heart fill color",
-          heartColorSwatch,
-          "Independent of accent - keeps our heart distinct from osu!'s own",
-        ),
-      );
-
-      wrap.appendChild(
-        settingsRow(
-          "Play button idle opacity",
-          makeSlider(Math.round(theme.idleOpacity * 100), (v) => {
-            GM_setValue(THEME_IDLE_OPACITY_KEY, v);
-            applyTheme();
-          }),
-        ),
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Cover dim on idle",
-          makeSlider(Math.round(theme.idleDim * 100), (v) => {
-            GM_setValue(THEME_IDLE_DIM_KEY, v);
-            applyTheme();
-          }),
-          "Baseline darkening on cover art before you hover - 0 leaves it untouched",
-        ),
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Cover dim on hover",
-          makeSlider(Math.round(theme.hoverDim * 100), (v) => {
-            GM_setValue(THEME_HOVER_DIM_KEY, v);
-            applyTheme();
-          }),
-        ),
-      );
-      wrap.appendChild(
-        settingsRow(
-          "Play button active opacity",
-          makeSlider(Math.round(theme.activeOpacity * 100), (v) => {
-            GM_setValue(THEME_ACTIVE_OPACITY_KEY, v);
-            applyTheme();
-          }),
-        ),
-      );
-
-      const resetThemeBtn = makeBtn(
-        "Reset appearance to defaults",
-        "width:100%;box-sizing:border-box;text-align:center;padding:6px;margin-top:6px",
-      );
-      resetThemeBtn.addEventListener("click", () => {
-        GM_setValue(THEME_STYLE_KEY, THEME_DEFAULTS.style);
-        GM_setValue(THEME_ACCENT_KEY, THEME_DEFAULTS.accent);
-        GM_setValue(THEME_HEART_KEY, THEME_DEFAULTS.heartColor);
-        GM_setValue(THEME_IDLE_OPACITY_KEY, THEME_DEFAULTS.idleOpacity);
-        GM_setValue(THEME_IDLE_DIM_KEY, THEME_DEFAULTS.idleDim);
-        GM_setValue(THEME_HOVER_DIM_KEY, THEME_DEFAULTS.hoverDim);
-        GM_setValue(THEME_ACTIVE_OPACITY_KEY, THEME_DEFAULTS.activeOpacity);
-        applyTheme();
+        updateFloatingHeart();
         renderSettingsView();
-      });
-      wrap.appendChild(resetThemeBtn);
+      }));
 
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Library Maintenance"));
-      const maintHint = document.createElement("div");
-      maintHint.style.cssText = "font-size:10px;color:var(--osu-fav-muted);line-height:1.5;margin-bottom:8px";
-      maintHint.textContent =
-        "Re-fetches full metadata - tags, source, genre, language, BPM, status, cover - " +
-        "for every favorited map. Useful if fields look stale or were saved in an older, " +
-        "differently-formatted version. Runs one map at a time to respect osu!'s rate limits.";
-      wrap.appendChild(maintHint);
-
+      wrap.appendChild(hintBox({
+        text: "Re-fetches full metadata - tags, source, genre, language, BPM, status, cover - for every favorited map. Useful if fields look stale or were saved in an older, differently-formatted version. Runs one map at a time to respect osu!'s rate limits.",
+      }));
       const currentFavorites = getFavorites();
-      const queueLen = getEnrichQueue().filter(
-        (id) => currentFavorites[id] && !currentFavorites[id].metadata_enriched,
-      ).length;
+      const queueLen = getEnrichQueue().filter((id) => currentFavorites[id] && !currentFavorites[id].metadata_enriched).length;
       if (queueLen > 0) {
-        const queueNote = document.createElement("div");
-        queueNote.style.cssText = "font-size:10px;color:var(--osu-fav-accent);line-height:1.5;margin-bottom:8px";
-        queueNote.textContent =
-          `${queueLen} map${queueLen === 1 ? "" : "s"} missing genre/tags/language - ` +
-          "filling in automatically in the background as you browse (no need to run the button below for these).";
-        wrap.appendChild(queueNote);
+        wrap.appendChild(el("div", {
+          css: "font-size:10px;color:var(--osu-fav-accent);line-height:1.5;margin-bottom:8px",
+          text: `${queueLen} map${queueLen === 1 ? "" : "s"} missing genre/tags/language - filling in automatically in the background as you browse (no need to run the button below for these).`,
+        }));
       }
-
-      const reenrichBtn = document.createElement("button");
-      reenrichBtn.id = "osu-fav-reenrich-btn";
-      reenrichBtn.style.cssText =
-        "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-secondary);cursor:pointer;width:100%;box-sizing:border-box";
-      hover.accent(reenrichBtn, () => !isReenrichRunning());
-      reenrichBtn.addEventListener("click", () => {
-        if (isReenrichRunning()) cancelGlobalReenrichment();
-        else runGlobalReenrichment();
-      });
-      wrap.appendChild(reenrichBtn);
-
-      const reenrichProgress = document.createElement("div");
-      reenrichProgress.id = "osu-fav-reenrich-progress";
-      reenrichProgress.style.cssText = "display:none;margin-top:8px";
-      const reenrichBarTrack = document.createElement("div");
-      reenrichBarTrack.style.cssText = "height:4px;background:var(--osu-fav-border);border-radius:2px;overflow:hidden";
-      const reenrichBar = document.createElement("div");
-      reenrichBar.id = "osu-fav-reenrich-bar";
-      reenrichBar.style.cssText = "height:100%;width:0%;background:var(--osu-fav-accent);border-radius:2px;transition:width .2s";
-      reenrichBarTrack.appendChild(reenrichBar);
-      const reenrichText = document.createElement("div");
-      reenrichText.id = "osu-fav-reenrich-text";
-      reenrichText.style.cssText = "font-size:10px;color:var(--osu-fav-muted);margin-top:4px;text-align:center";
-      reenrichProgress.append(reenrichBarTrack, reenrichText);
-      wrap.appendChild(reenrichProgress);
-
+      const reenrichBtn = hover.accent(
+        el("button", {
+          id: "osu-fav-reenrich-btn",
+          cls: "olf-btn olf-btn-full",
+          on: { click: () => (isReenrichRunning() ? cancelGlobalReenrichment() : runGlobalReenrichment()) },
+        }),
+        () => !isReenrichRunning(),
+      );
+      wrap.append(
+        reenrichBtn,
+        el(
+          "div",
+          { id: "osu-fav-reenrich-progress", css: "display:none;margin-top:8px" },
+          el("div", { css: "height:4px;background:var(--osu-fav-border);border-radius:2px;overflow:hidden" }, el("div", { id: "osu-fav-reenrich-bar", css: "height:100%;width:0%;background:var(--osu-fav-accent);border-radius:2px;transition:width .2s" })),
+          el("div", { id: "osu-fav-reenrich-text", css: "font-size:10px;color:var(--osu-fav-muted);margin-top:4px;text-align:center" }),
+        ),
+      );
       updateReenrichmentUI(false, false);
 
       wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("Danger Zone"));
-      const removeAllBtn = document.createElement("button");
-      removeAllBtn.textContent = "Remove all favorites";
-      removeAllBtn.style.cssText =
-        "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:none;color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
-      wrap.appendChild(removeAllBtn);
-
       let confirmingRemoveAll = false;
-      removeAllBtn.addEventListener("click", () => {
-        if (!confirmingRemoveAll) {
-          confirmingRemoveAll = true;
-          removeAllBtn.textContent = "Click again to confirm";
-          removeAllBtn.style.cssText =
-            "font-size:10px;padding:6px 10px;border:1px solid #ff4444;border-radius:3px;background:#ff4444;color:#fff;cursor:pointer;width:100%;font-weight:600";
-          setTimeout(() => {
-            if (confirmingRemoveAll) {
-              confirmingRemoveAll = false;
-              removeAllBtn.textContent = "Remove all favorites";
-              removeAllBtn.style.cssText =
-                "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:none;color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
+      const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:none;color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
+      const removeAllBtn = el("button", {
+        text: "Remove all favorites",
+        css: idleRemoveCss,
+        on: {
+          click: () => {
+            if (!confirmingRemoveAll) {
+              confirmingRemoveAll = true;
+              removeAllBtn.textContent = "Click again to confirm";
+              removeAllBtn.style.cssText = "font-size:10px;padding:6px 10px;border:1px solid #ff4444;border-radius:3px;background:#ff4444;color:#fff;cursor:pointer;width:100%;font-weight:600";
+              setTimeout(() => {
+                if (!confirmingRemoveAll) return;
+                confirmingRemoveAll = false;
+                removeAllBtn.textContent = "Remove all favorites";
+                removeAllBtn.style.cssText = idleRemoveCss;
+              }, 3000);
+            } else {
+              setFavorites({});
+              updateFloatingHeart();
+              scheduleAutoBackup();
+              renderList();
+              showToast("All favorites removed");
+              setView(false);
             }
-          }, 3000);
-        } else {
-          setFavorites({});
-          updateFloatingHeart();
-          scheduleAutoBackup();
-          renderList();
-          showToast("All favorites removed");
-          setView(false);
-        }
+          },
+        },
       });
-
-      const apiInsertBefore = wrap.firstChild;
-      let apiNode = apiSectionStart.nextSibling;
-      while (apiNode && apiNode !== apiSectionEnd) {
-        const next = apiNode.nextSibling;
-        wrap.insertBefore(apiNode, apiInsertBefore);
-        apiNode = next;
-      }
-      apiSectionStart.remove();
-      apiSectionEnd.remove();
+      wrap.appendChild(removeAllBtn);
     }
 
     return { element: settingsView, render: renderSettingsView };
   }
   // ━━━━━━━━━━ src/ui/main-panel.js ━━━━━━━━━━
 
+  const STATUS_COLORS = {
+    ranked: "#4caf50", loved: "var(--osu-fav-accent)", qualified: "#4fc3f7",
+    approved: "#4caf50", pending: "#ff9800", wip: "#f44336",
+    graveyard: "var(--osu-fav-muted)", vip: "#f6c243",
+  };
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso), diff = Date.now() - d;
+    if (diff < 60000) return "just now";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+    return d.toLocaleDateString();
+  }
+
   function showFavoritesPanel() {
     const existing = document.getElementById("osu-local-fav-panel");
     if (existing) {
-      closeFilterMenu();
-      clearFavoritesPanelAudio();
-      existing.remove();
+      if (typeof existing._closePanel === "function") existing._closePanel();
+      else {
+        closeFilterMenu();
+        clearFavoritesPanelAudio();
+        existing.remove();
+      }
       return;
     }
+
+    ensurePanelStyles();
 
     let currentSort = "date",
       sortAsc = false,
       searchQuery = "",
       settingsOpen = false,
       filterState = makeEmptyFilterState(),
-      activeCollectionId = "";
+      activeCollectionId = "",
+      panelClosed = false,
+      _persistScrollTimer = null,
+      lastListScrollTop = 0,
+      searchBarCollapsed = false;
+    let unpinPanelViewport = () => {};
 
     const _session = loadPanelState();
     if (_session) {
@@ -6604,11 +5068,9 @@ function makeDropdown(options, initial, onChange) {
       if (_session.filters && typeof _session.filters === "object") {
         FILTER_CATEGORIES.forEach((cat) => {
           const savedCat = _session.filters[cat.id];
-          if (savedCat && typeof savedCat === "object") {
-            Object.keys(savedCat).forEach((term) => {
-              const mode = savedCat[term];
-              if (mode === "include" || mode === "exclude") filterState[cat.id][term] = mode;
-            });
+          if (!savedCat || typeof savedCat !== "object") return;
+          for (const [term, mode] of Object.entries(savedCat)) {
+            if (mode === "include" || mode === "exclude") filterState[cat.id][term] = mode;
           }
         });
       }
@@ -6617,328 +5079,144 @@ function makeDropdown(options, initial, onChange) {
     }
     const _sessionScrollTop = _session && Number(_session.scrollTop) > 0 ? Number(_session.scrollTop) : 0;
 
+    const panel = el("div", { id: "osu-local-fav-panel" });
+    document.documentElement.classList.add("osu-fav-panel-open");
+
     function persistPanelState() {
+      if (panelClosed) return;
       savePanelState({
-        sort: currentSort,
-        sortAsc,
-        search: searchQuery,
-        filters: filterState,
-        collectionId: activeCollectionId,
-        settingsOpen,
-        scrollTop: listEl ? listEl.scrollTop : 0,
-        panelOpen: true,
+        sort: currentSort, sortAsc, search: searchQuery, filters: filterState,
+        collectionId: activeCollectionId, settingsOpen,
+        scrollTop: listEl ? listEl.scrollTop : 0, panelOpen: true,
       });
     }
 
-    let _persistScrollTimer = null;
-    function _throttledPersistPanelState() {
-      if (_persistScrollTimer) return;
-      _persistScrollTimer = setTimeout(() => {
-        _persistScrollTimer = null;
-        persistPanelState();
-      }, 1000);
+    function throttledPersistPanelState() {
+      if (_persistScrollTimer || panelClosed) return;
+      _persistScrollTimer = setTimeout(() => { _persistScrollTimer = null; persistPanelState(); }, 1000);
     }
 
-    if (!document.getElementById("osu-fav-panel-style")) {
-      const s = document.createElement("style");
-      s.id = "osu-fav-panel-style";
-      s.textContent =
-        "#osu-fav-list::-webkit-scrollbar{width:4px}" +
-        "#osu-fav-list::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}" +
-        "#osu-fav-list::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}" +
-        "#osu-fav-settings::-webkit-scrollbar{width:4px}" +
-        "#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}" +
-        "#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}" +
-        "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}" +
-        "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}" +
-        "#osu-fav-nowplaying{height:74px!important;min-height:74px!important;max-height:74px!important;flex:0 0 74px!important;padding:8px 12px!important;gap:10px!important;}" +
-        "#osu-fav-nowplaying .osu-fav-np-thumb{width:54px!important;height:54px!important;}" +
-        "#osu-fav-nowplaying .osu-fav-np-title{font-size:13px!important;line-height:1.3!important;}" +
-        "#osu-fav-nowplaying .osu-fav-np-artist{font-size:11px!important;line-height:1.25!important;margin-top:3px!important;}" +
-        "#osu-fav-nowplaying .osu-fav-np-controls{gap:5px!important;}" +
-        "#osu-fav-nowplaying .osu-fav-np-btn{width:38px!important;height:38px!important;padding:7px!important;}" +
-        "#osu-fav-footer-status{height:29px!important;min-height:29px!important;max-height:29px!important;padding:6px 14px!important;line-height:15px!important;}" +
-        "#osu-fav-bottom-bar{height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important;}" +
-        "@media(max-width:600px){#osu-local-fav-panel>div:first-child{min-height:0!important;max-height:100px!important;box-sizing:border-box!important;overflow:hidden!important;}#osu-local-fav-panel button[title=Settings],#osu-local-fav-panel button[title=Close]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#osu-local-fav-panel input[type=text]{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;}#osu-fav-nowplaying{height:76px!important;min-height:76px!important;max-height:76px!important;flex:0 0 76px!important;padding:8px 10px!important;gap:8px!important;padding-bottom:8px!important;}#osu-fav-nowplaying .osu-fav-np-thumb{width:50px!important;height:50px!important;}#osu-fav-nowplaying .osu-fav-np-controls{gap:3px!important;}#osu-fav-nowplaying .osu-fav-np-btn{width:34px!important;height:34px!important;padding:6px!important;}#osu-fav-nowplaying .osu-fav-np-title{font-size:12px!important;}#osu-fav-nowplaying .osu-fav-np-artist{font-size:10px!important;}#osu-fav-nowplaying .osu-fav-np-info{min-width:72px!important;}#osu-fav-footer-status{height:28px!important;min-height:28px!important;max-height:28px!important;padding:6px 10px!important;line-height:14px!important;}}";
-      document.head.appendChild(s);
-    }
-
-    const panel = document.createElement("div");
-    panel.id = "osu-local-fav-panel";
-    Object.assign(panel.style, {
-      position: "fixed",
-      top: "0",
-      right: "0",
-      zIndex: "100000",
-      width: "min(360px, 100vw)",
-      height: "100vh",
-      maxHeight: "100dvh",
-      background: "var(--osu-fav-panel-bg)",
-      color: "var(--osu-fav-text)",
-      fontFamily:
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      fontSize: "13px",
-      borderLeft: "1px solid var(--osu-fav-border)",
-      display: "flex",
-      flexDirection: "column",
-      overflow: "hidden",
-      boxShadow: "-2px 0 16px rgba(0,0,0,.5)",
-    });
-
-    function showPanelUpdateOverlay(latestVersion) {
-      if (document.getElementById("osu-fav-update-overlay")) return;
-      const dismissed = GM_getValue("osu_dismissed_version", "");
-      if (dismissed === latestVersion) return;
-
-      const backdrop = document.createElement("div");
-      backdrop.id = "osu-fav-update-overlay";
-      backdrop.style.cssText =
-        "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);" +
-        "display:flex;align-items:center;justify-content:center;padding:20px";
-
-      const card = document.createElement("div");
-      card.style.cssText =
-        "width:100%;max-width:280px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);" +
-        "border-radius:4px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.7);" +
-        "animation:osuFavSlideUp 0.2s ease-out";
-
-      const accent = document.createElement("div");
-      accent.style.cssText =
-        "background:var(--osu-fav-accent);padding:10px 14px;display:flex;align-items:center;" +
-        "justify-content:space-between;gap:8px";
-
-      const accentTitle = document.createElement("span");
-      accentTitle.style.cssText = "font-size:12px;font-weight:700;color:#fff";
-      accentTitle.innerHTML = `Update available - <b>v${latestVersion}</b>`;
-
-      const accentClose = document.createElement("button");
-      accentClose.textContent = "✕";
-      accentClose.style.cssText =
-        "background:none;border:none;color:#fff;cursor:pointer;font-size:13px;" +
-        "font-weight:bold;padding:0 2px;opacity:0.8;flex-shrink:0";
-      hover.props(accentClose, { opacity: "1" }, { opacity: "0.8" });
-      accentClose.addEventListener("click", () => {
-        backdrop.remove();
-        GM_setValue("osu_dismissed_version", latestVersion);
-      });
-
-      accent.append(accentTitle, accentClose);
-
-      const body = document.createElement("div");
-      body.style.cssText = "padding:14px;font-size:12px;color:var(--osu-fav-secondary-bright);line-height:1.5";
-      body.innerHTML =
-        `<b style="color:var(--osu-fav-text)">osu! Local Favorites</b> has a new version ready.<br>` +
-        `Install it to get the latest fixes and features.`;
-
-      const foot = document.createElement("div");
-      foot.style.cssText =
-        "display:flex;justify-content:flex-end;gap:6px;padding:10px 14px;" +
-        "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
-
-      const laterBtn = document.createElement("button");
-      laterBtn.textContent = "Later";
-      laterBtn.style.cssText =
-        "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
-        "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
-      hover.props(
-        laterBtn,
-        { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
-        { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
-      );
-      laterBtn.addEventListener("click", () => {
-        backdrop.remove();
-        GM_setValue("osu_dismissed_version", latestVersion);
-      });
-
-      const updateBtn = document.createElement("button");
-      updateBtn.textContent = "Update Now";
-      updateBtn.style.cssText =
-        "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
-        "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600";
-      hover.props(updateBtn, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
-      updateBtn.addEventListener("click", () => {
-        window.open(
-          "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-          "_blank",
-        );
-        backdrop.remove();
-      });
-
-      foot.append(laterBtn, updateBtn);
-      card.append(accent, body, foot);
-      backdrop.appendChild(card);
-      panel.appendChild(backdrop);
-    }
-
-    const header = document.createElement("div");
-    Object.assign(header.style, {
-      padding: "10px 14px 8px",
-      background: "var(--osu-fav-surface)",
-      borderBottom: "2px solid var(--osu-fav-accent)",
-      flex: "0 0 auto",
-      minHeight: "0",
-      maxHeight: "110px",
-      boxSizing: "border-box",
-      overflow: "hidden",
-      transition: "height 160ms ease, padding 160ms ease",
-    });
-
-    const headerTop = document.createElement("div");
-    headerTop.style.cssText =
-      "display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box";
-
-    const logoImg = document.createElement("img");
-    logoImg.src = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/main/icons/icon48.png";
-    logoImg.style.cssText = "width:28px;height:28px;border-radius:50%;flex-shrink:0";
-    logoImg.addEventListener("error", () => logoImg.style.display = "none");
-
-    const titleEl = document.createElement("span");
-    titleEl.style.cssText = "font-weight:600;font-size:14px;flex:1";
-    const countBadge = document.createElement("span");
-    countBadge.id = "osu-fav-count";
-    countBadge.style.cssText =
-      "color:var(--osu-fav-accent);background:rgba(255,145,187,.12);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px";
-    titleEl.append("Local Favorites", countBadge);
-
-    const settingsBtn = document.createElement("button");
-    settingsBtn.textContent = "⚙";
-    settingsBtn.title = "Settings";
-    settingsBtn.setAttribute("aria-label", "Settings");
-    settingsBtn.style.cssText =
-      "background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1";
-    hover.accent(settingsBtn, () => !settingsOpen);
-    settingsBtn.addEventListener("click", () => setView(!settingsOpen));
-
-    const closeBtn = document.createElement("button");
-    closeBtn.textContent = "✕";
-    closeBtn.title = "Close";
-    closeBtn.setAttribute("aria-label", "Close");
-    closeBtn.style.cssText =
-      "background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;line-height:1;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center";
-    closeBtn.addEventListener("click", () => {
+    function closePanel() {
+      if (panelClosed) return;
+      panelClosed = true;
+      if (_persistScrollTimer) { clearTimeout(_persistScrollTimer); _persistScrollTimer = null; }
+      window.removeEventListener("resize", updateMobileSearchBar);
+      unpinPanelViewport();
+      document.documentElement.classList.remove("osu-fav-panel-open");
+      flushOnPageHide(null);
       closeFilterMenu();
       clearFavoritesPanelAudio();
       panel.remove();
-      savePanelState(Object.assign(loadPanelState() || {}, { panelOpen: false, at: Date.now() }));
+      savePanelState({ ...(loadPanelState() || {}), panelOpen: false, at: Date.now() });
+    }
+    panel._closePanel = closePanel;
+
+    function showPanelUpdateOverlay(latestVersion) {
+      if (document.getElementById("osu-fav-update-overlay")) return;
+      if (GM_getValue("osu_dismissed_version", "") === latestVersion) return;
+      const backdrop = el("div", {
+        id: "osu-fav-update-overlay",
+        css: "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:20px",
+      });
+      backdrop.appendChild(createUpdateCard(latestVersion, { onDismiss: () => backdrop.remove(), onUpdate: () => backdrop.remove() }));
+      panel.appendChild(backdrop);
+    }
+
+    const logoImg = el("img", {
+      css: "width:28px;height:28px;border-radius:50%;flex-shrink:0",
+      on: { error: () => (logoImg.style.display = "none") },
     });
+    logoImg.src = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/main/icons/icon48.png";
 
-    headerTop.append(logoImg, titleEl, settingsBtn, closeBtn);
+    const countBadge = el("span", {
+      id: "osu-fav-count",
+      css: "color:var(--osu-fav-accent);background:rgba(255,145,187,.12);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px",
+    });
+    const settingsBtn = hover.accent(
+      el("button", {
+        cls: "olf-icon-btn",
+        text: "⚙",
+        title: "Settings",
+        attrs: { "aria-label": "Settings" },
+        on: { click: () => setView(!settingsOpen) },
+      }),
+      () => !settingsOpen,
+    );
+    const closeBtn = el("button", {
+      cls: "olf-icon-btn",
+      text: "✕",
+      title: "Close",
+      attrs: { "aria-label": "Close" },
+      on: { click: closePanel },
+    });
+    const headerTop = el(
+      "div",
+      { cls: "olf-hdr-top" },
+      logoImg,
+      el("span", { css: "font-weight:600;font-size:14px;flex:1" }, "Local Favorites", countBadge),
+      settingsBtn,
+      closeBtn,
+    );
 
-    const searchInput = document.createElement("input");
-    searchInput.type = "text";
-    searchInput.placeholder = "Search title, artist, mapper...";
-    searchInput.style.cssText =
-      "width:100%;height:40px;min-height:40px;max-height:40px;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;display:block";
-    searchInput.addEventListener(
-      "focus",
-      () => (searchInput.style.borderColor = "var(--osu-fav-accent)"),
-    );
-    searchInput.addEventListener(
-      "blur",
-      () => (searchInput.style.borderColor = "var(--osu-fav-border)"),
-    );
     let searchRenderTimer = null;
-    searchInput.addEventListener("input", () => {
-      searchQuery = searchInput.value;
-      if (searchRenderTimer) clearTimeout(searchRenderTimer);
-      searchRenderTimer = setTimeout(() => {
-        searchRenderTimer = null;
-        renderList();
-        persistPanelState();
-      }, 150);
+    const searchInput = el("input", {
+      type: "text",
+      cls: "olf-search",
+      placeholder: "Search title, artist, mapper...",
+      on: {
+        input: () => {
+          searchQuery = searchInput.value;
+          if (searchRenderTimer) clearTimeout(searchRenderTimer);
+          searchRenderTimer = setTimeout(() => {
+            searchRenderTimer = null;
+            renderList();
+            persistPanelState();
+          }, 150);
+        },
+      },
     });
-
-    header.appendChild(headerTop);
-    header.appendChild(searchInput);
+    const header = el("div", { cls: "olf-hdr" }, headerTop, searchInput);
 
     let githubBanner = null;
     if (!GM_getValue("osu_fav_github_star_shown", false)) {
       GM_setValue("osu_fav_github_star_shown", true);
-
-      githubBanner = document.createElement("div");
-      githubBanner.style.cssText =
-        "display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,145,187,.1);" +
-        "border-bottom:1px solid var(--osu-fav-accent);flex-shrink:0;animation:osuFavSlideDown 0.3s ease-out";
-
-      const starIcon = document.createElement("span");
-      starIcon.textContent = "\u2b50";
-      starIcon.style.cssText = "font-size:13px;flex-shrink:0";
-
-      const starLink = document.createElement("a");
-      starLink.href = "https://github.com/starhollow2008/osu-local-favorites";
-      starLink.target = "_blank";
-      starLink.rel = "noopener";
-      starLink.textContent = "Enjoying Local Favorites? Star it on GitHub";
-      starLink.style.cssText =
-        "flex:1;color:var(--osu-fav-text);text-decoration:none;font-size:11px;line-height:1.4";
-      hover.props(starLink, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-text)" });
-
-      const dismissBtn = document.createElement("button");
-      dismissBtn.textContent = "\u2715";
-      dismissBtn.title = "Dismiss";
-      dismissBtn.style.cssText =
-        "background:none;border:none;color:var(--osu-fav-muted-soft);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0;line-height:1";
-      hover.props(dismissBtn, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-soft)" });
-      dismissBtn.addEventListener("click", () => githubBanner.remove());
-
-      githubBanner.append(starIcon, starLink, dismissBtn);
+      githubBanner = el(
+        "div",
+        { css: "display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,145,187,.1);border-bottom:1px solid var(--osu-fav-accent);flex-shrink:0;animation:osuFavSlideDown 0.3s ease-out" },
+        el("span", { css: "font-size:13px;flex-shrink:0", text: "⭐" }),
+        hover.props(
+          el("a", {
+            href: "https://github.com/starhollow2008/osu-local-favorites",
+            target: "_blank",
+            rel: "noopener",
+            text: "Enjoying Local Favorites? Star it on GitHub",
+            css: "flex:1;color:var(--osu-fav-text);text-decoration:none;font-size:11px;line-height:1.4",
+          }),
+          { color: "var(--osu-fav-accent)" },
+          { color: "var(--osu-fav-text)" },
+        ),
+        hover.props(
+          el("button", {
+            text: "✕",
+            title: "Dismiss",
+            css: "background:none;border:none;color:var(--osu-fav-muted-soft);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0;line-height:1",
+            on: { click: () => githubBanner.remove() },
+          }),
+          { color: "var(--osu-fav-accent)" },
+          { color: "var(--osu-fav-muted-soft)" },
+        ),
+      );
     }
 
-    const toolbar = document.createElement("div");
-    toolbar.id = "osu-fav-toolbar";
-    toolbar.style.cssText =
-      "display:flex;flex-direction:column;gap:5px;padding:6px 14px;background:var(--osu-fav-surface);" +
-      "border-bottom:1px solid var(--osu-fav-border);flex-shrink:0";
-
-    const filterRow = document.createElement("div");
-    filterRow.style.cssText =
-      "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:stretch";
-
-    const CHIP_BASE =
-      "font-size:10px;font-weight:500;padding:4px 6px;border:1px solid transparent;border-radius:3px;" +
-      "background:transparent;cursor:pointer;user-select:none;color:var(--osu-fav-muted);white-space:nowrap;" +
-      "overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%";
-
+    const filterRow = el("div", { cls: "olf-chip-grid" });
     const filterBtns = {};
-    FILTER_CATEGORIES.forEach((cat) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.title = cat.title;
-      btn.style.cssText = CHIP_BASE + ";border-color:var(--osu-fav-border);color:var(--osu-fav-secondary)";
-      btn.addEventListener("click", () => {
-        showFilterMenu(
-          btn,
-          {
-            collect: () => collectSectionsFor(cat),
-            searchable: cat.searchable,
-            placeholder: cat.placeholder,
-            emptyText: cat.emptyText,
-            sortOptions: cat.sortOptions,
-            isSortActive: !!cat.sortField && currentSort === cat.sortField,
-            sortAsc,
-            onSortSelect: cat.sortField
-              ? (asc) => {
-                  currentSort = cat.sortField;
-                  sortAsc = asc;
-                  updateFilterBtns();
-                  renderList();
-                  persistPanelState();
-                }
-              : undefined,
-          },
-          filterState[cat.id],
-          (newState) => {
-            filterState[cat.id] = newState;
-            updateFilterBtn(cat.id);
-            updateClearAllRow();
-            renderList();
-            persistPanelState();
-          },
-        );
-      });
-      filterRow.appendChild(btn);
-      filterBtns[cat.id] = btn;
-    });
+
+    function paintChip(btn, mode, text) {
+      btn.textContent = text;
+      btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "transparent";
+      btn.style.color = mode === "active" ? "#fff" : mode === "sort" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
+      btn.style.borderColor = mode === "idle" ? "var(--osu-fav-border)" : "var(--osu-fav-accent)";
+    }
 
     function updateFilterBtn(id) {
       const cat = FILTER_CATEGORIES.find((c) => c.id === id);
@@ -6946,345 +5224,225 @@ function makeDropdown(options, initial, onChange) {
       if (!cat || !btn) return;
       const active = countActiveFilterTerms(filterState, id);
       const isSort = !!cat.sortField && currentSort === cat.sortField;
-      const sortArrow = isSort ? (sortAsc ? " \u2191" : " \u2193") : "";
-      btn.textContent = cat.label + sortArrow + (active ? ` (${active})` : "") + " \u25be";
-      if (active) {
-        btn.style.background = "var(--osu-fav-accent)";
-        btn.style.color = "#fff";
-        btn.style.borderColor = "var(--osu-fav-accent)";
-      } else if (isSort) {
-        btn.style.background = "transparent";
-        btn.style.color = "var(--osu-fav-accent)";
-        btn.style.borderColor = "var(--osu-fav-accent)";
-      } else {
-        btn.style.background = "transparent";
-        btn.style.color = "var(--osu-fav-secondary)";
-        btn.style.borderColor = "var(--osu-fav-border)";
-      }
+      const arrow = isSort ? (sortAsc ? " ↑" : " ↓") : "";
+      paintChip(btn, active ? "active" : isSort ? "sort" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
     }
-    function updateFilterBtns() {
-      FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
-    }
+    const updateFilterBtns = () => FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
+
+    FILTER_CATEGORIES.forEach((cat) => {
+      const btn = el("button", {
+        type: "button",
+        cls: "olf-chip",
+        title: cat.title,
+        on: {
+          click: () => showFilterMenu(
+            btn,
+            {
+              collect: () => collectSectionsFor(cat),
+              searchable: cat.searchable,
+              placeholder: cat.placeholder,
+              emptyText: cat.emptyText,
+              sortOptions: cat.sortOptions,
+              isSortActive: !!cat.sortField && currentSort === cat.sortField,
+              sortAsc,
+              onSortSelect: cat.sortField
+                ? (asc) => { currentSort = cat.sortField; sortAsc = asc; updateFilterBtns(); renderList(); persistPanelState(); }
+                : undefined,
+            },
+            filterState[cat.id],
+            (newState) => {
+              filterState[cat.id] = newState;
+              updateFilterBtn(cat.id);
+              updateClearAllRow();
+              renderList();
+              persistPanelState();
+            },
+          ),
+        },
+      });
+      filterRow.appendChild(btn);
+      filterBtns[cat.id] = btn;
+    });
     updateFilterBtns();
 
-    function makeBtn(label, extraStyle = "") {
-      const btn = document.createElement("button");
-      btn.textContent = label;
-      btn.style.cssText = `font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-secondary);cursor:pointer;${extraStyle}`;
-      hover.accent(btn);
-      return btn;
-    }
-    const collectionsBtn = document.createElement("button");
-    collectionsBtn.type = "button";
-    collectionsBtn.title = "Filter by collection";
-    collectionsBtn.style.cssText = CHIP_BASE + ";border-color:var(--osu-fav-border);color:var(--osu-fav-secondary)";
+    const collectionsBtn = el("button", {
+      type: "button",
+      cls: "olf-chip",
+      title: "Filter by collection",
+      on: {
+        click: () => showCollectionsMenu(collectionsBtn, activeCollectionId, (newId) => {
+          activeCollectionId = newId;
+          updateCollectionsBtn();
+          updateClearAllRow();
+          renderList();
+          persistPanelState();
+        }),
+      },
+    });
     function updateCollectionsBtn() {
-      if (!activeCollectionId) {
-        collectionsBtn.textContent = "\ud83d\udcc1 All \u25be";
-        collectionsBtn.style.background = "transparent";
-        collectionsBtn.style.color = "var(--osu-fav-secondary)";
-        collectionsBtn.style.borderColor = "var(--osu-fav-border)";
-        return;
-      }
+      if (!activeCollectionId) return paintChip(collectionsBtn, "idle", "📁 All ▾");
       const col = getCollections()[activeCollectionId];
-      if (!col) {
-        activeCollectionId = "";
-        updateCollectionsBtn();
-        return;
-      }
-      collectionsBtn.textContent = `\ud83d\udcc1 ${col.name} \u25be`;
-      collectionsBtn.style.background = "var(--osu-fav-accent)";
-      collectionsBtn.style.color = "#fff";
-      collectionsBtn.style.borderColor = "var(--osu-fav-accent)";
+      if (!col) { activeCollectionId = ""; return paintChip(collectionsBtn, "idle", "📁 All ▾"); }
+      paintChip(collectionsBtn, "active", `📁 ${col.name} ▾`);
     }
     updateCollectionsBtn();
-    collectionsBtn.addEventListener("click", () => {
-      showCollectionsMenu(collectionsBtn, activeCollectionId, (newId) => {
-        activeCollectionId = newId;
-        updateCollectionsBtn();
-        updateClearAllRow();
-        renderList();
-        persistPanelState();
-      });
-    });
     filterRow.appendChild(collectionsBtn);
 
-    const clearAllRow = document.createElement("div");
-    clearAllRow.style.cssText = "display:none";
-    const clearAllBtn = document.createElement("button");
-    clearAllBtn.type = "button";
-    clearAllBtn.textContent = "Clear all filters";
-    clearAllBtn.style.cssText =
-      "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);" +
-      "border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer";
-    hover.props(clearAllBtn, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-soft)" });
-    clearAllBtn.addEventListener("click", () => {
-      closeFilterMenu();
-      filterState = makeEmptyFilterState();
-      activeCollectionId = "";
-      updateFilterBtns();
-      updateCollectionsBtn();
-      updateClearAllRow();
-      renderList();
-      persistPanelState();
-    });
-    clearAllRow.appendChild(clearAllBtn);
-
+    const clearAllRow = el("div", { css: "display:none" }, hover.props(
+      el("button", {
+        type: "button",
+        text: "Clear all filters",
+        css: "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer",
+        on: {
+          click: () => {
+            closeFilterMenu();
+            filterState = makeEmptyFilterState();
+            activeCollectionId = "";
+            updateFilterBtns();
+            updateCollectionsBtn();
+            updateClearAllRow();
+            renderList();
+            persistPanelState();
+          },
+        },
+      }),
+      { color: "var(--osu-fav-accent)" },
+      { color: "var(--osu-fav-muted-soft)" },
+    ));
     function updateClearAllRow() {
-      const any = countActiveFilterTerms(filterState) > 0 || !!activeCollectionId;
-      clearAllRow.style.display = any ? "block" : "none";
+      clearAllRow.style.display = countActiveFilterTerms(filterState) > 0 || !!activeCollectionId ? "block" : "none";
     }
     updateClearAllRow();
+    const toolbar = el("div", { id: "osu-fav-toolbar", cls: "olf-toolbar" }, filterRow, clearAllRow);
 
-    toolbar.append(filterRow, clearAllRow);
+    const makeBtn = (label, extraStyle = "", onClick) =>
+      el("button", { type: "button", cls: "olf-btn", css: extraStyle, text: label, on: onClick ? { click: onClick } : undefined });
 
-    const contentArea = document.createElement("div");
-    contentArea.style.cssText =
-      "flex:1 1 0%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative";
+    const listEl = el("div", { id: "osu-fav-list" });
+    const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView });
+    const settingsView = settings.element;
+    const contentArea = el("div", { cls: "olf-content" }, listEl, settingsView);
 
-    const listEl = document.createElement("div");
-    listEl.id = "osu-fav-list";
-    Object.assign(listEl.style, {
-      flex: "1 1 0%",
-      minHeight: "0",
-      overflowY: "auto",
-      padding: "4px 0 58px",
-      boxSizing: "border-box",
-    });
-
-    const settings = createSettingsView({
-      makeBtn,
-      formatDate,
-      renderList,
-      updateCollectionsBtn,
-      updateFooterStatus,
-      setView,
-    });
-    const { element: settingsView } = settings;
-
-    contentArea.append(listEl, settingsView);
-
-    const footer = document.createElement("div");
-    footer.id = "osu-fav-footer-status";
-    footer.style.cssText =
-      "width:100%;height:29px;min-height:29px;max-height:29px;box-sizing:border-box;padding:6px 14px;border-top:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);font-size:10px;line-height:15px;color:var(--osu-fav-muted-strong);text-align:center;cursor:pointer;user-select:none;overflow:hidden";
-    footer.addEventListener("click", () => setView(true));
-    hover.props(footer, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-strong)" });
-
+    const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
     function updateFooterStatus() {
       const token = GM_getValue(GH_TOKEN_KEY, "");
       const auto = GM_getValue(GH_AUTO_BACKUP_KEY, false);
       const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-      if (!token) {
-        footer.textContent = "⚙ Set up Gist backup in Settings";
-      } else if (auto) {
-        footer.textContent = lastSync
-          ? "Auto-backup on · synced " + formatDate(new Date(lastSync).toISOString())
-          : "Auto-backup on · not yet synced";
-      } else {
-        footer.textContent = lastSync
-          ? "Manual backup · synced " + formatDate(new Date(lastSync).toISOString())
-          : "Manual backup · not yet synced";
-      }
+      if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
+      else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
     }
     footer._refresh = updateFooterStatus;
 
-    const nowPlayingBar = document.createElement("div");
-    nowPlayingBar.id = "osu-fav-nowplaying";
-    nowPlayingBar.style.cssText =
-      "display:none;position:relative;align-items:center;gap:9px;padding:7px 14px;" +
-      "height:74px;min-height:74px;max-height:74px;box-sizing:border-box;border-top:1px solid var(--osu-fav-border);" +
-      "border-bottom:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface);flex:0 0 74px;overflow:hidden;" +
-      "box-shadow:0 -3px 12px rgba(0,0,0,.35);margin-top:0;padding-bottom:7px";
+    const npBg = el("div", { css: "position:absolute;inset:-14px;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;pointer-events:none" });
+    const npBgShade = el("div", { css: "position:absolute;inset:0;background:rgba(17,17,17,.64);pointer-events:none;z-index:1" });
+    const npThumb = el("img", { cls: "osu-fav-np-thumb", attrs: { alt: "" }, on: { error: () => { npThumb.removeAttribute("src"); npThumb.style.visibility = "hidden"; } } });
+    const npTitle = el("div", { cls: "osu-fav-np-title" });
+    const npArtist = el("div", { cls: "osu-fav-np-artist" });
+    const npInfo = el("div", { cls: "osu-fav-np-info", css: "position:relative;z-index:2;flex:1;min-width:0;overflow:hidden" }, npTitle, npArtist);
+    const npProgressBar = el("div", { css: "height:100%;width:0%;background:var(--osu-fav-accent);transition:width .05s linear" });
+    const npProgressWrap = el("div", { css: "position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--osu-fav-panel-bg);overflow:hidden;z-index:4" }, npProgressBar);
 
-    const npBg = document.createElement("div");
-    npBg.style.cssText =
-      "position:absolute;inset:-14px;background-position:center;background-size:cover;" +
-      "background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;" +
-      "pointer-events:none";
-
-    const npBgShade = document.createElement("div");
-    npBgShade.style.cssText =
-      "position:absolute;inset:0;background:rgba(17,17,17,.64);pointer-events:none;z-index:1";
-
-    const npThumb = document.createElement("img");
-    npThumb.alt = "";
-    npThumb.className = "osu-fav-np-thumb";
-    npThumb.style.cssText =
-      "position:relative;z-index:2;width:42px;height:42px;border-radius:3px;object-fit:cover;" +
-      "background:var(--osu-fav-panel-bg);display:block;flex-shrink:0;border:1px solid rgba(255,255,255,.08)";
-    npThumb.addEventListener("error", () => {
-      npThumb.removeAttribute("src");
-      npThumb.style.visibility = "hidden";
-    });
-
-    const npInfo = document.createElement("div");
-    npInfo.className = "osu-fav-np-info";
-    npInfo.style.cssText = "position:relative;z-index:2;flex:1;min-width:0;overflow:hidden";
-    const npTitle = document.createElement("div");
-    npTitle.className = "osu-fav-np-title";
-    npTitle.style.cssText =
-      "font-size:12px;color:var(--osu-fav-text-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35";
-    const npArtist = document.createElement("div");
-    npArtist.className = "osu-fav-np-artist";
-    npArtist.style.cssText =
-      "font-size:10px;color:var(--osu-fav-secondary-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;line-height:1.25";
-    npInfo.append(npTitle, npArtist);
-
-    const npProgressWrap = document.createElement("div");
-    npProgressWrap.style.cssText =
-      "position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--osu-fav-panel-bg);overflow:hidden;z-index:4";
-    const npProgressBar = document.createElement("div");
-    npProgressBar.style.cssText =
-      "height:100%;width:0%;background:var(--osu-fav-accent);transition:width .05s linear";
-    npProgressWrap.appendChild(npProgressBar);
-
-    const npControls = document.createElement("div");
-    npControls.className = "osu-fav-np-controls";
-    npControls.style.cssText =
-      "position:relative;z-index:2;display:flex;align-items:center;gap:4px;flex-shrink:0";
-
-    function npIconBtn(svgFn, title) {
-      const b = document.createElement("button");
-      b.className = "osu-fav-np-btn";
-      b.type = "button";
-      b.title = title;
-      b.innerHTML = svgFn();
-      b.style.cssText =
-        "background:rgba(17,17,17,.46);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-secondary);cursor:pointer;" +
-        "padding:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0";
-      hover.accent(b, () => !b._active);
-      return b;
-    }
-
-    function setNpToggleActive(btn, active) {
+    const npIconBtn = (svgFn, title, onClick) => {
+      const b = el("button", { type: "button", cls: "osu-fav-np-btn", title, html: svgFn(), on: onClick ? { click: onClick } : undefined });
+      return hover.accent(b, () => !b._active);
+    };
+    const setNpToggleActive = (btn, active) => {
       btn._active = active;
       btn.style.borderColor = active ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
       btn.style.color = active ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-    }
+    };
 
-    const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle");
-    const npBackBtn = npIconBtn(prevSVG, "Previous");
-    const npPlayBtn = npIconBtn(playSVG, "Play/Pause");
-    const npNextBtn = npIconBtn(nextSVG, "Next");
-    const npLoopBtn = npIconBtn(loopSVG, "Loop");
-    setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
-    setNpToggleActive(npLoopBtn, musicLoopEnabled());
-
-    npShuffleBtn.addEventListener("click", () => {
+    const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
       const on = !musicShuffleEnabled();
       GM_setValue(MUSIC_SHUFFLE_KEY, on);
+      if (!on) npAudio._shufflePreviousId = null;
       setNpToggleActive(npShuffleBtn, on);
     });
-    npLoopBtn.addEventListener("click", () => {
+    const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
       const on = !musicLoopEnabled();
       GM_setValue(MUSIC_LOOP_KEY, on);
       setNpToggleActive(npLoopBtn, on);
     });
-    npBackBtn.addEventListener("click", () => queueAdvance(-1));
-    npNextBtn.addEventListener("click", () => queueAdvance(1));
-    npPlayBtn.addEventListener("click", () => {
+    setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
+    setNpToggleActive(npLoopBtn, musicLoopEnabled());
+
+    const npBackBtn = npIconBtn(prevSVG, "Previous", () => queueAdvance(-1));
+    const npNextBtn = npIconBtn(nextSVG, "Next", () => queueAdvance(1));
+    const npPlayBtn = npIconBtn(playSVG, "Play/Pause", () => {
       const audio = window._osuFavAudio;
       if (!audio) return;
       if (audio._npCurrentId && !audio.src) {
         const fav = getFavorites()[audio._npCurrentId];
-        if (fav) {
-          startPlayback(audio._npCurrentId, fav, {});
-          return;
-        }
+        if (fav) return startPlayback(audio._npCurrentId, fav, {});
       }
-      if (!audio.src) return;
-      if (audio._pendingSourceId) return;
+      if (!audio.src || audio._pendingSourceId) return;
       if (audio.paused) audio.play();
       else audio.pause();
     });
 
-    npControls.append(npShuffleBtn, npBackBtn, npPlayBtn, npNextBtn, npLoopBtn);
-    nowPlayingBar.append(npBg, npBgShade, npThumb, npInfo, npControls, npProgressWrap);
+    const nowPlayingBar = el(
+      "div",
+      { id: "osu-fav-nowplaying" },
+      npBg, npBgShade, npThumb, npInfo,
+      el("div", { cls: "osu-fav-np-controls" }, npShuffleBtn, npBackBtn, npPlayBtn, npNextBtn, npLoopBtn),
+      npProgressWrap,
+    );
 
-    function resetActiveCardUI(audio) {
-      if (audio._activeBtn) {
-        audio._activeBtn.innerHTML = playSVG();
-        audio._activeBtn._playing = false;
-        audio._activeBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-        audio._activeBtn.style.borderColor = "var(--osu-fav-border)";
-        audio._activeBtn.style.color = "var(--osu-fav-secondary)";
+    const setNpArtwork = (url) => {
+      if (url) {
+        npThumb.src = url;
+        npThumb.style.visibility = "visible";
+        npBg.style.backgroundImage = `url("${url.replace(/"/g, '\\"')}")`;
+      } else {
+        npThumb.removeAttribute("src");
+        npThumb.style.visibility = "hidden";
+        npBg.style.backgroundImage = "none";
       }
-      if (audio._activeBar) {
-        audio._activeBar.parentElement.style.display = "none";
-        audio._activeBar.style.width = "0%";
-      }
-      if (audio._activeDim) audio._activeDim.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-      audio._activeBtn = null;
-      audio._activeBar = null;
-      audio._activeDim = null;
-      if (audio._npProgressBar) audio._npProgressBar.style.width = "0%";
-    }
+    };
 
     function startPlayback(id, f, opts = {}) {
       const { navigated = false, direction = 1, skipAttempt = 0 } = opts;
       const audio = ensureAudio();
+      if (!navigated) audio._shufflePreviousId = null;
       resetActiveCardUI(audio);
       audio.pause();
 
       const fallbackPreviewUrl = f.preview || `https://b.ppy.sh/preview/${id}.mp3`;
       const previewUrl = previewSourceUrl(id, fallbackPreviewUrl);
-      audio._fallbackPreviewUrl = fallbackPreviewUrl;
-      audio._usingFullSongSource = previewUrl !== fallbackPreviewUrl;
-      audio._sourceFallbackAttempted = false;
-      audio._usingBlobCache = false;
-      audio._hinaiDurationSec = hinaiDurationSec(f.duration_sec);
-      audio._queueNavigated = navigated;
-      audio._queueDirection = direction;
-      audio._queueSkipAttempt = skipAttempt;
-      audio._npCurrentId = id;
-      audio._npCurrentTitle = f.title || f.title_unicode || "Unknown";
-      audio._npCurrentArtist = f.artist || f.artist_unicode || "";
+      Object.assign(audio, {
+        _fallbackPreviewUrl: fallbackPreviewUrl,
+        _usingFullSongSource: previewUrl !== fallbackPreviewUrl,
+        _sourceFallbackAttempted: false,
+        _usingBlobCache: false,
+        _hinaiDurationSec: hinaiDurationSec(f.duration_sec),
+        _queueNavigated: navigated,
+        _queueDirection: direction,
+        _queueSkipAttempt: skipAttempt,
+        _npCurrentId: id,
+        _npCurrentTitle: f.title || f.title_unicode || "Unknown",
+        _npCurrentArtist: f.artist || f.artist_unicode || "",
+      });
 
       const playbackCover = favoriteCoverUrl(f, id);
       setMediaSessionMetadata(audio);
-      if (audio._npThumb) {
-        if (playbackCover) {
-          audio._npThumb.src = playbackCover;
-          audio._npThumb.style.visibility = "visible";
-        } else {
-          audio._npThumb.removeAttribute("src");
-          audio._npThumb.style.visibility = "hidden";
-        }
-      }
-      if (audio._npBg) {
-        audio._npBg.style.backgroundImage = playbackCover
-          ? 'url("' + playbackCover.replace(/"/g, '\"') + '")'
-          : "none";
-      }
+      setNpArtwork(playbackCover);
 
-      const cardEl = listEl.querySelector('[data-fav-id="' + id + '"]');
+      const cardEl = listEl.querySelector(`[data-fav-id="${id}"]`);
       if (cardEl) {
         const btn = cardEl.querySelector(".osu-fav-preview-btn");
         const barWrap = cardEl.querySelector(".osu-fav-progress-wrap");
         const bar = cardEl.querySelector(".osu-fav-progress-bar");
         const dim = cardEl.querySelector(".osu-fav-dim-overlay");
-        if (btn) {
-          audio._activeBtn = btn;
-          btn.innerHTML = pauseSVG();
-          btn._playing = true;
-          btn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-          btn.style.borderColor = "var(--osu-fav-accent)";
-          btn.style.color = "var(--osu-fav-accent)";
-        }
-        if (barWrap) barWrap.style.display = "block";
-        if (bar) { audio._activeBar = bar; bar.style.width = "0%"; }
-        if (dim) { audio._activeDim = dim; dim.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))"; }
+        audio._activeBtn = btn;
+        audio._activeBar = bar;
+        audio._activeDim = dim;
+        setCardPlayVisual(btn, dim, barWrap, true);
+        if (bar) bar.style.width = "0%";
       }
 
-      const npCover = playbackCover;
-      if (npCover && cacheDurationMode() !== "never") {
-        resolveCachedMediaUrl(npCover).then((resolved) => {
-          if (audio._npCurrentId !== id || !audio._npThumb) return;
-          if (resolved && resolved !== npCover) {
-            audio._npThumb.src = resolved;
-            audio._npBg.style.backgroundImage = 'url("' + resolved.replace(/"/g, '\\"') + '")';
-          }
+      if (playbackCover && cacheDurationMode() !== "never") {
+        resolveCachedMediaUrl(playbackCover).then((resolved) => {
+          if (audio._npCurrentId === id && resolved && resolved !== playbackCover) setNpArtwork(resolved);
         });
       }
 
@@ -7310,18 +5468,10 @@ function makeDropdown(options, initial, onChange) {
       audio._pendingSourceId = id;
 
       function beginWithSource(cachedBlob) {
-        if (requestSeq !== audio._playRequestSeq) return;
-        if (audio._npCurrentId !== id) return;
+        if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
         audio._pendingSourceId = null;
 
-        let localSourceUrl = null;
-        if (cachedBlob) {
-          localSourceUrl = _blobUrlCache.get(previewUrl) || null;
-          if (!localSourceUrl) {
-            localSourceUrl = URL.createObjectURL(cachedBlob);
-            _blobUrlCache.set(previewUrl, localSourceUrl);
-          }
-        }
+        const localSourceUrl = cachedBlob ? getOrCreateBlobUrl(previewUrl, cachedBlob) : null;
         audio._usingBlobCache = !!localSourceUrl;
         audio._activePreviewUrl = localSourceUrl || previewUrl;
         audio.src = audio._activePreviewUrl;
@@ -7331,9 +5481,7 @@ function makeDropdown(options, initial, onChange) {
           const seekTo = audio._sessionResumeAt;
           audio._sessionResumeAt = null;
           audio.addEventListener("loadedmetadata", () => {
-            try {
-              if (Number.isFinite(seekTo) && seekTo < (audio.duration || Infinity)) audio.currentTime = seekTo;
-            } catch (e) {  }
+            try { if (Number.isFinite(seekTo) && seekTo < (audio.duration || Infinity)) audio.currentTime = seekTo; } catch (_) {}
           }, { once: true });
         }
 
@@ -7350,36 +5498,24 @@ function makeDropdown(options, initial, onChange) {
 
         const sourceAtPlayRequest = audio._activePreviewUrl;
         const wasFullSongRequest = audio._usingFullSongSource;
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
-            if (audio._npCurrentId !== id) return;
-            if (audio._activePreviewUrl !== sourceAtPlayRequest) return;
-            if (wasFullSongRequest) return;
-            resetActiveCardUI(audio);
-            if (audio._npBar) audio._npBar.style.display = "none";
-            clearMediaSession(audio);
-          });
-        }
+        audio.play()?.catch?.(() => {
+          if (audio._npCurrentId !== id || audio._activePreviewUrl !== sourceAtPlayRequest || wasFullSongRequest) return;
+          resetActiveCardUI(audio);
+          if (audio._npBar) audio._npBar.style.display = "none";
+          clearMediaSession(audio);
+        });
 
         if (cacheAllowed && !audio._usingBlobCache) {
-          const stillWanted = () =>
-            audio._npCurrentId === id &&
-            !audio._sourceFallbackAttempted &&
-            !audio._usingBlobCache;
-
+          const stillWanted = () => audio._npCurrentId === id && !audio._sourceFallbackAttempted && !audio._usingBlobCache;
           const startStreamCache = () => {
             hasFreshCachedCopy(previewUrl).then((alreadyCached) => {
               if (alreadyCached || !stillWanted()) return;
               startStreamingCacheWrite(previewUrl, { isStillWanted: stillWanted })
                 .then((stored) => {
-                  if (!stored) return;
-                  if (audio._npCurrentId !== id || audio._usingBlobCache) return;
-                  if (audio._sourceFallbackAttempted) return;
-                  if (audio.ended) return;
+                  if (!stored || audio._npCurrentId !== id || audio._usingBlobCache || audio._sourceFallbackAttempted || audio.ended) return;
                   swapAudioSourceToCached(audio, previewUrl);
                 })
-                .catch(() => {  });
+                .catch(() => {});
             });
           };
           if (audio.paused) audio.addEventListener("play", startStreamCache, { once: true });
@@ -7388,62 +5524,42 @@ function makeDropdown(options, initial, onChange) {
       }
 
       const knownCachedBlob = cacheAllowed ? getKnownCachedBlob(previewUrl) : null;
-      const sourceLookup = knownCachedBlob
-        ? Promise.resolve(knownCachedBlob)
-        : (cacheAllowed ? lookupCachedBlob(previewUrl) : Promise.resolve(null));
-      sourceLookup.then(beginWithSource).catch(() => {
-        if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
-        audio._pendingSourceId = null;
-        resetActiveCardUI(audio);
-        if (audio._npBar) audio._npBar.style.display = "none";
-        clearMediaSession(audio);
-      });
+      (knownCachedBlob ? Promise.resolve(knownCachedBlob) : cacheAllowed ? lookupCachedBlob(previewUrl) : Promise.resolve(null))
+        .then(beginWithSource)
+        .catch(() => {
+          if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
+          audio._pendingSourceId = null;
+          resetActiveCardUI(audio);
+          if (audio._npBar) audio._npBar.style.display = "none";
+          clearMediaSession(audio);
+        });
     }
 
     function queueAdvance(direction, opts = {}) {
       const entries = renderList._entries || [];
-      if (!entries.length) return;
       const skipAttempt = opts.skipAttempt || 0;
-      if (skipAttempt > entries.length) return;
-
+      if (!entries.length || skipAttempt > entries.length) return;
       const audio = ensureAudio();
-      const currentIdx = entries.findIndex(([eid]) => eid === audio._npCurrentId);
-
-      let nextIdx;
-      if (musicShuffleEnabled() && entries.length > 1) {
-        do {
-          nextIdx = Math.floor(Math.random() * entries.length);
-        } while (nextIdx === currentIdx);
-      } else if (currentIdx === -1) {
-        nextIdx = direction > 0 ? 0 : entries.length - 1;
-      } else {
-        nextIdx = (currentIdx + direction + entries.length) % entries.length;
-      }
-
+      const history = { get previousId() { return audio._shufflePreviousId; }, set previousId(value) { audio._shufflePreviousId = value; } };
+      const nextIdx = nextQueueIndex(entries, audio._npCurrentId, direction, musicShuffleEnabled(), history);
+      if (nextIdx < 0) return;
       const [id, f] = entries[nextIdx];
       startPlayback(id, f, { navigated: true, direction, skipAttempt });
     }
 
     const npAudio = ensureAudio();
-    npAudio._npBar = nowPlayingBar;
-    npAudio._npTitle = npTitle;
-    npAudio._npArtist = npArtist;
-    npAudio._npPlayBtn = npPlayBtn;
-    npAudio._npProgressBar = npProgressBar;
-    npAudio._npThumb = npThumb;
-    npAudio._npBg = npBg;
-    npAudio._queueAdvance = queueAdvance;
+    Object.assign(npAudio, { _npBar: nowPlayingBar, _npTitle: npTitle, _npArtist: npArtist, _npPlayBtn: npPlayBtn, _npProgressBar: npProgressBar, _npThumb: npThumb, _npBg: npBg, _queueAdvance: queueAdvance });
 
     if (!npAudio._npCurrentId) {
       const saved = loadPlaybackState();
-      const savedFav = saved ? getFavorites()[saved.id] : null;
+      const savedFav = saved && getFavorites()[saved.id];
       if (saved && savedFav) {
         npAudio._npCurrentId = saved.id;
         npAudio._npCurrentTitle = savedFav.title || savedFav.title_unicode || "Unknown";
         npAudio._npCurrentArtist = savedFav.artist || savedFav.artist_unicode || "";
         npAudio._sessionResumeAt = saved.position;
-        if (npTitle) npTitle.textContent = npAudio._npCurrentTitle;
-        if (npArtist) npArtist.textContent = npAudio._npCurrentArtist;
+        npTitle.textContent = npAudio._npCurrentTitle;
+        npArtist.textContent = npAudio._npCurrentArtist;
         npPlayBtn.innerHTML = playSVG();
         nowPlayingBar.style.display = "flex";
       }
@@ -7451,59 +5567,27 @@ function makeDropdown(options, initial, onChange) {
 
     function syncCurrentCardUI() {
       const audio = window._osuFavAudio;
-      if (!audio || !audio._npCurrentId) return;
-      const cardEl = listEl.querySelector('[data-fav-id="' + audio._npCurrentId + '"]');
+      if (!audio?._npCurrentId) return;
+      const cardEl = listEl.querySelector(`[data-fav-id="${audio._npCurrentId}"]`);
       if (!cardEl) return;
-
       const btn = cardEl.querySelector(".osu-fav-preview-btn");
       const barWrap = cardEl.querySelector(".osu-fav-progress-wrap");
       const bar = cardEl.querySelector(".osu-fav-progress-bar");
       const dim = cardEl.querySelector(".osu-fav-dim-overlay");
-
       audio._activeBtn = btn || null;
       audio._activeBar = bar || null;
       audio._activeDim = dim || null;
-
-      if (btn) {
-        const playing = !audio.paused;
-        btn.innerHTML = playing ? pauseSVG() : playSVG();
-        btn._playing = playing;
-        btn.style.opacity = playing
-          ? "var(--osu-fav-active-opacity, 0.8)"
-          : "var(--osu-fav-idle-opacity, 0.15)";
-        btn.style.borderColor = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-        btn.style.color = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-      }
-      if (barWrap) barWrap.style.display = !audio.paused ? "block" : "none";
-      if (bar) {
-        const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-        bar.style.width = pct + "%";
-      }
-      if (dim) {
-        dim.style.background = !audio.paused
-          ? "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))"
-          : "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-      }
+      setCardPlayVisual(btn, dim, barWrap, !audio.paused);
+      if (bar) bar.style.width = (audio.duration ? (audio.currentTime / audio.duration) * 100 : 0) + "%";
     }
 
     if (npAudio.src && npAudio._npCurrentId) {
       nowPlayingBar.style.display = !settingsOpen ? "flex" : "none";
       npTitle.textContent = npAudio._npCurrentTitle || "";
       npArtist.textContent = npAudio._npCurrentArtist || "";
-      const currentFav = getFavorites()[npAudio._npCurrentId];
-      const currentCover = favoriteCoverUrl(currentFav, npAudio._npCurrentId);
-      if (currentCover) {
-        npThumb.src = currentCover;
-        npThumb.style.visibility = "visible";
-        npBg.style.backgroundImage = 'url("' + currentCover.replace(/"/g, '\"') + '")';
-      } else {
-        npThumb.removeAttribute("src");
-        npThumb.style.visibility = "hidden";
-        npBg.style.backgroundImage = "none";
-      }
+      setNpArtwork(favoriteCoverUrl(getFavorites()[npAudio._npCurrentId], npAudio._npCurrentId));
       npPlayBtn.innerHTML = npAudio.paused ? playSVG() : pauseSVG();
-      npProgressBar.style.width =
-        npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
+      npProgressBar.style.width = npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
       syncCurrentCardUI();
     }
 
@@ -7525,74 +5609,32 @@ function makeDropdown(options, initial, onChange) {
       settingsBtn.style.color = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
       settingsBtn.style.borderColor = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
       settingsBtn.title = showSettings ? "Back to favorites" : "Settings";
-      if (showSettings) {
-        settings.render();
-      } else {
+      if (showSettings) settings.render();
+      else {
         renderList();
         requestAnimationFrame(syncCurrentCardUI);
         updateMobileSearchBar();
       }
     }
 
-    function statusColor(s) {
-      return (
-        {
-          ranked: "#4caf50",
-          loved: "var(--osu-fav-accent)",
-          qualified: "#4fc3f7",
-          approved: "#4caf50",
-          pending: "#ff9800",
-          wip: "#f44336",
-          graveyard: "var(--osu-fav-muted)",
-          vip: "#f6c243",
-        }[s] || "var(--osu-fav-muted-soft)"
-      );
-    }
-    function formatDate(iso) {
-      if (!iso) return "";
-      const d = new Date(iso),
-        diff = Date.now() - d;
-      if (diff < 60000) return "just now";
-      if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-      if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-      if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
-      return d.toLocaleDateString();
-    }
-
     function applyViewFilters(entries) {
       let out = entries;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        out = out.filter(
-          ([, f]) =>
-            (f.title || "").toLowerCase().includes(q) ||
-            (f.artist || "").toLowerCase().includes(q) ||
-            (f.creator || "").toLowerCase().includes(q) ||
-            (f.tags || "").toLowerCase().includes(q) ||
-            (f.source || "").toLowerCase().includes(q) ||
-            (f.id || "").includes(q),
+        out = out.filter(([, f]) =>
+          [f.title, f.artist, f.creator, f.tags, f.source].some((v) => (v || "").toLowerCase().includes(q)) || (f.id || "").includes(q),
         );
       }
-      const filterPlan = buildFilterPlan(filterState);
-      if (filterPlan.length) out = out.filter(([, f]) => favMatchesPlan(f, filterPlan));
+      const plan = buildFilterPlan(filterState);
+      if (plan.length) out = out.filter(([, f]) => favMatchesPlan(f, plan));
       if (activeCollectionId) {
         const col = getCollections()[activeCollectionId];
-        const idSet = new Set(col && Array.isArray(col.ids) ? col.ids : []);
+        const idSet = new Set(Array.isArray(col?.ids) ? col.ids : []);
         out = out.filter(([id]) => idSet.has(id));
       }
+      const sortKey = { date: "favourited_at", title: "title", artist: "artist", status: "status", genre: "genre" }[currentSort];
       out.sort(([idA, a], [idB, b]) => {
-        let cmp = 0;
-        if (currentSort === "date")
-          cmp = (a.favourited_at || "").localeCompare(b.favourited_at || "");
-        if (currentSort === "title")
-          cmp = (a.title || "").localeCompare(b.title || "");
-        if (currentSort === "artist")
-          cmp = (a.artist || "").localeCompare(b.artist || "");
-        if (currentSort === "status")
-          cmp = (a.status || "").localeCompare(b.status || "");
-        if (currentSort === "genre")
-          cmp = (a.genre || "").localeCompare(b.genre || "");
-        if (cmp === 0) cmp = idB.localeCompare(idA);
+        const cmp = (sortKey ? (a[sortKey] || "").localeCompare(b[sortKey] || "") : 0) || idB.localeCompare(idA);
         return sortAsc ? cmp : -cmp;
       });
       return out;
@@ -7604,141 +5646,105 @@ function makeDropdown(options, initial, onChange) {
       const seq = (img._coverSeq = (img._coverSeq || 0) + 1);
       const stillCurrent = () => img._coverSeq === seq && img.dataset.coverUrl === url;
       resolveCachedMediaUrl(url)
-        .then((resolved) => {
-          if (stillCurrent()) img.src = resolved;
-        })
-        .catch(() => {
-          if (stillCurrent()) img.src = url;
-        });
+        .then((resolved) => { if (stillCurrent()) img.src = resolved; })
+        .catch(() => { if (stillCurrent()) img.src = url; });
+    }
+
+    function paintCollBtn(btn, n) {
+      btn.textContent = n ? `✓ ${n}` : "+ Playlist";
+      btn.title = n ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage` : "Add to a collection";
+      btn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
+      btn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
+    }
+
+    function fillCardMeta(refs, f, collCount) {
+      const { titleDiv, artistText, artistDiv, metaDiv, addToCollBtn } = refs;
+      titleDiv.textContent = f.title || f.title_unicode || "Unknown";
+      if (f.nsfw) titleDiv.appendChild(el("span", { cls: "olf-explicit", text: "EXPLICIT" }));
+
+      artistText.textContent = f.artist || f.artist_unicode || "";
+      artistDiv.querySelectorAll(".osu-fav-fa-badge").forEach((b) => b.remove());
+      if (f.is_artist_featured) artistDiv.appendChild(el("span", { cls: "osu-fav-fa-badge", text: "FEATURED ARTIST" }));
+
+      metaDiv.innerHTML = "";
+      if (f.creator) metaDiv.appendChild(el("span", { cls: "olf-creator", text: f.creator }));
+      if (f.status) metaDiv.appendChild(el("span", { css: `font-size:8px;font-weight:700;letter-spacing:.3px;color:${STATUS_COLORS[f.status] || "var(--osu-fav-muted-soft)"}`, text: f.status.toUpperCase() }));
+      if (f.bpm) metaDiv.appendChild(el("span", { css: "font-size:9px;color:var(--osu-fav-muted-strong)", text: `${f.bpm} BPM` }));
+
+      if (addToCollBtn) paintCollBtn(addToCollBtn, collCount);
+    }
+
+    function makeCoverImg(coverEl, lazyUrl) {
+      const img = el("img", {
+        on: {
+          error: () => {
+            img.remove();
+            coverEl.style.fontSize = "16px";
+            coverEl.style.color = "var(--osu-fav-border-strong)";
+            coverEl.insertBefore(document.createTextNode("?"), coverEl.firstChild);
+          },
+        },
+      });
+      if (lazyUrl) img.dataset.src = lazyUrl;
+      return img;
     }
 
     function patchVisibleCards(displayed) {
       const collCounts = buildCollectionCountIndex();
       displayed.forEach(([id, f]) => {
-        const card = listEl.querySelector('[data-fav-id="' + id + '"]');
+        const card = listEl.querySelector(`[data-fav-id="${id}"]`);
         if (!card) return;
-
-        const titleDiv = card.querySelector(".osu-fav-title") || card.children[1] && card.children[1].children[0];
-        if (titleDiv) {
-          titleDiv.textContent = f.title || f.title_unicode || "Unknown";
-          if (f.nsfw) {
-            const badge = document.createElement("span");
-            badge.textContent = "EXPLICIT";
-            badge.style.cssText =
-              "font-size:7px;color:#f6c243;border:1px solid #f6c243;border-radius:2px;padding:0 3px;margin-left:4px;vertical-align:middle;font-weight:600";
-            titleDiv.appendChild(badge);
-          }
-        }
-
         const infoDiv = card.children[1];
-        if (infoDiv) {
-          const artistDiv = infoDiv.children[1];
-          if (artistDiv) {
-            const artistText = artistDiv.children[0];
-            if (artistText) artistText.textContent = f.artist || f.artist_unicode || "";
-            artistDiv.querySelectorAll(".osu-fav-fa-badge").forEach((b) => b.remove());
-            if (f.is_artist_featured) {
-              const faBadge = document.createElement("span");
-              faBadge.className = "osu-fav-fa-badge";
-              faBadge.textContent = "FEATURED ARTIST";
-              faBadge.style.cssText =
-                "font-size:7px;color:#66ccff;border:1px solid #66ccff;border-radius:2px;padding:0 3px;vertical-align:middle;font-weight:600;flex-shrink:0";
-              artistDiv.appendChild(faBadge);
-            }
-          }
-
-          const metaDiv = infoDiv.children[2];
-          if (metaDiv) {
-            while (metaDiv.firstChild) metaDiv.firstChild.remove();
-            if (f.creator) {
-              const m = document.createElement("span");
-              m.style.cssText =
-                "font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px";
-              m.textContent = f.creator;
-              metaDiv.appendChild(m);
-            }
-            if (f.status) {
-              const st = document.createElement("span");
-              st.textContent = f.status.toUpperCase();
-              st.style.cssText = `font-size:8px;font-weight:700;letter-spacing:.3px;color:${statusColor(f.status)}`;
-              metaDiv.appendChild(st);
-            }
-            if (f.bpm) {
-              const bpm = document.createElement("span");
-              bpm.style.cssText = "font-size:9px;color:var(--osu-fav-muted-strong)";
-              bpm.textContent = `${f.bpm} BPM`;
-              metaDiv.appendChild(bpm);
-            }
-          }
-        }
+        const artistDiv = infoDiv?.children[1];
+        fillCardMeta(
+          {
+            titleDiv: card.querySelector(".osu-fav-title") || infoDiv?.children[0],
+            artistDiv,
+            artistText: artistDiv?.children[0],
+            metaDiv: infoDiv?.children[2],
+            addToCollBtn: card.querySelector(".olf-coll-btn"),
+          },
+          f, collCounts.get(id) || 0,
+        );
 
         const coverDiv = card.children[0];
-        const img = coverDiv && coverDiv.querySelector("img");
+        const img = coverDiv?.querySelector("img");
         const nextCover = favoriteCoverUrl(f, id);
         if (img) {
           const curCover = img.dataset.coverUrl || img.dataset.src || "";
           if (nextCover && curCover !== nextCover) {
             img.dataset.coverUrl = nextCover;
-            if (img.dataset.src) {
-              img.dataset.src = nextCover;
-            } else {
-              loadCoverInto(img, nextCover);
-            }
+            if (img.dataset.src) img.dataset.src = nextCover;
+            else loadCoverInto(img, nextCover);
           }
         } else if (coverDiv && nextCover) {
-          const ph = Array.from(coverDiv.childNodes).find((n) => n.nodeType === 3);
+          const ph = [...coverDiv.childNodes].find((n) => n.nodeType === 3);
           if (ph) ph.remove();
-          coverDiv.style.fontSize = "";
-          coverDiv.style.color = "";
-          const nimg = document.createElement("img");
-          nimg.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
-          nimg.addEventListener("error", () => {
-            nimg.remove();
-            coverDiv.style.fontSize = "16px";
-            coverDiv.style.color = "var(--osu-fav-border-strong)";
-            coverDiv.insertBefore(document.createTextNode("?"), coverDiv.firstChild);
-          });
+          coverDiv.style.fontSize = coverDiv.style.color = "";
+          const nimg = makeCoverImg(coverDiv, null);
           coverDiv.insertBefore(nimg, coverDiv.firstChild);
           loadCoverInto(nimg, nextCover);
         }
-
-        const addToCollBtn = card.querySelector("button[title*='collection'], button[title*='Add to a collection']");
-        if (addToCollBtn) {
-          const n = collCounts.get(id) || 0;
-          addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-          addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-          addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-        }
       });
     }
+
     function renderList() {
       panel._osuFavRenderCount = (panel._osuFavRenderCount || 0) + 1;
       const favs = getFavorites();
       let entries = Object.entries(favs);
 
-      const viewKey = JSON.stringify([
-        currentSort,
-        sortAsc,
-        searchQuery.trim().toLowerCase(),
-        filterState,
-        activeCollectionId,
-      ]);
+      const viewKey = JSON.stringify([currentSort, sortAsc, searchQuery.trim().toLowerCase(), filterState, activeCollectionId]);
       const sameView = viewKey === renderList._viewKey;
       renderList._viewKey = viewKey;
 
       const liveScroll = listEl.scrollTop;
       if (!sameView) renderList._lastGoodScroll = 0;
       else if (!renderList._rebuilding) renderList._lastGoodScroll = liveScroll;
-      const savedScroll = !sameView
-        ? 0
-        : renderList._rebuilding
-          ? Math.max(liveScroll, renderList._lastGoodScroll || 0)
-          : liveScroll;
+      const savedScroll = !sameView ? 0 : renderList._rebuilding ? Math.max(liveScroll, renderList._lastGoodScroll || 0) : liveScroll;
+
       if (sameView && renderList._builtOnce && Array.isArray(renderList._entries)) {
         const displayed = applyViewFilters(entries);
-        const nextIds = displayed.map(([id]) => String(id)).join("|");
-        const prevIds = renderList._entries.map(([id]) => String(id)).join("|");
-        if (prevIds === nextIds) {
+        if (renderList._entries.map(([id]) => String(id)).join("|") === displayed.map(([id]) => String(id)).join("|")) {
           patchVisibleCards(displayed);
           if (!renderList._rebuilding) renderList._lastGoodScroll = listEl.scrollTop;
           syncCurrentCardUI();
@@ -7749,11 +5755,8 @@ function makeDropdown(options, initial, onChange) {
       renderList._rebuilding = true;
 
       const cBadge = panel.querySelector("#osu-fav-count");
-
       entries = applyViewFilters(entries);
-
       if (cBadge) cBadge.textContent = entries.length;
-
       renderList._entries = entries;
       const _collCounts = buildCollectionCountIndex();
 
@@ -7763,319 +5766,149 @@ function makeDropdown(options, initial, onChange) {
         lastListScrollTop = 0;
       }
       renderList._token = (renderList._token || 0) + 1;
-
-      if (renderList._imgObserver) {
-        renderList._imgObserver.disconnect();
-        renderList._imgObserver = null;
-      }
+      if (renderList._imgObserver) renderList._imgObserver.disconnect();
       const imgObserver = new IntersectionObserver(
-        (entries, obs) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const img = entry.target;
-            obs.unobserve(img);
-            if (img.dataset.src) {
-              loadCoverInto(img, img.dataset.src);
-            }
-          });
-        },
+        (obsEntries, obs) => obsEntries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          obs.unobserve(entry.target);
+          if (entry.target.dataset.src) loadCoverInto(entry.target, entry.target.dataset.src);
+        }),
         { root: listEl, rootMargin: "100px 0px", threshold: 0 },
       );
       renderList._imgObserver = imgObserver;
 
-      const settleEmpty = (html) => {
-        listEl.innerHTML = html;
-        listEl.scrollTop = 0;
-        lastListScrollTop = 0;
-        renderList._lastGoodScroll = 0;
+      const settleEmpty = (msg) => {
+        listEl.innerHTML = `<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">${msg}</p>`;
+        listEl.scrollTop = lastListScrollTop = renderList._lastGoodScroll = 0;
         renderList._rebuilding = false;
       };
-      if (Object.keys(favs).length === 0) {
-        settleEmpty(
-          '<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">No favorites yet.</p>',
-        );
-        return;
-      }
-      if (entries.length === 0) {
-        settleEmpty(
-          '<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">No matches.</p>',
-        );
-        return;
-      }
+      if (!Object.keys(favs).length) return settleEmpty("No favorites yet.");
+      if (!entries.length) return settleEmpty("No matches.");
 
       const buildCard = ([id, f]) => {
-        const card = document.createElement("div");
-        card.dataset.favId = id;
-        card.style.cssText =
-          "display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #1e1e1e;align-items:center";
-        hover(card, () => (card.style.background = "var(--osu-fav-surface)"), () => (card.style.background = ""));
-
         const coverUrl = favoriteCoverUrl(f, id);
-        const coverEl = document.createElement("div");
-        coverEl.style.cssText =
-          "position:relative;width:56px;height:42px;border-radius:2px;overflow:hidden;flex-shrink:0;background:var(--osu-fav-surface);display:flex;align-items:center;justify-content:center;cursor:pointer";
+        const coverEl = el("div", { cls: "olf-cover" });
         if (coverUrl) {
-          const img = document.createElement("img");
-          img.dataset.src = coverUrl;
+          const img = makeCoverImg(coverEl, coverUrl);
           img.dataset.coverUrl = coverUrl;
-          img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
-          img.addEventListener("error", () => {
-            img.remove();
-            coverEl.style.fontSize = "16px";
-            coverEl.style.color = "var(--osu-fav-border-strong)";
-            coverEl.insertBefore(document.createTextNode("?"), coverEl.firstChild);
-          });
           coverEl.appendChild(img);
           imgObserver.observe(img);
         } else {
-          coverEl.style.cssText += ";font-size:16px;color:var(--osu-fav-border-strong)";
+          coverEl.style.fontSize = "16px";
+          coverEl.style.color = "var(--osu-fav-border-strong)";
           coverEl.textContent = "?";
         }
 
-        const dimOverlay = document.createElement("div");
-        dimOverlay.className = "osu-fav-dim-overlay";
-        dimOverlay.style.cssText =
-          "position:absolute;inset:0;background:rgba(51,51,51,var(--osu-fav-idle-dim, 0));transition:background 0.15s;pointer-events:none";
-        coverEl.appendChild(dimOverlay);
-
-        const info = document.createElement("div");
-        info.style.cssText = "flex:1;min-width:0";
-
-        const titleDiv = document.createElement("div");
-        titleDiv.style.cssText =
-          "font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3";
-        titleDiv.textContent = f.title || f.title_unicode || "Unknown";
-        if (f.nsfw) {
-          const badge = document.createElement("span");
-          badge.textContent = "EXPLICIT";
-          badge.style.cssText =
-            "font-size:7px;color:#f6c243;border:1px solid #f6c243;border-radius:2px;padding:0 3px;margin-left:4px;vertical-align:middle;font-weight:600";
-          titleDiv.appendChild(badge);
-        }
-        const artistDiv = document.createElement("div");
-        artistDiv.style.cssText =
-          "font-size:10px;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:flex;align-items:center;gap:4px";
-        const artistText = document.createElement("span");
-        artistText.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        artistText.textContent = f.artist || f.artist_unicode || "";
-        artistDiv.appendChild(artistText);
-        if (f.is_artist_featured) {
-          const faBadge = document.createElement("span");
-          faBadge.className = "osu-fav-fa-badge";
-          faBadge.textContent = "FEATURED ARTIST";
-          faBadge.style.cssText =
-            "font-size:7px;color:#66ccff;border:1px solid #66ccff;border-radius:2px;padding:0 3px;vertical-align:middle;font-weight:600;flex-shrink:0";
-          artistDiv.appendChild(faBadge);
-        }
-
-        const metaDiv = document.createElement("div");
-        metaDiv.style.cssText =
-          "display:flex;gap:5px;align-items:center;margin-top:2px";
-
-        if (f.creator) {
-          const m = document.createElement("span");
-          m.style.cssText =
-            "font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px";
-          m.textContent = f.creator;
-          metaDiv.appendChild(m);
-        }
-        if (f.status) {
-          const st = document.createElement("span");
-          st.textContent = f.status.toUpperCase();
-          st.style.cssText = `font-size:8px;font-weight:700;letter-spacing:.3px;color:${statusColor(f.status)}`;
-          metaDiv.appendChild(st);
-        }
-        if (f.bpm) {
-          const bpm = document.createElement("span");
-          bpm.style.cssText = "font-size:9px;color:var(--osu-fav-muted-strong)";
-          bpm.textContent = `${f.bpm} BPM`;
-          metaDiv.appendChild(bpm);
-        }
-
-        const dateRow = document.createElement("div");
-        dateRow.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:1px";
-
-        const dateDiv = document.createElement("span");
-        dateDiv.style.cssText =
-          "font-size:9px;color:var(--osu-fav-muted-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        dateDiv.textContent = formatDate(f.favourited_at);
-
-        const collCount = () => _collCounts.get(id) || 0;
-        const addToCollBtn = document.createElement("button");
-        addToCollBtn.type = "button";
-        function refreshAddToCollBtn() {
-          const n = collCount();
-          addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-          addToCollBtn.title = n
-            ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage`
-            : "Add to a collection";
-          addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-          addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-        }
-        addToCollBtn.style.cssText =
-          "font-size:8px;font-weight:600;padding:1px 5px;border-radius:2px;flex-shrink:0;cursor:pointer;background:transparent";
-        refreshAddToCollBtn();
-        const _collN = collCount();
-        addToCollBtn.style.border = `1px solid ${_collN ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"}`;
-        addToCollBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          showAddToCollectionMenu(addToCollBtn, id, () => {
-            const n = collectionsContainingMap(id).length;
-            addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-            addToCollBtn.title = n
-              ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage`
-              : "Add to a collection";
-            addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-            addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-            if (activeCollectionId) renderList();
-          });
+        const dimOverlay = el("div", { cls: "osu-fav-dim-overlay" });
+        const titleDiv = el("div", { cls: "osu-fav-title" });
+        const artistText = el("span", { css: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" });
+        const artistDiv = el("div", { cls: "olf-artist-row" }, artistText);
+        const metaDiv = el("div", { cls: "olf-meta" });
+        const addToCollBtn = el("button", {
+          type: "button",
+          cls: "olf-coll-btn",
+          on: {
+            click: (e) => {
+              e.stopPropagation();
+              showAddToCollectionMenu(addToCollBtn, id, () => {
+                paintCollBtn(addToCollBtn, collectionsContainingMap(id).length);
+                if (activeCollectionId) renderList();
+              });
+            },
+          },
         });
+        fillCardMeta({ titleDiv, artistText, artistDiv, metaDiv, addToCollBtn }, f, _collCounts.get(id) || 0);
 
-        dateRow.append(dateDiv, addToCollBtn);
-
-        const progressWrap = document.createElement("div");
-        progressWrap.className = "osu-fav-progress-wrap";
-        progressWrap.style.cssText = "height:2px;background:var(--osu-fav-border);border-radius:1px;margin-top:3px;overflow:hidden;display:none";
-        const progressBar = document.createElement("div");
-        progressBar.className = "osu-fav-progress-bar";
-        progressBar.style.cssText = "height:100%;width:0%;background:var(--osu-fav-accent);border-radius:1px";
-        progressWrap.appendChild(progressBar);
-
-        info.append(titleDiv, artistDiv, metaDiv, dateRow, progressWrap);
-
-        const actions = document.createElement("div");
-        actions.style.cssText =
-          "display:flex;flex-direction:column;gap:4px;flex-shrink:0;justify-content:center";
-
-        const openLink = document.createElement("a");
-        openLink.href = `https://osu.ppy.sh/beatmapsets/${id}`;
-        openLink.target = "_blank";
-        openLink.textContent = "Open";
-        openLink.style.cssText =
-          "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;color:var(--osu-fav-secondary);text-decoration:none;text-align:center;display:block;white-space:nowrap";
-        hover.accent(openLink);
+        const progressBar = el("div", { cls: "osu-fav-progress-bar" });
+        const progressWrap = el("div", { cls: "osu-fav-progress-wrap" }, progressBar);
+        const info = el(
+          "div",
+          { cls: "olf-info" },
+          titleDiv, artistDiv, metaDiv,
+          el("div", { cls: "olf-date-row" }, el("span", { cls: "olf-date", text: formatDate(f.favourited_at) }), addToCollBtn),
+          progressWrap,
+        );
 
         const defaultMirror = resolveDefaultMirror(id);
-        let soleOption = null;
-        if (!defaultMirror) {
-          const opts = buildDownloadOptions(id);
-          if (opts.length === 1) soleOption = opts[0];
-        }
-        const downloadStyle =
-          "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);" +
-          "cursor:pointer;text-align:center;white-space:nowrap;width:100%;text-decoration:none;display:block;box-sizing:border-box";
+        const soleOption = !defaultMirror ? (() => { const opts = buildDownloadOptions(id); return opts.length === 1 ? opts[0] : null; })() : null;
+        const dlTarget = defaultMirror || soleOption;
+        const downloadLink = dlTarget
+          ? el("a", {
+              cls: "olf-act",
+              href: dlTarget.url,
+              target: "_blank",
+              rel: "noopener",
+              text: "Download",
+              title: defaultMirror ? `Download via ${dlTarget.label} - change default in Settings` : `Download via ${dlTarget.label}`,
+            })
+          : el("button", {
+              type: "button",
+              cls: "olf-act",
+              title: "Download map (official + mirrors)",
+              text: "Download ▾",
+              on: { click: (e) => { e.stopPropagation(); showDownloadMenu(downloadLink, id); } },
+            });
 
-        let downloadLink;
-        if (defaultMirror || soleOption) {
-          const target = defaultMirror || soleOption;
-          downloadLink = document.createElement("a");
-          downloadLink.href = target.url;
-          downloadLink.target = "_blank";
-          downloadLink.rel = "noopener";
-          downloadLink.textContent = "Download";
-          downloadLink.title = defaultMirror
-            ? `Download via ${target.label} - change default in Settings`
-            : `Download via ${target.label}`;
-        } else {
-          downloadLink = document.createElement("button");
-          downloadLink.type = "button";
-          downloadLink.title = "Download map (official + mirrors)";
-          downloadLink.textContent = "Download ▾";
-          downloadLink.addEventListener("click", (e) => {
-            e.stopPropagation();
-            showDownloadMenu(downloadLink, id);
-          });
-        }
-        downloadLink.style.cssText = downloadStyle;
-        hover.accent(downloadLink);
-
-        const removeBtn = document.createElement("button");
-        removeBtn.textContent = "Remove";
-        removeBtn.style.cssText =
-          "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);cursor:pointer;white-space:nowrap";
-        hover.props(
-          removeBtn,
-          { borderColor: "#e55", color: "#e55" },
-          { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-secondary)" },
+        const actions = el(
+          "div",
+          { cls: "olf-actions" },
+          el("a", { cls: "olf-act", href: `https://osu.ppy.sh/beatmapsets/${id}`, target: "_blank", text: "Open" }),
+          downloadLink,
+          el("button", {
+            cls: "olf-act olf-act-del",
+            text: "Remove",
+            on: {
+              click: () => {
+                const all = getFavorites();
+                delete all[id];
+                setFavorites(all);
+                updateFloatingHeart();
+                scheduleAutoBackup();
+                renderList();
+              },
+            },
+          }),
         );
-        removeBtn.addEventListener("click", () => {
-          const favs = getFavorites();
-          delete favs[id];
-          setFavorites(favs);
-          updateFloatingHeart();
-          scheduleAutoBackup();
-          renderList();
-        });
 
         ensureAudio();
-
         const previewUrl = previewSourceUrl(id, f.preview || `https://b.ppy.sh/preview/${id}.mp3`);
-
-        const prewarmPreview = () => prewarmCachedPreview(previewUrl);
-        card.addEventListener("mouseenter", prewarmPreview, { once: true });
-        card.addEventListener("pointerdown", prewarmPreview, { once: true });
-        card.addEventListener("focusin", prewarmPreview, { once: true });
-
-        const previewBtn = document.createElement("button");
-        previewBtn.className = "osu-fav-preview-btn";
-        previewBtn.innerHTML = playSVG();
-        previewBtn.title = "Preview audio";
-        previewBtn.style.cssText =
-          "position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;" +
-          "font-size:11px;padding:2px 6px;border:1px solid var(--osu-fav-border);border-radius:2px;" +
-          "background:none;color:var(--osu-fav-secondary);cursor:pointer;text-align:center;line-height:1;" +
-          "opacity:var(--osu-fav-idle-opacity, 0.15);transition:opacity 0.15s";
-
+        const previewBtn = el("button", {
+          cls: "osu-fav-preview-btn",
+          html: playSVG(),
+          title: "Preview audio",
+          on: {
+            click: (e) => {
+              e.stopPropagation();
+              const audio = window._osuFavAudio;
+              if (audio._npCurrentId === id) {
+                if (audio._pendingSourceId === id) return;
+                if (!audio.paused) {
+                  audio.pause();
+                  setCardPlayVisual(previewBtn, dimOverlay, null, false);
+                } else {
+                  audio._activeBtn = previewBtn;
+                  audio._activeBar = progressBar;
+                  audio._activeDim = dimOverlay;
+                  audio.play();
+                  setCardPlayVisual(previewBtn, dimOverlay, progressWrap, true);
+                }
+                return;
+              }
+              startPlayback(id, f, { navigated: false });
+            },
+          },
+        });
         hover(
           coverEl,
           () => {
             previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
             dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-            if (!previewBtn._playing) { previewBtn.style.borderColor = "var(--osu-fav-accent)"; previewBtn.style.color = "var(--osu-fav-accent)"; }
+            if (!previewBtn._playing) { previewBtn.style.borderColor = previewBtn.style.color = "var(--osu-fav-accent)"; }
           },
-          () => {
-            if (!previewBtn._playing) {
-              previewBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-              previewBtn.style.borderColor = "var(--osu-fav-border)";
-              previewBtn.style.color = "var(--osu-fav-secondary)";
-              dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-            }
-          },
+          () => { if (!previewBtn._playing) setCardPlayVisual(previewBtn, dimOverlay, null, false); },
         );
 
-        previewBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const audio = window._osuFavAudio;
-          const isSame = audio._npCurrentId === id;
-          if (isSame && audio._pendingSourceId === id) return;
-          if (isSame) {
-            if (!audio.paused) {
-              audio.pause();
-              previewBtn.innerHTML = playSVG();
-              previewBtn._playing = false;
-              previewBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-              previewBtn.style.borderColor = "var(--osu-fav-border)";
-              previewBtn.style.color = "var(--osu-fav-secondary)";
-              dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-            } else {
-              audio._activeBtn = previewBtn;
-              audio._activeBar = progressBar;
-              audio._activeDim = dimOverlay;
-              progressWrap.style.display = "block";
-              audio.play();
-              previewBtn.innerHTML = pauseSVG();
-              previewBtn._playing = true;
-              previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-              previewBtn.style.borderColor = "var(--osu-fav-accent)";
-              previewBtn.style.color = "var(--osu-fav-accent)";
-              dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-            }
-            return;
-          }
-          startPlayback(id, f, { navigated: false });
-        });
-
-        coverEl.appendChild(previewBtn);
+        coverEl.append(dimOverlay, previewBtn);
 
         const liveAudio = window._osuFavAudio;
         if (liveAudio && liveAudio._npCurrentId === String(id)) {
@@ -8083,36 +5916,19 @@ function makeDropdown(options, initial, onChange) {
           liveAudio._activeBar = progressBar;
           liveAudio._activeDim = dimOverlay;
           const playing = !liveAudio.paused && !liveAudio.ended;
-          previewBtn._playing = playing;
-          previewBtn.innerHTML = playing ? pauseSVG() : playSVG();
-          if (playing) {
-            previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-            previewBtn.style.borderColor = "var(--osu-fav-accent)";
-            previewBtn.style.color = "var(--osu-fav-accent)";
-            progressWrap.style.display = "block";
-            dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-            const pct = liveAudio.duration ? (liveAudio.currentTime / liveAudio.duration) * 100 : 0;
-            progressBar.style.width = pct + "%";
-          }
+          setCardPlayVisual(previewBtn, playing ? dimOverlay : null, playing ? progressWrap : null, playing);
+          if (playing) progressBar.style.width = (liveAudio.duration ? (liveAudio.currentTime / liveAudio.duration) * 100 : 0) + "%";
         }
 
-        actions.append(openLink, downloadLink, removeBtn);
-        card.append(coverEl, info, actions);
+        const card = el("div", { cls: "olf-card" }, coverEl, info, actions);
+        card.dataset.favId = id;
+        const prewarm = () => prewarmCachedPreview(previewUrl);
+        ["mouseenter", "pointerdown", "focusin"].forEach((ev) => card.addEventListener(ev, prewarm, { once: true }));
         return card;
       };
 
-      const CHUNK_SIZE = 25;
-      const renderToken = renderList._token;
-      let cursor = 0;
-      let scrollRestored = savedScroll <= 0;
-      const tryRestoreScroll = (finished) => {
-        if (scrollRestored) return;
-        const maxScroll = listEl.scrollHeight - listEl.clientHeight;
-        if (maxScroll < savedScroll && !finished) return;
-        listEl.scrollTop = Math.min(savedScroll, Math.max(0, maxScroll));
-        scrollRestored = true;
-        lastListScrollTop = listEl.scrollTop;
-      };
+      const CHUNK_SIZE = 25, renderToken = renderList._token;
+      let cursor = 0, scrollRestored = savedScroll <= 0;
       const renderChunk = () => {
         if (renderList._token !== renderToken) return;
         const end = Math.min(cursor + CHUNK_SIZE, entries.length);
@@ -8120,73 +5936,53 @@ function makeDropdown(options, initial, onChange) {
         for (; cursor < end; cursor++) chunk.appendChild(buildCard(entries[cursor]));
         listEl.appendChild(chunk);
         const finished = cursor >= entries.length;
-        tryRestoreScroll(finished);
+        if (!scrollRestored) {
+          const maxScroll = listEl.scrollHeight - listEl.clientHeight;
+          if (maxScroll >= savedScroll || finished) {
+            listEl.scrollTop = Math.min(savedScroll, Math.max(0, maxScroll));
+            scrollRestored = true;
+            lastListScrollTop = listEl.scrollTop;
+          }
+        }
         if (finished) {
           renderList._rebuilding = false;
           renderList._lastGoodScroll = listEl.scrollTop;
-        }
-        if (!finished) requestAnimationFrame(renderChunk);
+        } else requestAnimationFrame(renderChunk);
       };
-      if (entries.length) requestAnimationFrame(renderChunk);
+      requestAnimationFrame(renderChunk);
     }
 
-    let lastListScrollTop = 0;
-    let searchBarCollapsed = false;
     function updateMobileSearchBar() {
+      if (settingsOpen) return;
       const isMobile = window.matchMedia("(max-width: 600px)").matches;
       if (!isMobile) {
-        searchInput.style.maxHeight = "40px";
-        searchInput.style.opacity = "1";
-        searchInput.style.marginBottom = "0";
-        searchInput.style.paddingTop = "6px";
-        searchInput.style.paddingBottom = "6px";
-        searchInput.style.borderWidth = "1px";
-        searchInput.style.pointerEvents = "auto";
-        header.style.height = "100px";
-        header.style.maxHeight = "100px";
-        header.style.paddingTop = "10px";
-        header.style.paddingBottom = "8px";
-        headerTop.style.marginBottom = "8px";
         searchBarCollapsed = false;
-        return;
+      } else {
+        const scrollTop = listEl.scrollTop;
+        if (scrollTop <= 4 || scrollTop < lastListScrollTop - 2) searchBarCollapsed = false;
+        else if (scrollTop > lastListScrollTop + 2) searchBarCollapsed = true;
+        lastListScrollTop = scrollTop;
       }
-
-      const scrollTop = listEl.scrollTop;
-      const scrollingDown = scrollTop > lastListScrollTop + 2;
-      const scrollingUp = scrollTop < lastListScrollTop - 2;
-      if (scrollTop <= 4 || scrollingUp) searchBarCollapsed = false;
-      else if (scrollingDown) searchBarCollapsed = true;
-      lastListScrollTop = scrollTop;
-
-      searchInput.style.maxHeight = searchBarCollapsed ? "0" : "40px";
-      searchInput.style.opacity = searchBarCollapsed ? "0" : "1";
-      searchInput.style.marginBottom = searchBarCollapsed ? "-1px" : "0";
-      searchInput.style.paddingTop = searchBarCollapsed ? "0" : "6px";
-      searchInput.style.paddingBottom = searchBarCollapsed ? "0" : "6px";
-      searchInput.style.borderWidth = searchBarCollapsed ? "0" : "1px";
-      searchInput.style.pointerEvents = searchBarCollapsed ? "none" : "auto";
-
-      const headerHeight = searchBarCollapsed ? "54px" : "100px";
-      header.style.height = headerHeight;
-      header.style.maxHeight = headerHeight;
-      header.style.paddingTop = "10px";
-      header.style.paddingBottom = "8px";
-      headerTop.style.marginBottom = searchBarCollapsed ? "0" : "8px";
+      const c = isMobile && searchBarCollapsed;
+      Object.assign(searchInput.style, {
+        maxHeight: c ? "0" : "40px", opacity: c ? "0" : "1", marginBottom: c ? "-1px" : "0",
+        paddingTop: c ? "0" : "6px", paddingBottom: c ? "0" : "6px", borderWidth: c ? "0" : "1px",
+        pointerEvents: c ? "none" : "auto",
+      });
+      const hh = c ? "54px" : "100px";
+      Object.assign(header.style, { height: hh, maxHeight: hh, paddingTop: "10px", paddingBottom: "8px" });
+      headerTop.style.marginBottom = c ? "0" : "8px";
     }
     listEl.addEventListener("scroll", updateMobileSearchBar, { passive: true });
     window.addEventListener("resize", updateMobileSearchBar);
 
-    const bottomBar = document.createElement("div");
-    bottomBar.id = "osu-fav-bottom-bar";
-    bottomBar.style.cssText =
-      "position:absolute;left:0;right:0;bottom:0;z-index:20;overflow:hidden;" +
-      "background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);" +
-      "padding-bottom:0;box-sizing:border-box;min-height:0;height:auto;";
-    bottomBar.append(nowPlayingBar, footer);
+    const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
     panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
     document.body.appendChild(panel);
+    unpinPanelViewport = pinToVisualViewport(panel);
     panel._osuFavRefresh = renderList;
     renderList();
+
     if (_session) {
       if (searchQuery) searchInput.value = searchQuery;
       if (settingsOpen) setView(true);
@@ -8194,25 +5990,22 @@ function makeDropdown(options, initial, onChange) {
         const trySessionScroll = () => {
           if (panel._osuFavRenderCount && listEl.scrollHeight - listEl.clientHeight >= _sessionScrollTop) {
             listEl.scrollTop = _sessionScrollTop;
-          } else if (panel._osuFavRenderCount < 20) {
-            requestAnimationFrame(trySessionScroll);
-          }
+          } else if (panel._osuFavRenderCount < 20) requestAnimationFrame(trySessionScroll);
         };
         requestAnimationFrame(trySessionScroll);
       }
     }
-    listEl.addEventListener("scroll", _throttledPersistPanelState, { passive: true });
+
+    listEl.addEventListener("scroll", throttledPersistPanelState, { passive: true });
     flushOnPageHide(persistPanelState);
     persistPanelState();
     updateFooterStatus();
-        updateMobileSearchBar();
+    updateMobileSearchBar();
 
     if (autoUpdateChecksEnabled()) {
       const currentVersion = getCurrentVersion();
-      checkVersionUpdate(true).then((latestVersion) => {
-        if (latestVersion && isNewerVersion(currentVersion, latestVersion)) {
-          showPanelUpdateOverlay(latestVersion);
-        }
+      checkVersionUpdate(true).then((latest) => {
+        if (latest && isNewerVersion(currentVersion, latest)) showPanelUpdateOverlay(latest);
       });
     }
   }
@@ -8238,14 +6031,8 @@ function makeDropdown(options, initial, onChange) {
         _panelRefreshForced = false;
         return;
       }
-      if (!forceThisRender && current === panel && (current._osuFavRenderCount || 0) !== countAtQueueTime) {
-        return;
-      }
-      try {
-        current._osuFavRefresh();
-      } catch (e) {
-        console.warn("[osu-local-favorites] panel refresh failed:", e);
-      }
+      if (!forceThisRender && current === panel && (current._osuFavRenderCount || 0) !== countAtQueueTime) return;
+      try { current._osuFavRefresh(); } catch (e) { console.warn("[osu-local-favorites] panel refresh failed:", e); }
       const rerunForced = _panelRefreshForced;
       _panelRefreshForced = false;
       if (rerunForced) refreshFavoritesPanel(true);
@@ -8261,30 +6048,20 @@ function makeDropdown(options, initial, onChange) {
       GM_registerMenuCommand("View Local Favorites", showFavoritesPanel);
       GM_registerMenuCommand("Check for Updates", () => {
         showOsuFavToast("Checking for updates...");
-        checkVersionUpdate(true).then((latestVersion) => {
-          const currentVersion = getCurrentVersion();
-          if (latestVersion && isNewerVersion(currentVersion, latestVersion)) {
-            const panel = document.getElementById("osu-local-fav-panel");
-            if (!panel) {
-              showFavoritesPanel();
-            } else {
-              panel.remove();
-              showFavoritesPanel();
-            }
-            showOsuFavToast(`New version v${latestVersion} is available!`);
-            window.open(
-              "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-              "_blank",
-            );
+        checkVersionUpdate(true).then((latest) => {
+          const current = getCurrentVersion();
+          if (latest && isNewerVersion(current, latest)) {
+            if (document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
+            showFavoritesPanel();
+            showOsuFavToast(`New version v${latest} is available!`);
+            window.open(UPDATE_SCRIPT_URL, "_blank");
           } else {
-            showOsuFavToast(`You are up to date! (v${currentVersion})`);
+            showOsuFavToast(`You are up to date! (v${current})`);
           }
         });
       });
     } else {
-      console.warn(
-        "[osu-local-favorites] GM_registerMenuCommand not supported by this userscript manager - menu commands disabled",
-      );
+      console.warn("[osu-local-favorites] GM_registerMenuCommand not supported - menu commands disabled");
     }
   } catch (e) {
     console.warn("[osu-local-favorites] menu command registration failed:", e);
@@ -8292,205 +6069,107 @@ function makeDropdown(options, initial, onChange) {
   // ━━━━━━━━━━ src/ui/guest-fallback.js ━━━━━━━━━━
 
   function addGuestFavoriteButton() {
-    const path = location.pathname;
-    if (!path.match(/^\/beatmapsets\/\d+/)) return;
+    if (!/^\/beatmapsets\/\d+/.test(location.pathname)) return;
     if (document.getElementById("osu-local-guest-fav-btn")) return;
-
     const bmid = getBeatmapId();
     if (!bmid) return;
+    if (document.querySelector(
+      '[class*="-square-favourite"], [class*="-square-unfavourite"], ' +
+      "button[data-orig-title='favourite this beatmap'], button[data-orig-title='unfavourite this beatmap'], " +
+      "button[title='favourite this beatmap'], button[title='unfavourite this beatmap']",
+    )) return;
 
-    if (
-      document.querySelector('[class*="-square-favourite"]') ||
-      document.querySelector('[class*="-square-unfavourite"]') ||
-      document.querySelector("button[data-orig-title='favourite this beatmap']") ||
-      document.querySelector("button[data-orig-title='unfavourite this beatmap']") ||
-      document.querySelector("button[title='favourite this beatmap']") ||
-      document.querySelector("button[title='unfavourite this beatmap']")
-    ) return;
-
-    const anchor =
-      document.querySelector(".beatmapset-header__buttons") ||
-      document.querySelector(".beatmapset-header__actions") ||
-      document.querySelector("[class*='beatmapset-header__actions']") ||
-      document.querySelector(".beatmapset__header .beatmapset-header__details") ||
-      document.querySelector(".beatmapset__header") ||
-      document.querySelector(".beatmapset-info") ||
-      null;
-
+    const anchor = document.querySelector(
+      ".beatmapset-header__buttons, .beatmapset-header__actions, [class*='beatmapset-header__actions'], " +
+      ".beatmapset__header .beatmapset-header__details, .beatmapset__header, .beatmapset-info",
+    );
     if (!anchor) return;
 
     const fav = isFavorited(bmid);
-
     const btn = document.createElement("button");
     btn.id = "osu-local-guest-fav-btn";
     btn.type = "button";
-    btn.className =
-      "btn-osu-big btn-osu-big--beatmapset-header-square " +
-      "btn-osu-big--beatmapset-header-square-favourite";
-    btn.setAttribute(
-      "data-orig-title",
-      fav ? "remove from local favorites" : "save to local favorites"
-    );
+    btn.className = "btn-osu-big btn-osu-big--beatmapset-header-square btn-osu-big--beatmapset-header-square-favourite";
     btn.innerHTML =
-      '<span class="btn-osu-big__content btn-osu-big__content--center">' +
-      '<span class="btn-osu-big__icon">' +
-      '<span class="fa fa-fw">' +
-      '<span class="' + (fav ? "fas" : "far") + ' fa-heart" style="color:var(--osu-fav-heart-color)"></span>' +
-      '</span>' +
-      '</span>' +
-      '</span>';
+      '<span class="btn-osu-big__content btn-osu-big__content--center"><span class="btn-osu-big__icon">' +
+      '<span class="fa fa-fw"><span class="fa-heart"></span></span></span></span>';
+    setGuestButtonState(btn, fav);
 
     btn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const nowFav = toggleFavorite(bmid, null);
+      setGuestButtonState(btn, toggleFavorite(bmid, null));
       btn.style.transform = "scale(1.15)";
       btn.style.transition = "transform 0.1s";
       setTimeout(() => { btn.style.transform = "scale(1)"; }, 120);
-      const heart = btn.querySelector(".fa-heart");
-      if (heart) {
-        heart.classList.toggle("far", !nowFav);
-        heart.classList.toggle("fas", nowFav);
-        heart.style.color = "var(--osu-fav-heart-color)";
-      }
-      btn.setAttribute(
-        "data-orig-title",
-        nowFav ? "remove from local favorites" : "save to local favorites"
-      );
     });
 
     anchor.insertBefore(btn, anchor.firstChild);
   }
   // ━━━━━━━━━━ src/ui/guest-downloads.js ━━━━━━━━━━
 
+  function makeBeatmapBigLink(href, top, bottom, extraClass = "", newTab = false) {
+    const a = document.createElement("a");
+    a.className = "btn-osu-big btn-osu-big--beatmapset-header " + extraClass;
+    a.href = href;
+    if (newTab) {
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.setAttribute("data-turbolinks", "false");
+    }
+    a.innerHTML =
+      `<span class="btn-osu-big__content"><span class="btn-osu-big__left">` +
+      `<span class="btn-osu-big__text-top">${top}</span>` +
+      (bottom ? `<span class="btn-osu-big__text-bottom">${bottom}</span>` : "") +
+      `</span><span class="btn-osu-big__icon"><span class="fa fa-fw"><span class="fas fa-download"></span></span></span></span>`;
+    return a;
+  }
+
   function enableGuestDownloads() {
     document.querySelectorAll("span.beatmapset-panel__menu-item").forEach((span) => {
       if (span.dataset.osuDlFixed) return;
-
-      const hasDownloadIcon = span.querySelector(".fa-file-download, .fa-download");
-      const titleAttr = (
-        span.getAttribute("data-orig-title") ||
-        span.getAttribute("title") ||
-        ""
-      ).toLowerCase();
-
-      const isDisabledDownload =
-        hasDownloadIcon ||
-        titleAttr.includes("download") ||
-        titleAttr.includes("sign in before downloading");
-
-      if (!isDisabledDownload) return;
-
+      const title = (span.getAttribute("data-orig-title") || span.getAttribute("title") || "").toLowerCase();
+      if (!span.querySelector(".fa-file-download, .fa-download") && !title.includes("download") && !title.includes("sign in before downloading")) return;
       const ctx = resolveBeatmapContext(span);
-      if (!ctx.beatmapId) {
-        return;
-      }
+      if (!ctx.beatmapId) return;
 
       const a = document.createElement("a");
       a.className = "beatmapset-panel__menu-item";
       a.href = `https://osu.ppy.sh/beatmapsets/${ctx.beatmapId}/download`;
       a.setAttribute("data-orig-title", "download with video");
       a.title = "download with video";
-
-      if (span.getAttribute("data-hasqtip"))
-        a.setAttribute("data-hasqtip", span.getAttribute("data-hasqtip"));
-      if (span.getAttribute("aria-describedby"))
-        a.setAttribute("aria-describedby", span.getAttribute("aria-describedby"));
-
+      ["data-hasqtip", "aria-describedby"].forEach((attr) => {
+        const v = span.getAttribute(attr);
+        if (v) a.setAttribute(attr, v);
+      });
       a.innerHTML = span.innerHTML;
       span.replaceWith(a);
     });
 
     const bmid = getBeatmapId();
-    if (!bmid) return;
-
-    const downloadLinksExist = !!document.querySelector(
-      `.beatmapset-header__buttons a[href*="/download"]`
-    );
-    if (downloadLinksExist) return;
-
-    const signInBtn = Array.from(document.querySelectorAll("button.btn-osu-big")).find((btn) => {
-      const text = (btn.textContent || "").toLowerCase();
-      return text.includes("sign in") && text.includes("access more features");
+    if (!bmid || document.querySelector('.beatmapset-header__buttons a[href*="/download"]')) return;
+    const signInBtn = [...document.querySelectorAll("button.btn-osu-big")].find((btn) => {
+      const t = (btn.textContent || "").toLowerCase();
+      return t.includes("sign in") && t.includes("access more features");
     });
-
     if (!signInBtn) return;
 
-    const aWithVideo = document.createElement("a");
-    aWithVideo.className = "btn-osu-big btn-osu-big--beatmapset-header ";
-    aWithVideo.href = `https://osu.ppy.sh/beatmapsets/${bmid}/download`;
-    aWithVideo.innerHTML =
-      '<span class="btn-osu-big__content">' +
-      '<span class="btn-osu-big__left">' +
-      '<span class="btn-osu-big__text-top">Download</span>' +
-      '<span class="btn-osu-big__text-bottom">with Video</span>' +
-      '</span>' +
-      '<span class="btn-osu-big__icon">' +
-      '<span class="fa fa-fw">' +
-      '<span class="fas fa-download"></span>' +
-      '</span>' +
-      '</span>' +
-      '</span>';
-
-    const aNoVideo = document.createElement("a");
-    aNoVideo.className = "btn-osu-big btn-osu-big--beatmapset-header ";
-    aNoVideo.href = `https://osu.ppy.sh/beatmapsets/${bmid}/download?noVideo=1`;
-    aNoVideo.innerHTML =
-      '<span class="btn-osu-big__content">' +
-      '<span class="btn-osu-big__left">' +
-      '<span class="btn-osu-big__text-top">Download</span>' +
-      '<span class="btn-osu-big__text-bottom">without Video</span>' +
-      '</span>' +
-      '<span class="btn-osu-big__icon">' +
-      '<span class="fa fa-fw">' +
-      '<span class="fas fa-download"></span>' +
-      '</span>' +
-      '</span>' +
-      '</span>';
-
-    signInBtn.replaceWith(aWithVideo, aNoVideo);
-  }
-
-  function isOsuPlusMirrorsPresent() {
-    return !!document.querySelector(".js-beatmapset-download-link");
-  }
-
-  function makeNativeStyleLink(url, topName, bottomName) {
-    const a = document.createElement("a");
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.setAttribute("data-turbolinks", "false");
-    a.className = "btn-osu-big btn-osu-big--beatmapset-header osu-fav-mirror-link";
-    a.innerHTML =
-      '<span class="btn-osu-big__content">' +
-      '<span class="btn-osu-big__left">' +
-      `<span class="btn-osu-big__text-top">${topName}</span>` +
-      (bottomName ? `<span class="btn-osu-big__text-bottom">${bottomName}</span>` : "") +
-      "</span>" +
-      '<span class="btn-osu-big__icon"><span class="fa-fw"><i class="fas fa-download"></i></span></span>' +
-      "</span>";
-    return a;
+    signInBtn.replaceWith(
+      makeBeatmapBigLink(`https://osu.ppy.sh/beatmapsets/${bmid}/download`, "Download", "with Video"),
+      makeBeatmapBigLink(`https://osu.ppy.sh/beatmapsets/${bmid}/download?noVideo=1`, "Download", "without Video"),
+    );
   }
 
   function injectMirrorButtons() {
     const bmid = getBeatmapId();
     if (!bmid) return;
-
     const existing = document.getElementById("osu-fav-mirror-row");
-
-    if (isOsuPlusMirrorsPresent()) {
-      if (existing) existing.remove();
-      return;
-    }
+    if (document.querySelector(".js-beatmapset-download-link")) return existing?.remove();
 
     const enabledMirrors = MIRRORS.filter(isMirrorEnabled);
-    if (enabledMirrors.length === 0) {
-      if (existing) existing.remove();
-      return;
-    }
+    if (!enabledMirrors.length) return existing?.remove();
     if (existing && existing.dataset.beatmapsetId === String(bmid)) return;
-    if (existing) existing.remove();
+    existing?.remove();
 
     const moreContainer = document.querySelector(".beatmapset-header__more");
     const buttonsContainer = document.querySelector(".beatmapset-header__buttons");
@@ -8500,77 +6179,55 @@ function makeDropdown(options, initial, onChange) {
     row.id = "osu-fav-mirror-row";
     row.dataset.beatmapsetId = String(bmid);
     row.style.cssText = "display:contents";
-
-    enabledMirrors.forEach((mirror) => {
-      mirror.variants(bmid).forEach((variant) => {
-        row.appendChild(makeNativeStyleLink(variant.url, variant.top, variant.bottom));
-      });
-    });
-
-    if (moreContainer) {
-      moreContainer.before(row);
-    } else {
-      buttonsContainer.appendChild(row);
-    }
+    enabledMirrors.forEach((m) =>
+      m.variants(bmid).forEach((v) => row.appendChild(makeBeatmapBigLink(v.url, v.top, v.bottom, "osu-fav-mirror-link", true))),
+    );
+    if (moreContainer) moreContainer.before(row);
+    else buttonsContainer.appendChild(row);
   }
   // ━━━━━━━━━━ src/core/toast.js ━━━━━━━━━━
 
-  function showOsuFavToast(msg, rightOffset = "20px") {
-    const t = document.createElement("div");
-    Object.assign(t.style, {
-      position: "fixed",
-      bottom: "20px",
-      right: rightOffset,
-      zIndex: "100001",
-      background: "var(--osu-fav-divider)",
-      border: "1px solid var(--osu-fav-border-strong)",
-      borderRadius: "4px",
-      padding: "7px 14px",
-      fontSize: "12px",
-      color: "var(--osu-fav-text)",
-      boxShadow: "0 2px 8px rgba(0,0,0,.5)",
-      pointerEvents: "none",
-      transition: "opacity 0.2s ease",
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  function showOsuFavToast(msg, rightOffset = "20px", options = {}) {
+    if (!document.body) return;
+    ensurePanelStyles();
+    const isError = options.variant === "error";
+    const duration = Number.isFinite(options.duration) ? options.duration : (isError ? 4000 : 2500);
+    const t = el("div", {
+      cls: isError ? "olf-toast olf-toast--err" : "olf-toast",
+      css: `right:${rightOffset}`,
+      text: isError ? "⚠ Error: " + msg : msg,
     });
-    t.textContent = msg;
     document.body.appendChild(t);
     setTimeout(() => {
       t.style.opacity = "0";
       setTimeout(() => t.remove(), 200);
-    }, 2500);
+    }, duration);
   }
   // ━━━━━━━━━━ src/data/version-check.js ━━━━━━━━━━
 
   const AUTO_UPDATE_CHECK_KEY = "osu_auto_update_checks";
+  const UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/refs/heads/main/dist/osu-local-favorites.user.js";
 
-  function autoUpdateChecksEnabled() {
-    return GM_getValue(AUTO_UPDATE_CHECK_KEY, true);
-  }
+  const autoUpdateChecksEnabled = () => GM_getValue(AUTO_UPDATE_CHECK_KEY, true);
 
   function getCurrentVersion() {
-    if (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) {
-      return GM_info.script.version;
-    }
+    if (typeof GM_info !== "undefined" && GM_info.script?.version) return GM_info.script.version;
     try {
-      const scripts = document.querySelectorAll("script");
-      for (const s of scripts) {
+      for (const s of document.querySelectorAll("script")) {
         const v = (s.textContent || "").match(/@version\s+([0-9.]+)/);
         if (v) return v[1];
       }
-    } catch (_) { }
+    } catch (_) {}
     return "0.0.0";
   }
 
   function isNewerVersion(current, latest) {
     if (!current || !latest) return false;
-    const cParts = current.split(".").map((n) => parseInt(n, 10) || 0);
-    const lParts = latest.split(".").map((n) => parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(cParts.length, lParts.length); i++) {
-      const c = cParts[i] || 0;
-      const l = lParts[i] || 0;
-      if (l > c) return true;
-      if (c > l) return false;
+    const c = current.split(".").map((n) => parseInt(n, 10) || 0);
+    const l = latest.split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(c.length, l.length); i++) {
+      if ((l[i] || 0) > (c[i] || 0)) return true;
+      if ((c[i] || 0) > (l[i] || 0)) return false;
     }
     return false;
   }
@@ -8578,149 +6235,99 @@ function makeDropdown(options, initial, onChange) {
   function checkVersionUpdate(force = false) {
     const currentVersion = getCurrentVersion();
     const lastCheck = GM_getValue("osu_last_version_check", 0);
-    const checkInterval = 12 * 60 * 60 * 1000;
-
-    if (!force && Date.now() - lastCheck < checkInterval) {
+    if (!force && Date.now() - lastCheck < 12 * 60 * 60 * 1000) {
       return Promise.resolve(GM_getValue("osu_latest_version", null));
     }
-
     return new Promise((resolve) => {
-      if (typeof GM_xmlhttpRequest === "undefined") {
-        resolve(null);
-        return;
-      }
+      if (typeof GM_xmlhttpRequest === "undefined") return resolve(null);
       GM_xmlhttpRequest({
         method: "GET",
-        url: "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/refs/heads/main/dist/osu-local-favorites.user.js",
+        url: UPDATE_SCRIPT_URL,
         timeout: 10000,
-        onload: function (response) {
+        onload: (r) => {
           GM_setValue("osu_last_version_check", Date.now());
-          const text = response.responseText || "";
-          const header = text.slice(0, 2048);
-          const match = header.match(/@version\s+(\d+\.\d+\.\d+)/);
-          if (match) {
-            const latestVersion = match[1].trim();
-            if (isNewerVersion(currentVersion, latestVersion)) {
-              GM_setValue("osu_latest_version", latestVersion);
-              resolve(latestVersion);
-              return;
-            }
-          }
-          GM_setValue("osu_latest_version", null);
-          resolve(null);
+          const match = (r.responseText || "").slice(0, 2048).match(/@version\s+(\d+\.\d+\.\d+)/);
+          const latest = match && isNewerVersion(currentVersion, match[1].trim()) ? match[1].trim() : null;
+          GM_setValue("osu_latest_version", latest);
+          resolve(latest);
         },
-        onerror: function () {
-          resolve(null);
-        },
-        ontimeout: function () {
-          resolve(null);
-        },
+        onerror: () => resolve(null),
+        ontimeout: () => resolve(null),
       });
     });
   }
   // ━━━━━━━━━━ src/ui/update-prompt.js ━━━━━━━━━━
 
-  function showUpdatePrompt(latestVersion) {
-    const dismissed = GM_getValue("osu_dismissed_version", "");
-    if (dismissed === latestVersion) return;
-    if (document.getElementById("osu-local-update-prompt")) return;
-
-    if (!document.getElementById("osu-fav-panel-style")) {
-      const s = document.createElement("style");
-      s.id = "osu-fav-panel-style";
-      s.textContent =
-        "#osu-fav-list::-webkit-scrollbar{width:4px}" +
-        "#osu-fav-list::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}" +
-        "#osu-fav-list::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}" +
-        "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}" +
-        "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}";
-      document.head.appendChild(s);
-    }
-
-    const modal = document.createElement("div");
-    modal.id = "osu-local-update-prompt";
-    Object.assign(modal.style, {
-      position: "fixed",
-      bottom: "20px",
-      right: "20px",
-      zIndex: "100002",
-      width: "300px",
-      background: "var(--osu-fav-panel-bg)",
-      border: "1px solid var(--osu-fav-border)",
-      borderRadius: "4px",
-      color: "var(--osu-fav-text)",
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      fontSize: "13px",
-      boxShadow: "0 4px 24px rgba(0,0,0,0.6)",
-      overflow: "hidden",
-      animation: "osuFavSlideUp 0.25s ease-out",
-    });
-
-    const accentBar = document.createElement("div");
-    accentBar.style.cssText =
-      "background: var(--osu-fav-accent);padding:8px 14px;" +
-      "display:flex;align-items:center;justify-content:space-between;" +
-      "font-weight:600;font-size:12px;color:#fff;gap:8px;border-bottom:1px solid rgba(0,0,0,0.15)";
-
-    const accentLabel = document.createElement("span");
-    accentLabel.innerHTML = `New version <b>v${latestVersion}</b> available!`;
-
-    const accentClose = document.createElement("button");
-    accentClose.textContent = "✕";
-    accentClose.title = "Dismiss";
-    accentClose.style.cssText =
-      "background:none;border:none;color:#fff;cursor:pointer;font-size:12px;" +
-      "opacity:0.8;font-weight:bold;padding:0 2px;flex-shrink:0";
-    hover.props(accentClose, { opacity: "1" }, { opacity: "0.8" });
-    accentClose.addEventListener("click", () => {
-      modal.remove();
+  function createUpdateCard(latestVersion, { compact = false, onDismiss = () => {}, onUpdate = () => {} } = {}) {
+    const pad = compact ? "8px" : "10px";
+    const dismiss = () => {
       GM_setValue("osu_dismissed_version", latestVersion);
-    });
+      onDismiss();
+    };
 
-    accentBar.append(accentLabel, accentClose);
+    const close = hover.props(
+      el("button", {
+        type: "button",
+        text: "×",
+        title: "Dismiss",
+        attrs: { "aria-label": "Dismiss update" },
+        css: "background:none;border:none;color:#fff;cursor:pointer;font-size:13px;font-weight:bold;padding:0 2px;opacity:0.8;flex-shrink:0",
+        on: { click: dismiss },
+      }),
+      { opacity: "1" },
+      { opacity: "0.8" },
+    );
 
-    const body = document.createElement("div");
-    body.style.cssText = "padding:12px 14px;line-height:1.5;font-size:12px;color:var(--osu-fav-secondary-bright)";
-    body.innerHTML =
-      `<b style="color:var(--osu-fav-text)">osu! Local Favorites</b> has an update ready.<br>` +
-      `Install it now to get the latest fixes and features.`;
-
-    const footer = document.createElement("div");
-    footer.style.cssText =
-      "display:flex;justify-content:flex-end;gap:6px;padding:8px 14px;" +
-      "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
-
-    const laterBtn = document.createElement("button");
-    laterBtn.textContent = "Later";
-    laterBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
-      "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
-    hover.props(
-      laterBtn,
+    const later = hover.props(
+      el("button", {
+        type: "button",
+        text: "Later",
+        css: "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500",
+        on: { click: dismiss },
+      }),
       { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
       { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
     );
-    laterBtn.addEventListener("click", () => {
-      modal.remove();
-      GM_setValue("osu_dismissed_version", latestVersion);
-    });
 
-    const updateBtn = document.createElement("button");
-    updateBtn.textContent = "Update Now";
-    updateBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
-      "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600;transition:background 0.2s";
-    hover.props(updateBtn, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
-    updateBtn.addEventListener("click", () => {
-      window.open(
-        "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-        "_blank",
-      );
-      modal.remove();
-    });
+    const update = hover.props(
+      el("button", {
+        type: "button",
+        text: "Update Now",
+        css: "font-size:10px;padding:4px 10px;border:none;border-radius:3px;background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600",
+        on: { click: () => { window.open(UPDATE_SCRIPT_URL, "_blank"); onUpdate(); } },
+      }),
+      { background: "var(--osu-fav-accent-dark)" },
+      { background: "var(--osu-fav-accent)" },
+    );
 
-    footer.append(laterBtn, updateBtn);
-    modal.append(accentBar, body, footer);
+    return el(
+      "div",
+      { css: "width:100%;max-width:280px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:4px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.7);animation:osuFavSlideUp 0.2s ease-out" },
+      el(
+        "div",
+        { css: `background:var(--osu-fav-accent);padding:${pad} 14px;display:flex;align-items:center;justify-content:space-between;gap:8px` },
+        el("span", { css: "font-size:12px;font-weight:700;color:#fff" }, "Update available - ", el("strong", { text: `v${latestVersion}` })),
+        close,
+      ),
+      el(
+        "div",
+        { css: `padding:${compact ? "12px 14px" : "14px"};font-size:12px;color:var(--osu-fav-secondary-bright);line-height:1.5` },
+        el("strong", { css: "color:var(--osu-fav-text)", text: "osu! Local Favorites" }),
+        " has a new version ready. Install it to get the latest fixes and features.",
+      ),
+      el("div", { css: `display:flex;justify-content:flex-end;gap:6px;padding:${pad} 14px;border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)` }, later, update),
+    );
+  }
+
+  function showUpdatePrompt(latestVersion) {
+    if (GM_getValue("osu_dismissed_version", "") === latestVersion) return;
+    if (document.getElementById("osu-local-update-prompt")) return;
+    ensurePanelStyles();
+    const modal = el("div", {
+      id: "osu-local-update-prompt",
+      css: 'position:fixed;bottom:20px;right:20px;z-index:100002;width:300px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:4px;color:var(--osu-fav-text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;box-shadow:0 4px 24px rgba(0,0,0,0.6);overflow:hidden;animation:osuFavSlideUp 0.25s ease-out',
+    });
+    modal.appendChild(createUpdateCard(latestVersion, { compact: true, onDismiss: () => modal.remove(), onUpdate: () => modal.remove() }));
     document.body.appendChild(modal);
   }
   // ━━━━━━━━━━ src/core/init.js ━━━━━━━━━━
@@ -8750,122 +6357,119 @@ function makeDropdown(options, initial, onChange) {
     });
 
     injectInterceptor();
-    osuApiHandleOAuthCallback();
 
     const migrateEnrichmentQueue = () => {
       try {
         const favs = getFavorites();
-        const favsNeedingEnrichment = Object.keys(favs).filter((id) => !favs[id].metadata_enriched);
-        addManyToEnrichQueue(favsNeedingEnrichment);
+        addManyToEnrichQueue(Object.keys(favs).filter((id) => !favs[id].metadata_enriched));
         if (getEnrichQueue().length) ensureEnrichDrainerRunning();
-      } catch (e) {  }
+      } catch (_) {}
     };
-    if (typeof requestIdleCallback === "function") {
-      requestIdleCallback(migrateEnrichmentQueue, { timeout: 2500 });
-    } else {
-      setTimeout(migrateEnrichmentQueue, 1500);
+    if (typeof requestIdleCallback === "function") requestIdleCallback(migrateEnrichmentQueue, { timeout: 2500 });
+    else setTimeout(migrateEnrichmentQueue, 1500);
+
+    function syncPageUI(withHeart = false) {
+      refreshButtons();
+      if (!document.getElementById("osu-local-fav-ind")) ensureHeartIndicator();
+      addFavoriteAllButtons();
+      addGuestFavoriteButton();
+      if (withHeart) updateFloatingHeart();
+      enableGuestDownloads();
+      injectMirrorButtons();
     }
 
-    if (typeof GM_addValueChangeListener === "function") {
+    function listenGM(key, handler) {
+      if (typeof GM_addValueChangeListener !== "function") return false;
       try {
-        GM_addValueChangeListener(STORAGE_KEY, (_key, _oldVal, newVal, remote) => {
-          if (!remote) return;
-
-          invalidateFavoritesCache(newVal);
-          invalidateCollectionsCache();
-
-          updateFloatingHeart();
-
-          refreshFavoritesPanel(true);
-
-          document.querySelectorAll("[data-osu-fav-checked]").forEach((btn) => {
-            btn.removeAttribute("data-osu-fav-checked");
-          });
-          refreshButtons();
+        GM_addValueChangeListener(key, (_k, _old, newVal, remote) => {
+          if (remote) handler(newVal);
         });
+        return true;
       } catch (e) {
         console.warn("[osu-local-favorites] cross-tab sync unavailable:", e);
+        return false;
       }
-    } else {
-      console.warn(
-        "[osu-local-favorites] GM_addValueChangeListener not supported by this userscript manager - cross-tab sync disabled",
-      );
     }
 
-    let crossTabSyncTimer1 = null;
-    let crossTabSyncTimer2 = null;
-    function settleCrossTabSync(changedKey) {
-      const apply = () => {
-        if (changedKey === STORAGE_KEY) {
-          invalidateFavoritesCache();
-          refreshFavoritesPanel(true);
-          return;
-        }
-        if (changedKey === COLLECTIONS_KEY) {
-          invalidateCollectionsCache();
-          refreshFavoritesPanel(true);
-        }
-      };
-
-      if (changedKey === STORAGE_KEY) {
-        if (crossTabSyncTimer1) clearTimeout(crossTabSyncTimer1);
-        if (crossTabSyncTimer2) clearTimeout(crossTabSyncTimer2);
-        crossTabSyncTimer1 = setTimeout(() => {
-          crossTabSyncTimer1 = null;
-          apply();
-          crossTabSyncTimer2 = setTimeout(() => {
-            crossTabSyncTimer2 = null;
-            apply();
-          }, 350);
-        }, 75);
-        return;
-      }
-
-      apply();
+    if (!listenGM(STORAGE_KEY, (newVal) => {
+      invalidateFavoritesCache(newVal);
+      invalidateCollectionsCache();
+      updateFloatingHeart();
+      refreshFavoritesPanel(true);
+      invalidateButtonMarkers();
+      refreshButtons();
+    })) {
+      console.warn("[osu-local-favorites] GM_addValueChangeListener unavailable - cross-tab sync limited");
     }
+    listenGM(COLLECTIONS_KEY, () => {
+      invalidateCollectionsCache();
+      refreshFavoritesPanel(true);
+    });
+    [
+      THEME_ACCENT_KEY, THEME_HEART_KEY, THEME_IDLE_OPACITY_KEY,
+      THEME_IDLE_DIM_KEY, THEME_HOVER_DIM_KEY, THEME_ACTIVE_OPACITY_KEY,
+    ].forEach((k) => listenGM(k, applyTheme));
 
+    let crossTabTimer1 = null;
+    let crossTabTimer2 = null;
     function handleCrossTabSignal(changedKey) {
-      if (changedKey !== STORAGE_KEY && changedKey !== COLLECTIONS_KEY) return;
-      settleCrossTabSync(changedKey);
+      const apply = () => {
+        if (changedKey === STORAGE_KEY) invalidateFavoritesCache();
+        else if (changedKey === COLLECTIONS_KEY) invalidateCollectionsCache();
+        else return;
+        refreshFavoritesPanel(true);
+      };
+      if (changedKey === STORAGE_KEY) {
+        clearTimeout(crossTabTimer1);
+        clearTimeout(crossTabTimer2);
+        crossTabTimer1 = setTimeout(() => {
+          apply();
+          crossTabTimer2 = setTimeout(apply, 350);
+        }, 75);
+      } else if (changedKey === COLLECTIONS_KEY) {
+        apply();
+      }
     }
 
     window.addEventListener("storage", (e) => {
-      if (e.key !== _GM_CROSS_TAB_SYNC_KEY || !e.newValue) return;
-      const changedKey = String(e.newValue).split("|", 1)[0];
-      handleCrossTabSignal(changedKey);
+      if (e.key === _GM_CROSS_TAB_SYNC_KEY && e.newValue) {
+        handleCrossTabSignal(String(e.newValue).split("|", 1)[0]);
+      }
     });
-
     try {
       if (typeof BroadcastChannel === "function") {
-        const crossTabChannel = new BroadcastChannel(_GM_CROSS_TAB_CHANNEL);
-        if (typeof crossTabChannel.unref === "function") crossTabChannel.unref();
-        crossTabChannel.addEventListener("message", (e) => {
-          const changedKey = e && e.data ? String(e.data.key || "") : "";
-          handleCrossTabSignal(changedKey);
-        });
+        const ch = new BroadcastChannel(_GM_CROSS_TAB_CHANNEL);
+        if (typeof ch.unref === "function") ch.unref();
+        ch.addEventListener("message", (e) => handleCrossTabSignal(e && e.data ? String(e.data.key || "") : ""));
       }
-    } catch (e) {
-    }
+    } catch (_) {}
 
     let fingerprintWhenHidden = null;
     let collectionsSnapshotWhenHidden = null;
-    function collectionsSnapshot() {
+    const collectionsSnapshot = () => {
       try {
         const cols = getCollections();
-        return Object.keys(cols)
-          .sort()
-          .map((id) => id + ":" + (cols[id] && Array.isArray(cols[id].ids) ? cols[id].ids.length : 0) + ":" + ((cols[id] && cols[id].name) || ""))
-          .join("|");
-      } catch (e) {
-        return null;
-      }
-    }
+        return JSON.stringify(Object.keys(cols).sort().map((id) => {
+          const c = cols[id] || {};
+          return [id, c.name || "", Array.isArray(c.ids) ? c.ids : []];
+        }));
+      } catch (_) { return null; }
+    };
+
     document.addEventListener("visibilitychange", () => {
+      const audio = window._osuFavAudio;
+      if (audio && !audio.paused && !audio.ended && audio._npCurrentId) {
+        setMediaSessionMetadata(audio);
+        setMediaSessionPlaybackState("playing");
+        if (typeof audio._updateMediaSessionPositionState === "function") audio._updateMediaSessionPositionState();
+      }
+
       if (document.hidden) {
         fingerprintWhenHidden = favoritesFingerprint();
         collectionsSnapshotWhenHidden = collectionsSnapshot();
         return;
       }
+
       const favsBefore = fingerprintWhenHidden;
       const colsBefore = collectionsSnapshotWhenHidden;
       fingerprintWhenHidden = null;
@@ -8874,59 +6478,18 @@ function makeDropdown(options, initial, onChange) {
       reloadFavoritesQuietly();
       invalidateCollectionsCache();
 
-      const changed =
-        favsBefore === null ||
-        favsBefore !== favoritesFingerprint() ||
-        colsBefore !== collectionsSnapshot();
-      if (!changed) return;
-
-      refreshFavoritesPanel(true);
-      updateFloatingHeart();
+      if (favsBefore === null || favsBefore !== favoritesFingerprint() || colsBefore !== collectionsSnapshot()) {
+        refreshFavoritesPanel(true);
+        updateFloatingHeart();
+      }
+      syncPageUI(true);
     });
 
-    if (typeof GM_addValueChangeListener === "function") {
-      try {
-        GM_addValueChangeListener(COLLECTIONS_KEY, (_key, _oldVal, _newVal, remote) => {
-          if (!remote) return;
-          invalidateCollectionsCache();
-          refreshFavoritesPanel(true);
-        });
-      } catch (e) {
-        console.warn("[osu-local-favorites] collections cross-tab sync unavailable:", e);
-      }
-    }
-
-    if (typeof GM_addValueChangeListener === "function") {
-      try {
-        [
-          THEME_ACCENT_KEY,
-          THEME_HEART_KEY,
-          THEME_IDLE_OPACITY_KEY,
-          THEME_IDLE_DIM_KEY,
-          THEME_HOVER_DIM_KEY,
-          THEME_ACTIVE_OPACITY_KEY,
-        ].forEach((key) => {
-          GM_addValueChangeListener(key, (_key, _oldVal, _newVal, remote) => {
-            if (remote) applyTheme();
-          });
-        });
-      } catch (e) {
-        console.warn("[osu-local-favorites] theme cross-tab sync unavailable:", e);
-      }
-    }
-
-    ensureHeartIndicator();
-    addFavoriteAllButtons();
-    addGuestFavoriteButton();
-    enableGuestDownloads();
-    injectMirrorButtons();
+    syncPageUI(false);
 
     if (autoUpdateChecksEnabled()) {
-      checkVersionUpdate().then((latestVersion) => {
-        const currentVersion = getCurrentVersion();
-        if (latestVersion && isNewerVersion(currentVersion, latestVersion)) {
-          showUpdatePrompt(latestVersion);
-        }
+      checkVersionUpdate().then((latest) => {
+        if (latest && isNewerVersion(getCurrentVersion(), latest)) showUpdatePrompt(latest);
       });
     }
 
@@ -8935,15 +6498,7 @@ function makeDropdown(options, initial, onChange) {
       if (timer) return;
       timer = setTimeout(() => {
         timer = null;
-        if (document.hidden) return;
-        refreshButtons();
-        if (!document.getElementById("osu-local-fav-ind"))
-          ensureHeartIndicator();
-        addFavoriteAllButtons();
-        addGuestFavoriteButton();
-        updateFloatingHeart();
-        enableGuestDownloads();
-        injectMirrorButtons();
+        if (!document.hidden) syncPageUI(true);
       }, 600);
     };
 
@@ -8957,135 +6512,69 @@ function makeDropdown(options, initial, onChange) {
     attachMainObserver();
 
     let restorePanelAfterNavigation = false;
-
-    function rememberPanelBeforeNavigation() {
+    const rememberPanelBeforeNavigation = () => {
       restorePanelAfterNavigation = !!document.getElementById("osu-local-fav-panel");
-    }
-
-    window.addEventListener("popstate", () => {
-      rememberPanelBeforeNavigation();
-      setTimeout(hardResync, 0);
-    });
+    };
 
     function hardResync() {
       const panelWasOpen = restorePanelAfterNavigation || !!document.getElementById("osu-local-fav-panel");
       restorePanelAfterNavigation = false;
 
       const existingPanel = document.getElementById("osu-local-fav-panel");
-      if (existingPanel && typeof existingPanel._osuFavRefresh !== "function") {
-        existingPanel.remove();
-      }
+      if (existingPanel && typeof existingPanel._osuFavRefresh !== "function") existingPanel.remove();
 
       ["osu-local-fav-ind", "osu-local-guest-fav-btn", "osu-fav-mirror-row", "osu-fav-dl-menu"]
-        .forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.remove();
-        });
-      document.querySelectorAll(".osu-fav-all-btn").forEach((el) => el.remove());
+        .forEach((id) => document.getElementById(id)?.remove());
+      document.querySelectorAll(".osu-fav-all-btn").forEach((node) => node.remove());
       invalidateButtonMarkers();
       invalidateLoginCache();
       attachMainObserver();
-      ensureHeartIndicator();
-      addFavoriteAllButtons();
-      addGuestFavoriteButton();
-      updateFloatingHeart();
-      enableGuestDownloads();
-      injectMirrorButtons();
-      if (panelWasOpen && !document.getElementById("osu-local-fav-panel")) {
-        showFavoritesPanel();
-      }
+      syncPageUI(true);
+      if (panelWasOpen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
       refreshFavoritesPanel(true);
-      refreshButtons();
     }
 
+    window.addEventListener("popstate", () => {
+      rememberPanelBeforeNavigation();
+      setTimeout(hardResync, 0);
+    });
     document.addEventListener("turbolinks:before-cache", rememberPanelBeforeNavigation);
     document.addEventListener("turbo:before-cache", rememberPanelBeforeNavigation);
-
     document.addEventListener("turbolinks:load", hardResync);
     document.addEventListener("turbo:load", hardResync);
-    window.addEventListener("pageshow", (e) => {
-      if (e.persisted) hardResync();
-    });
+    window.addEventListener("pageshow", (e) => { if (e.persisted) hardResync(); });
 
     let lastUrl = location.href;
     let panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
+    let scanSig = "";
+    let scanTick = 0;
     setInterval(() => {
       const currentUrl = location.href;
       if (currentUrl !== lastUrl) {
         lastUrl = currentUrl;
-        const panelShouldRemainOpen = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
+        const reopen = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
         restorePanelAfterNavigation = false;
         invalidateButtonMarkers();
-        ensureHeartIndicator();
-        addGuestFavoriteButton();
-        enableGuestDownloads();
-        injectMirrorButtons();
-        if (panelShouldRemainOpen && !document.getElementById("osu-local-fav-panel")) {
-          showFavoritesPanel();
-        }
+        syncPageUI(false);
+        if (reopen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
         refreshFavoritesPanel(true);
         debouncedRefresh();
       }
       panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
+
+      if (document.hidden || ++scanTick % 2 !== 0) return;
+      const sig = location.pathname + "#" + document.querySelectorAll("button, span.beatmapset-panel__menu-item").length;
+      const changed = sig !== scanSig;
+      scanSig = sig;
+      if (changed || scanTick % 16 === 0) syncPageUI(false);
     }, 800);
 
-    let _scanSig = "";
-    let _scanTick = 0;
-    setInterval(() => {
-      if (document.hidden) return;
-      _scanTick++;
-      const sig =
-        location.pathname + "#" +
-        document.querySelectorAll("button, span.beatmapset-panel__menu-item").length;
-      const changed = sig !== _scanSig;
-      _scanSig = sig;
-      if (!changed && _scanTick % 8 !== 0) return;
-      refreshButtons();
-      addFavoriteAllButtons();
-      addGuestFavoriteButton();
-      enableGuestDownloads();
-      injectMirrorButtons();
-      if (!document.getElementById("osu-local-fav-ind")) ensureHeartIndicator();
-    }, 1500);
+    [1000, 2200].forEach((ms) => setTimeout(() => syncPageUI(false), ms));
 
-    document.addEventListener("visibilitychange", () => {
-      const audio = window._osuFavAudio;
-      if (audio && !audio.paused && !audio.ended && audio._npCurrentId) {
-        setMediaSessionMetadata(audio);
-        setMediaSessionPlaybackState("playing");
-        if (typeof audio._updateMediaSessionPositionState === "function") {
-          audio._updateMediaSessionPositionState();
-        }
-      }
-
-      if (document.hidden) return;
-      refreshButtons();
-      addFavoriteAllButtons();
-      addGuestFavoriteButton();
-      updateFloatingHeart();
-      enableGuestDownloads();
-      injectMirrorButtons();
-      if (!document.getElementById("osu-local-fav-ind")) ensureHeartIndicator();
-    });
-
-    setTimeout(refreshButtons, 800);
-    setTimeout(refreshButtons, 2000);
-    setTimeout(addGuestFavoriteButton, 1200);
-    setTimeout(addGuestFavoriteButton, 2500);
-    setTimeout(enableGuestDownloads, 1000);
-    setTimeout(enableGuestDownloads, 2200);
-    setTimeout(injectMirrorButtons, 1000);
-    setTimeout(injectMirrorButtons, 2200);
-
-    if (wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) {
-      showFavoritesPanel();
-    }
+    if (wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 
 })();
