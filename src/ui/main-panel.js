@@ -3,362 +3,222 @@ import { scheduleAutoBackup } from "../api/osu-api.js";
 import { fetchHinaiSong, hinaiDurationSec, previewSourceUrl, storeHinaiSongMetadata } from "../api/previews.js";
 import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
 import { buildCollectionCountIndex, collectionsContainingMap, getCollections } from "../data/collections.js";
-import { _blobUrlCache, cacheDurationMode, getKnownCachedBlob, hasFreshCachedCopy, lookupCachedBlob, prewarmCachedPreview, resolveCachedMediaUrl, startStreamingCacheWrite } from "../data/media-cache-db.js";
+import { _blobUrlCache, cacheDurationMode, getKnownCachedBlob, getOrCreateBlobUrl, hasFreshCachedCopy, lookupCachedBlob, prewarmCachedPreview, resolveCachedMediaUrl, startStreamingCacheWrite } from "../data/media-cache-db.js";
 import { resolveDefaultMirror } from "../data/mirrors.js";
 import { MUSIC_LOOP_KEY, MUSIC_SHUFFLE_KEY, musicLoopEnabled, musicShuffleEnabled } from "../data/playback-settings.js";
-import { favoriteCoverUrl, getFavorites, setFavorites } from "../data/storage.js";
 import { flushOnPageHide, loadPanelState, loadPlaybackState, savePanelState } from "../data/session-state.js";
+import { favoriteCoverUrl, getFavorites, setFavorites } from "../data/storage.js";
 import { autoUpdateChecksEnabled, checkVersionUpdate, getCurrentVersion, isNewerVersion } from "../data/version-check.js";
-import { ensureAudio, swapAudioSourceToCached } from "./audio-player.js";
-import { clearMediaSession, setMediaSessionMetadata } from "./media-session.js";
+import { ensureAudio, resetActiveCardUI, setCardPlayVisual, swapAudioSourceToCached } from "./audio-player.js";
 import { showAddToCollectionMenu, showCollectionsMenu } from "./collections-menu.js";
+import { el, ensurePanelStyles, hover, styledInput } from "./dom.js";
 import { buildDownloadOptions, showDownloadMenu } from "./download-menu.js";
 import { closeFilterMenu, showFilterMenu } from "./filter-menu.js";
-import { hover } from "./hover.js";
-import { createUpdateCard } from "./update-card.js";
-import { clearFavoritesPanelAudio, updateFloatingHeart } from "./floating-heart.js";
 import { FILTER_CATEGORIES, buildFilterPlan, collectSectionsFor, countActiveFilterTerms, favMatchesPlan, makeEmptyFilterState } from "./filters.js";
-import { loopSVG, nextSVG, pauseSVG, playSVG, prevSVG, shuffleSVG } from "./theme.js";
+import { clearFavoritesPanelAudio, updateFloatingHeart } from "./floating-heart.js";
+import { clearMediaSession, setMediaSessionMetadata } from "./media-session.js";
 import { createSettingsView } from "./settings.js";
+import { loopSVG, nextSVG, pauseSVG, playSVG, prevSVG, shuffleSVG } from "./theme.js";
+import { createUpdateCard } from "./update-prompt.js";
 
 // ═══ Favorites panel ═══
+const STATUS_COLORS = {
+  ranked: "#4caf50", loved: "var(--osu-fav-accent)", qualified: "#4fc3f7",
+  approved: "#4caf50", pending: "#ff9800", wip: "#f44336",
+  graveyard: "var(--osu-fav-muted)", vip: "#f6c243",
+};
+
+function formatDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), diff = Date.now() - d;
+  if (diff < 60000) return "just now";
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+  return d.toLocaleDateString();
+}
+
 export function showFavoritesPanel() {
   const existing = document.getElementById("osu-local-fav-panel");
   if (existing) {
-    // The audio element is page-lifetime, while the player UI belongs to the
-    // panel. Detach only the old UI binding; never stop the preview when closing.
-    closeFilterMenu();
-    clearFavoritesPanelAudio();
-    existing.remove();
+    if (typeof existing._closePanel === "function") existing._closePanel();
+    else {
+      closeFilterMenu();
+      clearFavoritesPanelAudio();
+      existing.remove();
+    }
     return;
   }
+
+  ensurePanelStyles();
 
   let currentSort = "date",
     sortAsc = false,
     searchQuery = "",
     settingsOpen = false,
-    // { [categoryId]: { [termKey]: "include" | "exclude" } } - one entry per
-    // category in ui/filters.js (date, title, artist, status, genre).
     filterState = makeEmptyFilterState(),
-    activeCollectionId = ""; // "" = no collection filter (show all)
+    activeCollectionId = "",
+    panelClosed = false,
+    _persistScrollTimer = null,
+    lastListScrollTop = 0,
+    searchBarCollapsed = false;
 
-  // ── Cross-page session restore (see data/session-state.js) ────────
-  // Navigation on osu! is a full document load, which used to throw away
-  // the list view: reopening the panel on the next page restarted at the
-  // default sort with no filters and scroll at the top. Everything that
-  // defines the view is plain serializable state, so it is saved on every
-  // change (plus a throttled scroll save) and re-applied here on build.
   const _session = loadPanelState();
   if (_session) {
     if (typeof _session.sort === "string" && _session.sort) currentSort = _session.sort;
     sortAsc = !!_session.sortAsc;
     if (typeof _session.search === "string") searchQuery = _session.search;
     if (_session.filters && typeof _session.filters === "object") {
-      // Only copy categories the current filter model knows about, so a
-      // future layout change can't inject unknown keys into the state.
       FILTER_CATEGORIES.forEach((cat) => {
         const savedCat = _session.filters[cat.id];
-        if (savedCat && typeof savedCat === "object") {
-          Object.keys(savedCat).forEach((term) => {
-            const mode = savedCat[term];
-            if (mode === "include" || mode === "exclude") filterState[cat.id][term] = mode;
-          });
+        if (!savedCat || typeof savedCat !== "object") return;
+        for (const [term, mode] of Object.entries(savedCat)) {
+          if (mode === "include" || mode === "exclude") filterState[cat.id][term] = mode;
         }
       });
     }
     if (typeof _session.collectionId === "string") activeCollectionId = _session.collectionId;
     settingsOpen = !!_session.settingsOpen;
   }
-  // Kept out of the filter/sort restore above because it must be applied
-  // AFTER the first renderList() has laid out content (renderList itself
-  // restores within-view scroll once the view key matches).
   const _sessionScrollTop = _session && Number(_session.scrollTop) > 0 ? Number(_session.scrollTop) : 0;
 
+  const panel = el("div", { id: "osu-local-fav-panel" });
+
   function persistPanelState() {
+    if (panelClosed) return;
     savePanelState({
-      sort: currentSort,
-      sortAsc,
-      search: searchQuery,
-      filters: filterState,
-      collectionId: activeCollectionId,
-      settingsOpen,
-      scrollTop: listEl ? listEl.scrollTop : 0,
-      // True for as long as THIS panel instance is mounted; the close
-      // handler flips it back so the next page load does not reopen a
-      // panel the user deliberately closed (see clearPanelOpenFlag).
-      panelOpen: true,
+      sort: currentSort, sortAsc, search: searchQuery, filters: filterState,
+      collectionId: activeCollectionId, settingsOpen,
+      scrollTop: listEl ? listEl.scrollTop : 0, panelOpen: true,
     });
   }
 
-  // Scroll fires continuously while the list is being dragged; one save
-  // per second of idle captures the final position without turning every
-  // pixel into a GM write. pagehide (registered at build time, below)
-  // catches whatever was still pending.
-  let _persistScrollTimer = null;
-  function _throttledPersistPanelState() {
-    if (_persistScrollTimer) return;
-    _persistScrollTimer = setTimeout(() => {
-      _persistScrollTimer = null;
-      persistPanelState();
-    }, 1000);
+  function throttledPersistPanelState() {
+    if (_persistScrollTimer || panelClosed) return;
+    _persistScrollTimer = setTimeout(() => { _persistScrollTimer = null; persistPanelState(); }, 1000);
   }
 
-  // Inject shared styles once - covers scrollbar, slide-down banner, and slide-up prompt
-  if (!document.getElementById("osu-fav-panel-style")) {
-    const s = document.createElement("style");
-    s.id = "osu-fav-panel-style";
-    s.textContent =
-      "#osu-fav-list::-webkit-scrollbar{width:4px}" +
-      "#osu-fav-list::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}" +
-      "#osu-fav-list::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}" +
-      "#osu-fav-settings::-webkit-scrollbar{width:4px}" +
-      "#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}" +
-      "#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}" +
-      "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}" +
-      "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}" +
-      "#osu-fav-nowplaying{height:74px!important;min-height:74px!important;max-height:74px!important;flex:0 0 74px!important;padding:8px 12px!important;gap:10px!important;}" +
-      "#osu-fav-nowplaying .osu-fav-np-thumb{width:54px!important;height:54px!important;}" +
-      "#osu-fav-nowplaying .osu-fav-np-title{font-size:13px!important;line-height:1.3!important;}" +
-      "#osu-fav-nowplaying .osu-fav-np-artist{font-size:11px!important;line-height:1.25!important;margin-top:3px!important;}" +
-      "#osu-fav-nowplaying .osu-fav-np-controls{gap:5px!important;}" +
-      "#osu-fav-nowplaying .osu-fav-np-btn{width:38px!important;height:38px!important;padding:7px!important;}" +
-      "#osu-fav-footer-status{height:29px!important;min-height:29px!important;max-height:29px!important;padding:6px 14px!important;line-height:15px!important;}" +
-      "#osu-fav-bottom-bar{height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important;}" +
-      "@media(max-width:600px){#osu-local-fav-panel>div:first-child{min-height:0!important;max-height:100px!important;box-sizing:border-box!important;overflow:hidden!important;}#osu-local-fav-panel button[title=Settings],#osu-local-fav-panel button[title=Close]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;}#osu-local-fav-panel input[type=text]{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important;}#osu-fav-nowplaying{height:76px!important;min-height:76px!important;max-height:76px!important;flex:0 0 76px!important;padding:8px 10px!important;gap:8px!important;padding-bottom:8px!important;}#osu-fav-nowplaying .osu-fav-np-thumb{width:50px!important;height:50px!important;}#osu-fav-nowplaying .osu-fav-np-controls{gap:3px!important;}#osu-fav-nowplaying .osu-fav-np-btn{width:34px!important;height:34px!important;padding:6px!important;}#osu-fav-nowplaying .osu-fav-np-title{font-size:12px!important;}#osu-fav-nowplaying .osu-fav-np-artist{font-size:10px!important;}#osu-fav-nowplaying .osu-fav-np-info{min-width:72px!important;}#osu-fav-footer-status{height:28px!important;min-height:28px!important;max-height:28px!important;padding:6px 10px!important;line-height:14px!important;}}";
-    document.head.appendChild(s);
-  }
-
-  const panel = document.createElement("div");
-  panel.id = "osu-local-fav-panel";
-  Object.assign(panel.style, {
-    position: "fixed",
-    top: "0",
-    right: "0",
-    zIndex: "100000",
-    width: "min(360px, 100vw)",
-    height: "100vh",
-    maxHeight: "100dvh",
-    background: "var(--osu-fav-panel-bg)",
-    color: "var(--osu-fav-text)",
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    fontSize: "13px",
-    borderLeft: "1px solid var(--osu-fav-border)",
-    display: "flex",
-    flexDirection: "column",
-    overflow: "hidden",
-    boxShadow: "-2px 0 16px rgba(0,0,0,.5)",
-  });
-
-  // Shows an overlay popup centered inside the panel
-  function showPanelUpdateOverlay(latestVersion) {
-    if (document.getElementById("osu-fav-update-overlay")) return;
-    const dismissed = GM_getValue("osu_dismissed_version", "");
-    if (dismissed === latestVersion) return;
-
-    // Backdrop - covers the panel content but not the header
-    const backdrop = document.createElement("div");
-    backdrop.id = "osu-fav-update-overlay";
-    backdrop.style.cssText =
-      "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);" +
-      "display:flex;align-items:center;justify-content:center;padding:20px";
-
-    backdrop.appendChild(createUpdateCard(latestVersion, {
-      onDismiss: () => backdrop.remove(),
-      onUpdate: () => backdrop.remove(),
-    }));
-    panel.appendChild(backdrop);
-  }
-
-  // ── Header ─────────────────────────────────────────────
-  const header = document.createElement("div");
-  Object.assign(header.style, {
-    padding: "10px 14px 8px",
-    background: "var(--osu-fav-surface)",
-    borderBottom: "2px solid var(--osu-fav-accent)",
-    flex: "0 0 auto",
-    minHeight: "0",
-    maxHeight: "110px",
-    boxSizing: "border-box",
-    overflow: "hidden",
-    transition: "height 160ms ease, padding 160ms ease",
-  });
-
-  const headerTop = document.createElement("div");
-  headerTop.style.cssText =
-    "display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box";
-
-  const logoImg = document.createElement("img");
-  logoImg.src = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/main/icons/icon48.png";
-  logoImg.style.cssText = "width:28px;height:28px;border-radius:50%;flex-shrink:0";
-  logoImg.addEventListener("error", () => logoImg.style.display = "none");
-
-  const titleEl = document.createElement("span");
-  titleEl.style.cssText = "font-weight:600;font-size:14px;flex:1";
-  const countBadge = document.createElement("span");
-  countBadge.id = "osu-fav-count";
-  countBadge.style.cssText =
-    "color:var(--osu-fav-accent);background:rgba(255,145,187,.12);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px";
-  titleEl.append("Local Favorites", countBadge);
-
-  const settingsBtn = document.createElement("button");
-  settingsBtn.textContent = "⚙";
-  settingsBtn.title = "Settings";
-  settingsBtn.setAttribute("aria-label", "Settings");
-  settingsBtn.style.cssText =
-    "background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1";
-  hover.accent(settingsBtn, () => !settingsOpen);
-  settingsBtn.addEventListener("click", () => setView(!settingsOpen));
-
-  const closeBtn = document.createElement("button");
-  closeBtn.textContent = "✕";
-  closeBtn.title = "Close";
-  closeBtn.setAttribute("aria-label", "Close");
-  closeBtn.style.cssText =
-    "background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;line-height:1;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center";
-  closeBtn.addEventListener("click", () => {
+  function closePanel() {
+    if (panelClosed) return;
+    panelClosed = true;
+    if (_persistScrollTimer) { clearTimeout(_persistScrollTimer); _persistScrollTimer = null; }
+    window.removeEventListener("resize", updateMobileSearchBar);
+    flushOnPageHide(null);
     closeFilterMenu();
     clearFavoritesPanelAudio();
     panel.remove();
-    // A deliberate close must not be reopened by the next page load.
-    savePanelState(Object.assign(loadPanelState() || {}, { panelOpen: false, at: Date.now() }));
+    savePanelState({ ...(loadPanelState() || {}), panelOpen: false, at: Date.now() });
+  }
+  panel._closePanel = closePanel;
+
+  function showPanelUpdateOverlay(latestVersion) {
+    if (document.getElementById("osu-fav-update-overlay")) return;
+    if (GM_getValue("osu_dismissed_version", "") === latestVersion) return;
+    const backdrop = el("div", {
+      id: "osu-fav-update-overlay",
+      css: "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:20px",
+    });
+    backdrop.appendChild(createUpdateCard(latestVersion, { onDismiss: () => backdrop.remove(), onUpdate: () => backdrop.remove() }));
+    panel.appendChild(backdrop);
+  }
+
+  // ── Header ──
+  const logoImg = el("img", {
+    css: "width:28px;height:28px;border-radius:50%;flex-shrink:0",
+    on: { error: () => (logoImg.style.display = "none") },
   });
+  logoImg.src = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/main/icons/icon48.png";
 
-  headerTop.append(logoImg, titleEl, settingsBtn, closeBtn);
+  const countBadge = el("span", {
+    id: "osu-fav-count",
+    css: "color:var(--osu-fav-accent);background:rgba(255,145,187,.12);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px",
+  });
+  const settingsBtn = hover.accent(
+    el("button", {
+      cls: "olf-icon-btn",
+      text: "⚙",
+      title: "Settings",
+      attrs: { "aria-label": "Settings" },
+      on: { click: () => setView(!settingsOpen) },
+    }),
+    () => !settingsOpen,
+  );
+  const closeBtn = el("button", {
+    cls: "olf-icon-btn",
+    text: "✕",
+    title: "Close",
+    attrs: { "aria-label": "Close" },
+    on: { click: closePanel },
+  });
+  const headerTop = el(
+    "div",
+    { cls: "olf-hdr-top" },
+    logoImg,
+    el("span", { css: "font-weight:600;font-size:14px;flex:1" }, "Local Favorites", countBadge),
+    settingsBtn,
+    closeBtn,
+  );
 
-  const searchInput = document.createElement("input");
-  searchInput.type = "text";
-  searchInput.placeholder = "Search title, artist, mapper...";
-  searchInput.style.cssText =
-    "width:100%;height:40px;min-height:40px;max-height:40px;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;display:block";
-  searchInput.addEventListener(
-    "focus",
-    () => (searchInput.style.borderColor = "var(--osu-fav-accent)"),
-  );
-  searchInput.addEventListener(
-    "blur",
-    () => (searchInput.style.borderColor = "var(--osu-fav-border)"),
-  );
-  // Debounced search: renderList() re-filters, re-sorts, and rebuilds the
-  // whole visible list from scratch (chunked over rAF, but still). On a
-  // 500+ map library every keystroke used to pay that full price - typing
-  // a 10-character query ran it 10 times in quick succession. A 150ms
-  // debounce keeps the live-filter feel while collapsing a typing burst
-  // into one render.
   let searchRenderTimer = null;
-  searchInput.addEventListener("input", () => {
-    searchQuery = searchInput.value;
-    if (searchRenderTimer) clearTimeout(searchRenderTimer);
-    searchRenderTimer = setTimeout(() => {
-      searchRenderTimer = null;
-      renderList();
-      persistPanelState();
-    }, 150);
+  const searchInput = el("input", {
+    type: "text",
+    cls: "olf-search",
+    placeholder: "Search title, artist, mapper...",
+    on: {
+      input: () => {
+        searchQuery = searchInput.value;
+        if (searchRenderTimer) clearTimeout(searchRenderTimer);
+        searchRenderTimer = setTimeout(() => {
+          searchRenderTimer = null;
+          renderList();
+          persistPanelState();
+        }, 150);
+      },
+    },
   });
+  const header = el("div", { cls: "olf-hdr" }, headerTop, searchInput);
 
-  header.appendChild(headerTop);
-  header.appendChild(searchInput);
-
-  // ── GitHub star notice (shown once, ever, on first panel open) ──
   let githubBanner = null;
   if (!GM_getValue("osu_fav_github_star_shown", false)) {
     GM_setValue("osu_fav_github_star_shown", true);
-
-    githubBanner = document.createElement("div");
-    githubBanner.style.cssText =
-      "display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,145,187,.1);" +
-      "border-bottom:1px solid var(--osu-fav-accent);flex-shrink:0;animation:osuFavSlideDown 0.3s ease-out";
-
-    const starIcon = document.createElement("span");
-    starIcon.textContent = "\u2b50";
-    starIcon.style.cssText = "font-size:13px;flex-shrink:0";
-
-    const starLink = document.createElement("a");
-    starLink.href = "https://github.com/starhollow2008/osu-local-favorites";
-    starLink.target = "_blank";
-    starLink.rel = "noopener";
-    starLink.textContent = "Enjoying Local Favorites? Star it on GitHub";
-    starLink.style.cssText =
-      "flex:1;color:var(--osu-fav-text);text-decoration:none;font-size:11px;line-height:1.4";
-    hover.props(starLink, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-text)" });
-
-    const dismissBtn = document.createElement("button");
-    dismissBtn.textContent = "\u2715";
-    dismissBtn.title = "Dismiss";
-    dismissBtn.style.cssText =
-      "background:none;border:none;color:var(--osu-fav-muted-soft);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0;line-height:1";
-    hover.props(dismissBtn, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-soft)" });
-    dismissBtn.addEventListener("click", () => githubBanner.remove());
-
-    githubBanner.append(starIcon, starLink, dismissBtn);
+    githubBanner = el(
+      "div",
+      { css: "display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,145,187,.1);border-bottom:1px solid var(--osu-fav-accent);flex-shrink:0;animation:osuFavSlideDown 0.3s ease-out" },
+      el("span", { css: "font-size:13px;flex-shrink:0", text: "⭐" }),
+      hover.props(
+        el("a", {
+          href: "https://github.com/starhollow2008/osu-local-favorites",
+          target: "_blank",
+          rel: "noopener",
+          text: "Enjoying Local Favorites? Star it on GitHub",
+          css: "flex:1;color:var(--osu-fav-text);text-decoration:none;font-size:11px;line-height:1.4",
+        }),
+        { color: "var(--osu-fav-accent)" },
+        { color: "var(--osu-fav-text)" },
+      ),
+      hover.props(
+        el("button", {
+          text: "✕",
+          title: "Dismiss",
+          css: "background:none;border:none;color:var(--osu-fav-muted-soft);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0;line-height:1",
+          on: { click: () => githubBanner.remove() },
+        }),
+        { color: "var(--osu-fav-accent)" },
+        { color: "var(--osu-fav-muted-soft)" },
+      ),
+    );
   }
 
-  // ── Toolbar ────────────────────────────────────────────
-  // One grid of six chips - Date | Title | Artist / Status | Genre |
-  // Collections - each doing both jobs a separate sort row used to split
-  // across two rows: opening a chip's popover offers that category's own
-  // sort choice (Newest/Oldest for Date, A-Z/Z-A for Title/Artist/Genre) at
-  // the top, above its filter terms. Status has no natural order, so its
-  // popover is filter-only. Grid columns are sized from the track, not the
-  // content, so a chip growing from "Genre" to "Genre (1)" can never reflow
-  // its neighbours; labels ellipsis inside their own cell instead.
-  const toolbar = document.createElement("div");
-  toolbar.id = "osu-fav-toolbar";
-  toolbar.style.cssText =
-    "display:flex;flex-direction:column;gap:5px;padding:6px 14px;background:var(--osu-fav-surface);" +
-    "border-bottom:1px solid var(--osu-fav-border);flex-shrink:0";
-
-  const filterRow = document.createElement("div");
-  filterRow.style.cssText =
-    "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:stretch";
-
-  const CHIP_BASE =
-    "font-size:10px;font-weight:500;padding:4px 6px;border:1px solid transparent;border-radius:3px;" +
-    "background:transparent;cursor:pointer;user-select:none;color:var(--osu-fav-muted);white-space:nowrap;" +
-    "overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%";
-
-  // Every category is driven by the same descriptor list, so adding one is
-  // an entry in ui/filters.js rather than another hand-built button here.
+  // ── Toolbar ──
+  const filterRow = el("div", { cls: "olf-chip-grid" });
   const filterBtns = {};
-  FILTER_CATEGORIES.forEach((cat) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.title = cat.title;
-    btn.style.cssText = CHIP_BASE + ";border-color:var(--osu-fav-border);color:var(--osu-fav-secondary)";
-    btn.addEventListener("click", () => {
-      showFilterMenu(
-        btn,
-        {
-          collect: () => collectSectionsFor(cat),
-          searchable: cat.searchable,
-          placeholder: cat.placeholder,
-          emptyText: cat.emptyText,
-          sortOptions: cat.sortOptions,
-          isSortActive: !!cat.sortField && currentSort === cat.sortField,
-          sortAsc,
-          onSortSelect: cat.sortField
-            ? (asc) => {
-                currentSort = cat.sortField;
-                sortAsc = asc;
-                updateFilterBtns();
-                renderList();
-                persistPanelState();
-              }
-            : undefined,
-        },
-        filterState[cat.id],
-        (newState) => {
-          filterState[cat.id] = newState;
-          updateFilterBtn(cat.id);
-          updateClearAllRow();
-          renderList();
-          persistPanelState();
-        },
-      );
-    });
-    filterRow.appendChild(btn);
-    filterBtns[cat.id] = btn;
-  });
+
+  function paintChip(btn, mode, text) {
+    btn.textContent = text;
+    btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "transparent";
+    btn.style.color = mode === "active" ? "#fff" : mode === "sort" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
+    btn.style.borderColor = mode === "idle" ? "var(--osu-fav-border)" : "var(--osu-fav-accent)";
+  }
 
   function updateFilterBtn(id) {
     const cat = FILTER_CATEGORIES.find((c) => c.id === id);
@@ -366,321 +226,182 @@ export function showFavoritesPanel() {
     if (!cat || !btn) return;
     const active = countActiveFilterTerms(filterState, id);
     const isSort = !!cat.sortField && currentSort === cat.sortField;
-    const sortArrow = isSort ? (sortAsc ? " \u2191" : " \u2193") : "";
-    btn.textContent = cat.label + sortArrow + (active ? ` (${active})` : "") + " \u25be";
-    if (active) {
-      // Actively filtered wins the solid fill - it is the stronger claim on
-      // the list's contents. A category that's merely the current sort
-      // order, with no terms applied, gets the quieter outline instead so
-      // the two states stay visually distinct at a glance.
-      btn.style.background = "var(--osu-fav-accent)";
-      btn.style.color = "#fff";
-      btn.style.borderColor = "var(--osu-fav-accent)";
-    } else if (isSort) {
-      btn.style.background = "transparent";
-      btn.style.color = "var(--osu-fav-accent)";
-      btn.style.borderColor = "var(--osu-fav-accent)";
-    } else {
-      btn.style.background = "transparent";
-      btn.style.color = "var(--osu-fav-secondary)";
-      btn.style.borderColor = "var(--osu-fav-border)";
-    }
+    const arrow = isSort ? (sortAsc ? " ↑" : " ↓") : "";
+    paintChip(btn, active ? "active" : isSort ? "sort" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
   }
-  function updateFilterBtns() {
-    FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
-  }
+  const updateFilterBtns = () => FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
+
+  FILTER_CATEGORIES.forEach((cat) => {
+    const btn = el("button", {
+      type: "button",
+      cls: "olf-chip",
+      title: cat.title,
+      on: {
+        click: () => showFilterMenu(
+          btn,
+          {
+            collect: () => collectSectionsFor(cat),
+            searchable: cat.searchable,
+            placeholder: cat.placeholder,
+            emptyText: cat.emptyText,
+            sortOptions: cat.sortOptions,
+            isSortActive: !!cat.sortField && currentSort === cat.sortField,
+            sortAsc,
+            onSortSelect: cat.sortField
+              ? (asc) => { currentSort = cat.sortField; sortAsc = asc; updateFilterBtns(); renderList(); persistPanelState(); }
+              : undefined,
+          },
+          filterState[cat.id],
+          (newState) => {
+            filterState[cat.id] = newState;
+            updateFilterBtn(cat.id);
+            updateClearAllRow();
+            renderList();
+            persistPanelState();
+          },
+        ),
+      },
+    });
+    filterRow.appendChild(btn);
+    filterBtns[cat.id] = btn;
+  });
   updateFilterBtns();
 
-  function makeBtn(label, extraStyle = "") {
-    const btn = document.createElement("button");
-    btn.textContent = label;
-    btn.style.cssText = `font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-secondary);cursor:pointer;${extraStyle}`;
-    hover.accent(btn);
-    return btn;
-  }
-  const collectionsBtn = document.createElement("button");
-  collectionsBtn.type = "button";
-  collectionsBtn.title = "Filter by collection";
-  collectionsBtn.style.cssText = CHIP_BASE + ";border-color:var(--osu-fav-border);color:var(--osu-fav-secondary)";
+  const collectionsBtn = el("button", {
+    type: "button",
+    cls: "olf-chip",
+    title: "Filter by collection",
+    on: {
+      click: () => showCollectionsMenu(collectionsBtn, activeCollectionId, (newId) => {
+        activeCollectionId = newId;
+        updateCollectionsBtn();
+        updateClearAllRow();
+        renderList();
+        persistPanelState();
+      }),
+    },
+  });
   function updateCollectionsBtn() {
-    if (!activeCollectionId) {
-      collectionsBtn.textContent = "\ud83d\udcc1 All \u25be";
-      collectionsBtn.style.background = "transparent";
-      collectionsBtn.style.color = "var(--osu-fav-secondary)";
-      collectionsBtn.style.borderColor = "var(--osu-fav-border)";
-      return;
-    }
+    if (!activeCollectionId) return paintChip(collectionsBtn, "idle", "📁 All ▾");
     const col = getCollections()[activeCollectionId];
-    if (!col) {
-      activeCollectionId = "";
-      updateCollectionsBtn();
-      return;
-    }
-    collectionsBtn.textContent = `\ud83d\udcc1 ${col.name} \u25be`;
-    collectionsBtn.style.background = "var(--osu-fav-accent)";
-    collectionsBtn.style.color = "#fff";
-    collectionsBtn.style.borderColor = "var(--osu-fav-accent)";
+    if (!col) { activeCollectionId = ""; return paintChip(collectionsBtn, "idle", "📁 All ▾"); }
+    paintChip(collectionsBtn, "active", `📁 ${col.name} ▾`);
   }
   updateCollectionsBtn();
-  collectionsBtn.addEventListener("click", () => {
-    showCollectionsMenu(collectionsBtn, activeCollectionId, (newId) => {
-      activeCollectionId = newId;
-      updateCollectionsBtn();
-      updateClearAllRow();
-      renderList();
-      persistPanelState();
-    });
-  });
   filterRow.appendChild(collectionsBtn);
 
-  // "Clear all" appears only while something is filtered, and occupies the
-  // full width below the grid so its arrival cannot shift the rows above it.
-  const clearAllRow = document.createElement("div");
-  clearAllRow.style.cssText = "display:none";
-  const clearAllBtn = document.createElement("button");
-  clearAllBtn.type = "button";
-  clearAllBtn.textContent = "Clear all filters";
-  clearAllBtn.style.cssText =
-    "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);" +
-    "border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer";
-  hover.props(clearAllBtn, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-soft)" });
-  clearAllBtn.addEventListener("click", () => {
-    closeFilterMenu();
-    filterState = makeEmptyFilterState();
-    activeCollectionId = "";
-    updateFilterBtns();
-    updateCollectionsBtn();
-    updateClearAllRow();
-    renderList();
-    persistPanelState();
-  });
-  clearAllRow.appendChild(clearAllBtn);
-
+  const clearAllRow = el("div", { css: "display:none" }, hover.props(
+    el("button", {
+      type: "button",
+      text: "Clear all filters",
+      css: "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer",
+      on: {
+        click: () => {
+          closeFilterMenu();
+          filterState = makeEmptyFilterState();
+          activeCollectionId = "";
+          updateFilterBtns();
+          updateCollectionsBtn();
+          updateClearAllRow();
+          renderList();
+          persistPanelState();
+        },
+      },
+    }),
+    { color: "var(--osu-fav-accent)" },
+    { color: "var(--osu-fav-muted-soft)" },
+  ));
   function updateClearAllRow() {
-    const any = countActiveFilterTerms(filterState) > 0 || !!activeCollectionId;
-    clearAllRow.style.display = any ? "block" : "none";
+    clearAllRow.style.display = countActiveFilterTerms(filterState) > 0 || !!activeCollectionId ? "block" : "none";
   }
   updateClearAllRow();
+  const toolbar = el("div", { id: "osu-fav-toolbar", cls: "olf-toolbar" }, filterRow, clearAllRow);
 
-  toolbar.append(filterRow, clearAllRow);
+  const makeBtn = (label, extraStyle = "", onClick) =>
+    el("button", { type: "button", cls: "olf-btn", css: extraStyle, text: label, on: onClick ? { click: onClick } : undefined });
 
-  // ── Content area (favorites list + settings view share this space) ──
-  const contentArea = document.createElement("div");
-  contentArea.style.cssText =
-    "flex:1 1 0%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative";
+  const listEl = el("div", { id: "osu-fav-list" });
+  const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView });
+  const settingsView = settings.element;
+  const contentArea = el("div", { cls: "olf-content" }, listEl, settingsView);
 
-  // ── List ───────────────────────────────────────────────
-  const listEl = document.createElement("div");
-  listEl.id = "osu-fav-list";
-  Object.assign(listEl.style, {
-    flex: "1 1 0%",
-    minHeight: "0",
-    overflowY: "auto",
-    padding: "4px 0 58px",
-    boxSizing: "border-box",
-  });
-
-  // ── Settings view (hidden until the gear button is clicked) ──
-  // The pane itself is built by ui/settings.js; this file only decides where
-  // it sits (inside the scrolling content area, as a sibling of the list) and
-  // when it is visible. The deps object is that view's whole interface back
-  // into the panel instance: each name is a function declaration in this
-  // scope, so they are already defined by the time anything calls them.
-  const settings = createSettingsView({
-    makeBtn,
-    formatDate,
-    renderList,
-    updateCollectionsBtn,
-    updateFooterStatus,
-    setView,
-  });
-  const { element: settingsView } = settings;
-
-  contentArea.append(listEl, settingsView);
-
-  // ── Footer - sync status bar, doubles as a shortcut into Settings ──
-  const footer = document.createElement("div");
-  footer.id = "osu-fav-footer-status";
-  footer.style.cssText =
-    "width:100%;height:29px;min-height:29px;max-height:29px;box-sizing:border-box;padding:6px 14px;border-top:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);font-size:10px;line-height:15px;color:var(--osu-fav-muted-strong);text-align:center;cursor:pointer;user-select:none;overflow:hidden";
-  footer.addEventListener("click", () => setView(true));
-  hover.props(footer, { color: "var(--osu-fav-accent)" }, { color: "var(--osu-fav-muted-strong)" });
-
+  const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
   function updateFooterStatus() {
     const token = GM_getValue(GH_TOKEN_KEY, "");
     const auto = GM_getValue(GH_AUTO_BACKUP_KEY, false);
     const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-    if (!token) {
-      footer.textContent = "⚙ Set up Gist backup in Settings";
-    } else if (auto) {
-      footer.textContent = lastSync
-        ? "Auto-backup on · synced " + formatDate(new Date(lastSync).toISOString())
-        : "Auto-backup on · not yet synced";
-    } else {
-      footer.textContent = lastSync
-        ? "Manual backup · synced " + formatDate(new Date(lastSync).toISOString())
-        : "Manual backup · not yet synced";
-    }
+    if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
+    else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
   }
   footer._refresh = updateFooterStatus;
 
-  // ── Now Playing bar - persistent mini-player ─────────────────
-  // This intentionally lives as a direct child of the fixed panel rather
-  // than inside the scrolling content area. It therefore never moves with
-  // the favorites/settings scroll position.
-  const nowPlayingBar = document.createElement("div");
-  nowPlayingBar.id = "osu-fav-nowplaying";
-  nowPlayingBar.style.cssText =
-    "display:none;position:relative;align-items:center;gap:9px;padding:7px 14px;" +
-    "height:74px;min-height:74px;max-height:74px;box-sizing:border-box;border-top:1px solid var(--osu-fav-border);" +
-    "border-bottom:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface);flex:0 0 74px;overflow:hidden;" +
-    "box-shadow:0 -3px 12px rgba(0,0,0,.35);margin-top:0;padding-bottom:7px";
+  // ── Now Playing bar ──
+  const npBg = el("div", { css: "position:absolute;inset:-14px;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;pointer-events:none" });
+  const npBgShade = el("div", { css: "position:absolute;inset:0;background:rgba(17,17,17,.64);pointer-events:none;z-index:1" });
+  const npThumb = el("img", { cls: "osu-fav-np-thumb", attrs: { alt: "" }, on: { error: () => { npThumb.removeAttribute("src"); npThumb.style.visibility = "hidden"; } } });
+  const npTitle = el("div", { cls: "osu-fav-np-title" });
+  const npArtist = el("div", { cls: "osu-fav-np-artist" });
+  const npInfo = el("div", { cls: "osu-fav-np-info", css: "position:relative;z-index:2;flex:1;min-width:0;overflow:hidden" }, npTitle, npArtist);
+  const npProgressBar = el("div", { css: "height:100%;width:0%;background:var(--osu-fav-accent);transition:width .05s linear" });
+  const npProgressWrap = el("div", { css: "position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--osu-fav-panel-bg);overflow:hidden;z-index:4" }, npProgressBar);
 
-  // Album-art backdrop - subtle and blurred, so the bar visually inherits
-  // the same artwork as the track without making the controls unreadable.
-  const npBg = document.createElement("div");
-  npBg.style.cssText =
-    "position:absolute;inset:-14px;background-position:center;background-size:cover;" +
-    "background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;" +
-    "pointer-events:none";
-
-  const npBgShade = document.createElement("div");
-  npBgShade.style.cssText =
-    "position:absolute;inset:0;background:rgba(17,17,17,.64);pointer-events:none;z-index:1";
-
-  // Track thumbnail - this is deliberately a normal img rather than a
-  // background-only image, so the current cover remains identifiable.
-  const npThumb = document.createElement("img");
-  npThumb.alt = "";
-  npThumb.className = "osu-fav-np-thumb";
-  npThumb.style.cssText =
-    "position:relative;z-index:2;width:42px;height:42px;border-radius:3px;object-fit:cover;" +
-    "background:var(--osu-fav-panel-bg);display:block;flex-shrink:0;border:1px solid rgba(255,255,255,.08)";
-  npThumb.addEventListener("error", () => {
-    npThumb.removeAttribute("src");
-    npThumb.style.visibility = "hidden";
-  });
-
-  const npInfo = document.createElement("div");
-  npInfo.className = "osu-fav-np-info";
-  npInfo.style.cssText = "position:relative;z-index:2;flex:1;min-width:0;overflow:hidden";
-  const npTitle = document.createElement("div");
-  npTitle.className = "osu-fav-np-title";
-  npTitle.style.cssText =
-    "font-size:12px;color:var(--osu-fav-text-bright);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35";
-  const npArtist = document.createElement("div");
-  npArtist.className = "osu-fav-np-artist";
-  npArtist.style.cssText =
-    "font-size:10px;color:var(--osu-fav-secondary-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;line-height:1.25";
-  npInfo.append(npTitle, npArtist);
-
-  const npProgressWrap = document.createElement("div");
-  npProgressWrap.style.cssText =
-    "position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--osu-fav-panel-bg);overflow:hidden;z-index:4";
-  const npProgressBar = document.createElement("div");
-  npProgressBar.style.cssText =
-    "height:100%;width:0%;background:var(--osu-fav-accent);transition:width .05s linear";
-  npProgressWrap.appendChild(npProgressBar);
-
-  const npControls = document.createElement("div");
-  npControls.className = "osu-fav-np-controls";
-  npControls.style.cssText =
-    "position:relative;z-index:2;display:flex;align-items:center;gap:4px;flex-shrink:0";
-
-  function npIconBtn(svgFn, title) {
-    const b = document.createElement("button");
-    b.className = "osu-fav-np-btn";
-    b.type = "button";
-    b.title = title;
-    b.innerHTML = svgFn();
-    b.style.cssText =
-      "background:rgba(17,17,17,.46);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-secondary);cursor:pointer;" +
-      "padding:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0";
-    hover.accent(b, () => !b._active);
-    return b;
-  }
-
-  function setNpToggleActive(btn, active) {
+  const npIconBtn = (svgFn, title, onClick) => {
+    const b = el("button", { type: "button", cls: "osu-fav-np-btn", title, html: svgFn(), on: onClick ? { click: onClick } : undefined });
+    return hover.accent(b, () => !b._active);
+  };
+  const setNpToggleActive = (btn, active) => {
     btn._active = active;
     btn.style.borderColor = active ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     btn.style.color = active ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-  }
+  };
 
-  const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle");
-  const npBackBtn = npIconBtn(prevSVG, "Previous");
-  const npPlayBtn = npIconBtn(playSVG, "Play/Pause");
-  const npNextBtn = npIconBtn(nextSVG, "Next");
-  const npLoopBtn = npIconBtn(loopSVG, "Loop");
-  setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
-  setNpToggleActive(npLoopBtn, musicLoopEnabled());
-
-  npShuffleBtn.addEventListener("click", () => {
+  const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
     const on = !musicShuffleEnabled();
     GM_setValue(MUSIC_SHUFFLE_KEY, on);
     setNpToggleActive(npShuffleBtn, on);
   });
-  npLoopBtn.addEventListener("click", () => {
+  const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
     const on = !musicLoopEnabled();
     GM_setValue(MUSIC_LOOP_KEY, on);
     setNpToggleActive(npLoopBtn, on);
   });
-  npBackBtn.addEventListener("click", () => queueAdvance(-1));
-  npNextBtn.addEventListener("click", () => queueAdvance(1));
-  npPlayBtn.addEventListener("click", () => {
+  setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
+  setNpToggleActive(npLoopBtn, musicLoopEnabled());
+
+  const npBackBtn = npIconBtn(prevSVG, "Previous", () => queueAdvance(-1));
+  const npNextBtn = npIconBtn(nextSVG, "Next", () => queueAdvance(1));
+  const npPlayBtn = npIconBtn(playSVG, "Play/Pause", () => {
     const audio = window._osuFavAudio;
     if (!audio) return;
-    // Cross-page session restore: the bar shows a saved track that this
-    // page's element has no source for yet. The tap IS the user gesture,
-    // so use it to start the track from the saved position.
     if (audio._npCurrentId && !audio.src) {
       const fav = getFavorites()[audio._npCurrentId];
-      if (fav) {
-        startPlayback(audio._npCurrentId, fav, {});
-        return;
-      }
+      if (fav) return startPlayback(audio._npCurrentId, fav, {});
     }
-    if (!audio.src) return;
-    // The current track's source is still being decided (cache lookup in
-    // flight), so audio.src is whatever played before: play/pause here would
-    // act on that instead. The pending request starts playback by itself.
-    if (audio._pendingSourceId) return;
+    if (!audio.src || audio._pendingSourceId) return;
     if (audio.paused) audio.play();
     else audio.pause();
   });
 
-  npControls.append(npShuffleBtn, npBackBtn, npPlayBtn, npNextBtn, npLoopBtn);
-  nowPlayingBar.append(npBg, npBgShade, npThumb, npInfo, npControls, npProgressWrap);
+  const nowPlayingBar = el(
+    "div",
+    { id: "osu-fav-nowplaying" },
+    npBg, npBgShade, npThumb, npInfo,
+    el("div", { cls: "osu-fav-np-controls" }, npShuffleBtn, npBackBtn, npPlayBtn, npNextBtn, npLoopBtn),
+    npProgressWrap,
+  );
 
-  // Resets whatever card is currently linked to the audio element back to
-  // its idle look - shared by the "switch to a different track" path and
-  // the natural end-of-track path.
-  function resetActiveCardUI(audio) {
-    if (audio._activeBtn) {
-      audio._activeBtn.innerHTML = playSVG();
-      audio._activeBtn._playing = false;
-      audio._activeBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-      audio._activeBtn.style.borderColor = "var(--osu-fav-border)";
-      audio._activeBtn.style.color = "var(--osu-fav-secondary)";
+  const setNpArtwork = (url) => {
+    if (url) {
+      npThumb.src = url;
+      npThumb.style.visibility = "visible";
+      npBg.style.backgroundImage = `url("${url.replace(/"/g, '\\"')}")`;
+    } else {
+      npThumb.removeAttribute("src");
+      npThumb.style.visibility = "hidden";
+      npBg.style.backgroundImage = "none";
     }
-    if (audio._activeBar) {
-      audio._activeBar.parentElement.style.display = "none";
-      audio._activeBar.style.width = "0%";
-    }
-    if (audio._activeDim) audio._activeDim.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-    audio._activeBtn = null;
-    audio._activeBar = null;
-    audio._activeDim = null;
-    if (audio._npProgressBar) audio._npProgressBar.style.width = "0%";
-  }
+  };
 
-  // Starts a track by id/record, linking up whichever card is currently
-  // on screen for it (if any - long lists build cards lazily) and the
-  // Now Playing bar. `navigated` marks a track reached via Back/Next/
-  // auto-next/shuffle rather than a direct click on its own preview
-  // button, which is what gates the "skip if not on Hina" check in
-  // ensureAudio(). The full-song mirror remains the primary source whenever
-  // enabled; the official short preview is selected only by the fallback
-  // path if the mirror fails or reports a short clip.
   function startPlayback(id, f, opts = {}) {
     const { navigated = false, direction = 1, skipAttempt = 0 } = opts;
     const audio = ensureAudio();
@@ -689,76 +410,40 @@ export function showFavoritesPanel() {
 
     const fallbackPreviewUrl = f.preview || `https://b.ppy.sh/preview/${id}.mp3`;
     const previewUrl = previewSourceUrl(id, fallbackPreviewUrl);
-    audio._fallbackPreviewUrl = fallbackPreviewUrl;
-    audio._usingFullSongSource = previewUrl !== fallbackPreviewUrl;
-    audio._sourceFallbackAttempted = false;
-    // Per-track: true once this track started playing from the local cache
-    // copy (see the cache-first swap below). Reset here so a cached track
-    // never suppresses the streaming cache write for a *different* one.
-    audio._usingBlobCache = false;
-    audio._hinaiDurationSec = hinaiDurationSec(f.duration_sec);
-    audio._queueNavigated = navigated;
-    audio._queueDirection = direction;
-    audio._queueSkipAttempt = skipAttempt;
-    audio._npCurrentId = id;
-    audio._npCurrentTitle = f.title || f.title_unicode || "Unknown";
-    audio._npCurrentArtist = f.artist || f.artist_unicode || "";
+    Object.assign(audio, {
+      _fallbackPreviewUrl: fallbackPreviewUrl,
+      _usingFullSongSource: previewUrl !== fallbackPreviewUrl,
+      _sourceFallbackAttempted: false,
+      _usingBlobCache: false,
+      _hinaiDurationSec: hinaiDurationSec(f.duration_sec),
+      _queueNavigated: navigated,
+      _queueDirection: direction,
+      _queueSkipAttempt: skipAttempt,
+      _npCurrentId: id,
+      _npCurrentTitle: f.title || f.title_unicode || "Unknown",
+      _npCurrentArtist: f.artist || f.artist_unicode || "",
+    });
 
     const playbackCover = favoriteCoverUrl(f, id);
     setMediaSessionMetadata(audio);
-    // Don't drop playbackState to "none" here: this runs on every track
-    // handoff (including auto-next while backgrounded), and the load()
-    // below takes a moment before the "play" listener sets it back to
-    // "playing". Reporting "none" during that gap is a second way Android
-    // can read the session as ended and kill the notification's
-    // foreground service on a locked screen. Leave the previous state
-    // (normally still "playing") in place; the "play" event corrects it
-    // moments later regardless.
-    if (audio._npThumb) {
-      if (playbackCover) {
-        audio._npThumb.src = playbackCover;
-        audio._npThumb.style.visibility = "visible";
-      } else {
-        audio._npThumb.removeAttribute("src");
-        audio._npThumb.style.visibility = "hidden";
-      }
-    }
-    if (audio._npBg) {
-      audio._npBg.style.backgroundImage = playbackCover
-        ? 'url("' + playbackCover.replace(/"/g, '\"') + '")'
-        : "none";
-    }
+    setNpArtwork(playbackCover);
 
-    const cardEl = listEl.querySelector('[data-fav-id="' + id + '"]');
+    const cardEl = listEl.querySelector(`[data-fav-id="${id}"]`);
     if (cardEl) {
       const btn = cardEl.querySelector(".osu-fav-preview-btn");
       const barWrap = cardEl.querySelector(".osu-fav-progress-wrap");
       const bar = cardEl.querySelector(".osu-fav-progress-bar");
       const dim = cardEl.querySelector(".osu-fav-dim-overlay");
-      if (btn) {
-        audio._activeBtn = btn;
-        btn.innerHTML = pauseSVG();
-        btn._playing = true;
-        btn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-        btn.style.borderColor = "var(--osu-fav-accent)";
-        btn.style.color = "var(--osu-fav-accent)";
-      }
-      if (barWrap) barWrap.style.display = "block";
-      if (bar) { audio._activeBar = bar; bar.style.width = "0%"; }
-      if (dim) { audio._activeDim = dim; dim.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))"; }
+      audio._activeBtn = btn;
+      audio._activeBar = bar;
+      audio._activeDim = dim;
+      setCardPlayVisual(btn, dim, barWrap, true);
+      if (bar) bar.style.width = "0%";
     }
 
-    // Now Playing artwork: same cache-first rule as list covers. Swap in
-    // the cached blob asynchronously; the network URL set above renders
-    // immediately and stays if the cache has nothing fresh.
-    const npCover = playbackCover;
-    if (npCover && cacheDurationMode() !== "never") {
-      resolveCachedMediaUrl(npCover).then((resolved) => {
-        if (audio._npCurrentId !== id || !audio._npThumb) return;
-        if (resolved && resolved !== npCover) {
-          audio._npThumb.src = resolved;
-          audio._npBg.style.backgroundImage = 'url("' + resolved.replace(/"/g, '\\"') + '")';
-        }
+    if (playbackCover && cacheDurationMode() !== "never") {
+      resolveCachedMediaUrl(playbackCover).then((resolved) => {
+        if (audio._npCurrentId === id && resolved && resolved !== playbackCover) setNpArtwork(resolved);
       });
     }
 
@@ -769,11 +454,6 @@ export function showFavoritesPanel() {
       if (audio._npProgressBar) audio._npProgressBar.style.width = "0%";
     }
 
-    // Release the previous track's cached object URL before switching away.
-    // Keyed by the source URL its bytes were cached under - which is
-    // `_activePreviewUrl` only until a track has been swapped onto its local
-    // copy, after which that property holds the blob: URL itself and the
-    // lookup below would miss (leaking the object URL for the whole tab).
     if (audio._activeCacheKey && audio._activeCacheKey !== previewUrl) {
       const prevBlobUrl = _blobUrlCache.get(audio._activeCacheKey);
       if (prevBlobUrl) {
@@ -783,73 +463,26 @@ export function showFavoritesPanel() {
     }
     audio._activeCacheKey = previewUrl;
 
-    // ── Cache-first source selection ─────────────────────────────────
-    // The persistent cache is consulted *before* a source is chosen, so a
-    // track that is already cached never has the remote preview URL
-    // assigned to the element at all - not even for one tick - and therefore
-    // never opens a request for it. Three tiers, cheapest first:
-    //   1. getKnownCachedBlob() - synchronous; this session's in-memory
-    //      copy, normally hydrated ahead of the click by the card's
-    //      pointer/hover/focus prewarm (see buildCard) or by an earlier play
-    //      of the same song,
-    //   2. one IndexedDB read via lookupCachedBlob(), bounded (see
-    //      media-cache-db.js) so a wedged storage backend can never stall
-    //      playback,
-    //   3. the network source, whose bytes are then cached as they stream.
-    // Only tier 3 issues a request.
-    //
-    // Tier 2's await is safe for autoplay policy: it is a local read of a
-    // few milliseconds, far inside the transient-activation window a click
-    // grants, so the play() below is still a gesture-driven call. Tier 1
-    // resolves in a microtask and never leaves the click's own task at all -
-    // which is exactly why the prewarm exists.
     const cacheAllowed = cacheDurationMode() !== "never";
-    // Stamped on every request so a decision that lands after the user has
-    // already moved on cannot write its source, or its UI state, over the
-    // newer request's.
     const requestSeq = (audio._playRequestSeq || 0) + 1;
     audio._playRequestSeq = requestSeq;
-    // Tells the card's own button that a source decision is still in flight,
-    // so a second click is not mistaken for pause/resume of the *previous*
-    // track - audio.src still points at it until beginWithSource() runs.
     audio._pendingSourceId = id;
 
     function beginWithSource(cachedBlob) {
-      // Superseded while the lookup was in flight (another card, Back/Next,
-      // auto-next, a shuffle jump): that request owns the element now.
-      if (requestSeq !== audio._playRequestSeq) return;
-      if (audio._npCurrentId !== id) return;
+      if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
       audio._pendingSourceId = null;
 
-      let localSourceUrl = null;
-      if (cachedBlob) {
-        localSourceUrl = _blobUrlCache.get(previewUrl) || null;
-        if (!localSourceUrl) {
-          localSourceUrl = URL.createObjectURL(cachedBlob);
-          _blobUrlCache.set(previewUrl, localSourceUrl);
-        }
-      }
-      // Cache hit: the element only ever sees the local blob: URL. Miss: the
-      // network source, which the streaming writer below fills in so the
-      // next play of this song is a hit.
+      const localSourceUrl = cachedBlob ? getOrCreateBlobUrl(previewUrl, cachedBlob) : null;
       audio._usingBlobCache = !!localSourceUrl;
       audio._activePreviewUrl = localSourceUrl || previewUrl;
       audio.src = audio._activePreviewUrl;
       audio.load();
 
-      // Session resume (see the restore block near the NP wiring): this
-      // track was started by the cross-page resume tap, which stamps the
-      // saved position here. Seeking needs metadata, so it happens on
-      // loadedmetadata; one-shot - the flag is cleared immediately so
-      // later reloads of the same source start at the top like any other
-      // play.
       if (audio._sessionResumeAt > 0) {
         const seekTo = audio._sessionResumeAt;
         audio._sessionResumeAt = null;
         audio.addEventListener("loadedmetadata", () => {
-          try {
-            if (Number.isFinite(seekTo) && seekTo < (audio.duration || Infinity)) audio.currentTime = seekTo;
-          } catch (e) { /* seeking unsupported for this blob - start from top */ }
+          try { if (Number.isFinite(seekTo) && seekTo < (audio.duration || Infinity)) audio.currentTime = seekTo; } catch (_) {}
         }, { once: true });
       }
 
@@ -857,96 +490,33 @@ export function showFavoritesPanel() {
         fetchHinaiSong(id).then((song) => {
           if (!song) return;
           storeHinaiSongMetadata(id, song);
-          // A response may arrive after the user chose another card. Only
-          // apply it to the media element while this exact track/source is
-          // still active.
           if (!audio._usingFullSongSource || audio._npCurrentId !== id) return;
           audio._hinaiDurationSec = hinaiDurationSec(song.duration_sec);
-          // This often arrives after playback has already created Android's
-          // media notification, so submit a second position state now.
           audio._updateMediaSessionPositionState();
           audio._maybeFallbackToOfficial();
         });
       }
 
-      // Keep this request's source so a late rejection from a failed mirror
-      // cannot tear down the UI after fallbackToOfficialPreview() has already
-      // replaced it with osu!'s working preview (e.g. Nightrunning (7_7
-      // Bootleg)). Read back from the property that was just set, so it
-      // matches a cached local copy and a network URL alike - a blob: URL
-      // never string-matches the request URL.
       const sourceAtPlayRequest = audio._activePreviewUrl;
       const wasFullSongRequest = audio._usingFullSongSource;
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          // This play() belonged to a source that has since been replaced by
-          // the official fallback, or to a track the user has moved away
-          // from. Its rejection is stale and must not hide the active
-          // mini-player.
-          if (audio._npCurrentId !== id) return;
-          if (audio._activePreviewUrl !== sourceAtPlayRequest) return;
-          // Firefox can reject the original mirror play() asynchronously even
-          // after its error event has selected the official fallback. That
-          // promise belongs to the mirror forever; only the media error path
-          // may decide whether the replacement preview has genuinely failed.
-          if (wasFullSongRequest) return;
-          // A direct official preview has no alternative source to recover to.
-          resetActiveCardUI(audio);
-          if (audio._npBar) audio._npBar.style.display = "none";
-          clearMediaSession(audio);
-        });
-      }
+      audio.play()?.catch?.(() => {
+        if (audio._npCurrentId !== id || audio._activePreviewUrl !== sourceAtPlayRequest || wasFullSongRequest) return;
+        resetActiveCardUI(audio);
+        if (audio._npBar) audio._npBar.style.display = "none";
+        clearMediaSession(audio);
+      });
 
-      // Cache the track while it streams. The write is progressive (bytes are
-      // persisted in chunks as they arrive rather than only after the whole
-      // file lands), resumes from where it left off if a previous attempt was
-      // interrupted, and stops as soon as this track is no longer the active
-      // source - so skipping a song no longer downloads it in full for
-      // nothing.
-      //
-      // It starts once playback has actually begun rather than up front. The
-      // media element's own request must reach the mirror first (this is the
-      // reason caching used to be disabled on Firefox Android entirely, where
-      // the tap-to-first-byte timing is the fragile part); a parallel reader
-      // that only begins after "playing" fires cannot delay that, and unlike
-      // the old whole-file approach it also cannot waste more than the few
-      // hundred KB that arrived before the user moved on.
-      //
-      // A track being served from the cache is excluded outright: the lookup
-      // above already answered for it, so there is nothing left to fetch.
       if (cacheAllowed && !audio._usingBlobCache) {
-        const stillWanted = () =>
-          audio._npCurrentId === id &&
-          !audio._sourceFallbackAttempted &&
-          !audio._usingBlobCache;
-
+        const stillWanted = () => audio._npCurrentId === id && !audio._sourceFallbackAttempted && !audio._usingBlobCache;
         const startStreamCache = () => {
-          // Explicit pre-request check: if this browser already holds a
-          // written cache entry for the song, do not issue any request at
-          // all. Only a genuine miss downloads; an interrupted download is
-          // not a miss either - it resumes from its stored chunks with a
-          // Range request for the remainder (see startStreamingCacheWrite).
           hasFreshCachedCopy(previewUrl).then((alreadyCached) => {
             if (alreadyCached || !stillWanted()) return;
-            // Cache-overtake swap: the writer runs at full network speed
-            // while the element's own request is paced by playback, so on
-            // anything but the slowest connections the local copy completes
-            // while the song is still playing. Once it has, swap the
-            // element over to the cached blob and drop the network
-            // connection - gaplessly, via a shadow element that bridges
-            // the handoff (see swapAudioSourceToCached in audio-player).
             startStreamingCacheWrite(previewUrl, { isStillWanted: stillWanted })
               .then((stored) => {
-                if (!stored) return;
-                // The user may have skipped away, or the source may have
-                // already fallen back, in the time the download took.
-                if (audio._npCurrentId !== id || audio._usingBlobCache) return;
-                if (audio._sourceFallbackAttempted) return;
-                if (audio.ended) return;
+                if (!stored || audio._npCurrentId !== id || audio._usingBlobCache || audio._sourceFallbackAttempted || audio.ended) return;
                 swapAudioSourceToCached(audio, previewUrl);
               })
-              .catch(() => { /* a failed swap just keeps the network source */ });
+              .catch(() => {});
           });
         };
         if (audio.paused) audio.addEventListener("play", startStreamCache, { once: true });
@@ -954,153 +524,80 @@ export function showFavoritesPanel() {
       }
     }
 
-    // The decision itself. A synchronous in-memory hit skips the lookup
-    // entirely; otherwise this is the one bounded IndexedDB read that has to
-    // happen before play().
     const knownCachedBlob = cacheAllowed ? getKnownCachedBlob(previewUrl) : null;
-    const sourceLookup = knownCachedBlob
-      ? Promise.resolve(knownCachedBlob)
-      : (cacheAllowed ? lookupCachedBlob(previewUrl) : Promise.resolve(null));
-    sourceLookup.then(beginWithSource).catch(() => {
-      // Nothing on this path is expected to throw (the lookup swallows its
-      // own failures and resolves null instead), but a source that could not
-      // be assigned at all must not leave the row stuck showing pause.
-      if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
-      audio._pendingSourceId = null;
-      resetActiveCardUI(audio);
-      if (audio._npBar) audio._npBar.style.display = "none";
-      clearMediaSession(audio);
-    });
+    (knownCachedBlob ? Promise.resolve(knownCachedBlob) : cacheAllowed ? lookupCachedBlob(previewUrl) : Promise.resolve(null))
+      .then(beginWithSource)
+      .catch(() => {
+        if (requestSeq !== audio._playRequestSeq || audio._npCurrentId !== id) return;
+        audio._pendingSourceId = null;
+        resetActiveCardUI(audio);
+        if (audio._npBar) audio._npBar.style.display = "none";
+        clearMediaSession(audio);
+      });
   }
 
-// Moves to the next (direction 1) or previous (direction -1) track in
-// the currently visible, sorted/filtered list. Shuffle picks a random
-// track instead of stepping in order.
   function queueAdvance(direction, opts = {}) {
     const entries = renderList._entries || [];
-    if (!entries.length) return;
     const skipAttempt = opts.skipAttempt || 0;
-    if (skipAttempt > entries.length) return;
-
+    if (!entries.length || skipAttempt > entries.length) return;
     const audio = ensureAudio();
     const currentIdx = entries.findIndex(([eid]) => eid === audio._npCurrentId);
-
     let nextIdx;
     if (musicShuffleEnabled() && entries.length > 1) {
-      do {
-        nextIdx = Math.floor(Math.random() * entries.length);
-      } while (nextIdx === currentIdx);
+      do { nextIdx = Math.floor(Math.random() * entries.length); } while (nextIdx === currentIdx);
     } else if (currentIdx === -1) {
       nextIdx = direction > 0 ? 0 : entries.length - 1;
     } else {
       nextIdx = (currentIdx + direction + entries.length) % entries.length;
     }
-
     const [id, f] = entries[nextIdx];
     startPlayback(id, f, { navigated: true, direction, skipAttempt });
   }
 
-  // Wire this panel's Now Playing bar + queue functions into the
-  // (page-lifetime, singleton) audio element. The bar itself is mounted
-  // directly in this panel's content area, so it never scrolls away with
-  // the list/settings view.
   const npAudio = ensureAudio();
-  npAudio._npBar = nowPlayingBar;
-  npAudio._npTitle = npTitle;
-  npAudio._npArtist = npArtist;
-  npAudio._npPlayBtn = npPlayBtn;
-  npAudio._npProgressBar = npProgressBar;
-  npAudio._npThumb = npThumb;
-  npAudio._npBg = npBg;
-  npAudio._queueAdvance = queueAdvance;
+  Object.assign(npAudio, { _npBar: nowPlayingBar, _npTitle: npTitle, _npArtist: npArtist, _npPlayBtn: npPlayBtn, _npProgressBar: npProgressBar, _npThumb: npThumb, _npBg: npBg, _queueAdvance: queueAdvance });
 
-  // ── Cross-page playback restore ─────────────────────────────────
-  // The audio element is per-page, so after a navigation this page's
-  // element is blank even though the user was mid-song. If the session
-  // has a recent track, surface it in the Now Playing bar in a paused
-  // "resume from here" state: autoplay policy forbids starting playback
-  // without a gesture, so one tap on the play control restarts the track
-  // (from the local cache copy whenever one exists) at the saved position.
-  // The favorite may have been removed since - a missing record just
-  // leaves the bar hidden.
   if (!npAudio._npCurrentId) {
     const saved = loadPlaybackState();
-    const savedFav = saved ? getFavorites()[saved.id] : null;
+    const savedFav = saved && getFavorites()[saved.id];
     if (saved && savedFav) {
       npAudio._npCurrentId = saved.id;
       npAudio._npCurrentTitle = savedFav.title || savedFav.title_unicode || "Unknown";
       npAudio._npCurrentArtist = savedFav.artist || savedFav.artist_unicode || "";
       npAudio._sessionResumeAt = saved.position;
-      if (npTitle) npTitle.textContent = npAudio._npCurrentTitle;
-      if (npArtist) npArtist.textContent = npAudio._npCurrentArtist;
+      npTitle.textContent = npAudio._npCurrentTitle;
+      npArtist.textContent = npAudio._npCurrentArtist;
       npPlayBtn.innerHTML = playSVG();
       nowPlayingBar.style.display = "flex";
     }
   }
 
-  // Reconcile the freshly-rendered favorite cards with the singleton audio.
-  // renderList() can replace the DOM node for the current song while playback
-  // is still alive; never let the detached node remain the active UI owner.
   function syncCurrentCardUI() {
     const audio = window._osuFavAudio;
-    if (!audio || !audio._npCurrentId) return;
-    const cardEl = listEl.querySelector('[data-fav-id="' + audio._npCurrentId + '"]');
+    if (!audio?._npCurrentId) return;
+    const cardEl = listEl.querySelector(`[data-fav-id="${audio._npCurrentId}"]`);
     if (!cardEl) return;
-
     const btn = cardEl.querySelector(".osu-fav-preview-btn");
     const barWrap = cardEl.querySelector(".osu-fav-progress-wrap");
     const bar = cardEl.querySelector(".osu-fav-progress-bar");
     const dim = cardEl.querySelector(".osu-fav-dim-overlay");
-
-    // Clear the old card refs first; then link them to this newly-mounted node.
     audio._activeBtn = btn || null;
     audio._activeBar = bar || null;
     audio._activeDim = dim || null;
-
-    if (btn) {
-      const playing = !audio.paused;
-      btn.innerHTML = playing ? pauseSVG() : playSVG();
-      btn._playing = playing;
-      btn.style.opacity = playing
-        ? "var(--osu-fav-active-opacity, 0.8)"
-        : "var(--osu-fav-idle-opacity, 0.15)";
-      btn.style.borderColor = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-      btn.style.color = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-    }
-    if (barWrap) barWrap.style.display = !audio.paused ? "block" : "none";
-    if (bar) {
-      const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-      bar.style.width = pct + "%";
-    }
-    if (dim) {
-      dim.style.background = !audio.paused
-        ? "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))"
-        : "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-    }
+    setCardPlayVisual(btn, dim, barWrap, !audio.paused);
+    if (bar) bar.style.width = (audio.duration ? (audio.currentTime / audio.duration) * 100 : 0) + "%";
   }
 
   if (npAudio.src && npAudio._npCurrentId) {
     nowPlayingBar.style.display = !settingsOpen ? "flex" : "none";
     npTitle.textContent = npAudio._npCurrentTitle || "";
     npArtist.textContent = npAudio._npCurrentArtist || "";
-    const currentFav = getFavorites()[npAudio._npCurrentId];
-    const currentCover = favoriteCoverUrl(currentFav, npAudio._npCurrentId);
-    if (currentCover) {
-      npThumb.src = currentCover;
-      npThumb.style.visibility = "visible";
-      npBg.style.backgroundImage = 'url("' + currentCover.replace(/"/g, '\"') + '")';
-    } else {
-      npThumb.removeAttribute("src");
-      npThumb.style.visibility = "hidden";
-      npBg.style.backgroundImage = "none";
-    }
+    setNpArtwork(favoriteCoverUrl(getFavorites()[npAudio._npCurrentId], npAudio._npCurrentId));
     npPlayBtn.innerHTML = npAudio.paused ? playSVG() : pauseSVG();
-    npProgressBar.style.width =
-      npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
+    npProgressBar.style.width = npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
     syncCurrentCardUI();
   }
 
-  // ── View switching ───────────────────────────────────────
   function setView(showSettings) {
     settingsOpen = showSettings;
     persistPanelState();
@@ -1110,9 +607,6 @@ export function showFavoritesPanel() {
     settingsView.style.display = showSettings ? "block" : "none";
     searchInput.style.display = showSettings ? "none" : "block";
     if (showSettings) {
-      // The search field belongs only to the favorites list. Collapse the
-      // header to its title row while Settings is open so it does not leave
-      // an empty search-sized gap above the controls.
       header.style.height = "54px";
       header.style.maxHeight = "54px";
     }
@@ -1122,282 +616,142 @@ export function showFavoritesPanel() {
     settingsBtn.style.color = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
     settingsBtn.style.borderColor = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     settingsBtn.title = showSettings ? "Back to favorites" : "Settings";
-    if (showSettings) {
-      settings.render();
-    } else {
-      // Returning to the list from Settings rebuilds rows so controls pick
-      // up changed settings, then reconnects the current audio track to the
-      // newly-created card instead of leaving stale detached DOM refs.
+    if (showSettings) settings.render();
+    else {
       renderList();
       requestAnimationFrame(syncCurrentCardUI);
       updateMobileSearchBar();
     }
   }
 
-  // ── Helpers ────────────────────────────────────────────
-  function statusColor(s) {
-    return (
-      {
-        ranked: "#4caf50",
-        loved: "var(--osu-fav-accent)",
-        qualified: "#4fc3f7",
-        approved: "#4caf50",
-        pending: "#ff9800",
-        wip: "#f44336",
-        graveyard: "var(--osu-fav-muted)",
-        vip: "#f6c243",
-      }[s] || "var(--osu-fav-muted-soft)"
-    );
-  }
-  function formatDate(iso) {
-    if (!iso) return "";
-    const d = new Date(iso),
-      diff = Date.now() - d;
-    if (diff < 60000) return "just now";
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-    if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
-    return d.toLocaleDateString();
-  }
-
-
-  // Search + category filters + collection filter + sort. One definition
-  // shared by the full render and the metadata-only fast path inside
-  // renderList, so the two can never disagree about what is visible or in
-  // what order.
   function applyViewFilters(entries) {
     let out = entries;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      out = out.filter(
-        ([, f]) =>
-          (f.title || "").toLowerCase().includes(q) ||
-          (f.artist || "").toLowerCase().includes(q) ||
-          (f.creator || "").toLowerCase().includes(q) ||
-          (f.tags || "").toLowerCase().includes(q) ||
-          (f.source || "").toLowerCase().includes(q) ||
-          (f.id || "").includes(q),
+      out = out.filter(([, f]) =>
+        [f.title, f.artist, f.creator, f.tags, f.source].some((v) => (v || "").toLowerCase().includes(q)) || (f.id || "").includes(q),
       );
     }
-    const filterPlan = buildFilterPlan(filterState);
-    if (filterPlan.length) out = out.filter(([, f]) => favMatchesPlan(f, filterPlan));
+    const plan = buildFilterPlan(filterState);
+    if (plan.length) out = out.filter(([, f]) => favMatchesPlan(f, plan));
     if (activeCollectionId) {
       const col = getCollections()[activeCollectionId];
-      const idSet = new Set(col && Array.isArray(col.ids) ? col.ids : []);
+      const idSet = new Set(Array.isArray(col?.ids) ? col.ids : []);
       out = out.filter(([id]) => idSet.has(id));
     }
+    const sortKey = { date: "favourited_at", title: "title", artist: "artist", status: "status", genre: "genre" }[currentSort];
     out.sort(([idA, a], [idB, b]) => {
-      let cmp = 0;
-      if (currentSort === "date")
-        cmp = (a.favourited_at || "").localeCompare(b.favourited_at || "");
-      if (currentSort === "title")
-        cmp = (a.title || "").localeCompare(b.title || "");
-      if (currentSort === "artist")
-        cmp = (a.artist || "").localeCompare(b.artist || "");
-      if (currentSort === "status")
-        cmp = (a.status || "").localeCompare(b.status || "");
-      if (currentSort === "genre")
-        cmp = (a.genre || "").localeCompare(b.genre || "");
-      if (cmp === 0) cmp = idB.localeCompare(idA);
+      const cmp = (sortKey ? (a[sortKey] || "").localeCompare(b[sortKey] || "") : 0) || idB.localeCompare(idA);
       return sortAsc ? cmp : -cmp;
     });
     return out;
   }
 
-  // Loads a cover URL into an <img> through the media cache and assigns the
-  // resolved URL directly. Each call bumps a per-image sequence number so a
-  // slower, older lookup can never overwrite a newer cover.
   function loadCoverInto(img, url) {
     img.dataset.coverUrl = url;
     delete img.dataset.src;
     const seq = (img._coverSeq = (img._coverSeq || 0) + 1);
     const stillCurrent = () => img._coverSeq === seq && img.dataset.coverUrl === url;
     resolveCachedMediaUrl(url)
-      .then((resolved) => {
-        if (stillCurrent()) img.src = resolved;
-      })
-      .catch(() => {
-        if (stillCurrent()) img.src = url;
-      });
+      .then((resolved) => { if (stillCurrent()) img.src = resolved; })
+      .catch(() => { if (stillCurrent()) img.src = url; });
   }
 
-  // In-place metadata patch for the renderList fast path. Patches exactly
-  // the fields enrichment fills in (title/artist/creator/status/bpm/nsfw/
-  // featured/cover) on the ALREADY-MOUNTED rows; no card is created or
-  // removed, so there is no teardown flash and the scroll offset is not
-  // touched. Rows whose card DOM cannot be found (shouldn't happen - the
-  // visible id set was identical - are skipped, not rebuilt.
+  function paintCollBtn(btn, n) {
+    btn.textContent = n ? `✓ ${n}` : "+ Playlist";
+    btn.title = n ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage` : "Add to a collection";
+    btn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
+    btn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
+  }
+
+  function fillCardMeta(refs, f, collCount) {
+    const { titleDiv, artistText, artistDiv, metaDiv, addToCollBtn } = refs;
+    titleDiv.textContent = f.title || f.title_unicode || "Unknown";
+    if (f.nsfw) titleDiv.appendChild(el("span", { cls: "olf-explicit", text: "EXPLICIT" }));
+
+    artistText.textContent = f.artist || f.artist_unicode || "";
+    artistDiv.querySelectorAll(".osu-fav-fa-badge").forEach((b) => b.remove());
+    if (f.is_artist_featured) artistDiv.appendChild(el("span", { cls: "osu-fav-fa-badge", text: "FEATURED ARTIST" }));
+
+    metaDiv.innerHTML = "";
+    if (f.creator) metaDiv.appendChild(el("span", { cls: "olf-creator", text: f.creator }));
+    if (f.status) metaDiv.appendChild(el("span", { css: `font-size:8px;font-weight:700;letter-spacing:.3px;color:${STATUS_COLORS[f.status] || "var(--osu-fav-muted-soft)"}`, text: f.status.toUpperCase() }));
+    if (f.bpm) metaDiv.appendChild(el("span", { css: "font-size:9px;color:var(--osu-fav-muted-strong)", text: `${f.bpm} BPM` }));
+
+    if (addToCollBtn) paintCollBtn(addToCollBtn, collCount);
+  }
+
+  function makeCoverImg(coverEl, lazyUrl) {
+    const img = el("img", {
+      on: {
+        error: () => {
+          img.remove();
+          coverEl.style.fontSize = "16px";
+          coverEl.style.color = "var(--osu-fav-border-strong)";
+          coverEl.insertBefore(document.createTextNode("?"), coverEl.firstChild);
+        },
+      },
+    });
+    if (lazyUrl) img.dataset.src = lazyUrl;
+    return img;
+  }
+
   function patchVisibleCards(displayed) {
     const collCounts = buildCollectionCountIndex();
     displayed.forEach(([id, f]) => {
-      const card = listEl.querySelector('[data-fav-id="' + id + '"]');
+      const card = listEl.querySelector(`[data-fav-id="${id}"]`);
       if (!card) return;
-
-      // Title (with optional EXPLICIT badge, rebuilt the same way
-      // buildCard builds it - the badge is a child span, not part of the
-      // text node).
-      const titleDiv = card.querySelector(".osu-fav-title") || card.children[1] && card.children[1].children[0];
-      if (titleDiv) {
-        titleDiv.textContent = f.title || f.title_unicode || "Unknown";
-        if (f.nsfw) {
-          const badge = document.createElement("span");
-          badge.textContent = "EXPLICIT";
-          badge.style.cssText =
-            "font-size:7px;color:#f6c243;border:1px solid #f6c243;border-radius:2px;padding:0 3px;margin-left:4px;vertical-align:middle;font-weight:600";
-          titleDiv.appendChild(badge);
-        }
-      }
-
-      // Artist row: text span + optional FEATURED ARTIST badge.
       const infoDiv = card.children[1];
-      if (infoDiv) {
-        const artistDiv = infoDiv.children[1];
-        if (artistDiv) {
-          const artistText = artistDiv.children[0];
-          if (artistText) artistText.textContent = f.artist || f.artist_unicode || "";
-          // Rebuild deterministically. Match by class: browsers rewrite
-          // inline colors to rgb(...), so a style*='#66ccff' selector never
-          // matched and every patch stacked another badge on the row.
-          artistDiv.querySelectorAll(".osu-fav-fa-badge").forEach((b) => b.remove());
-          if (f.is_artist_featured) {
-            const faBadge = document.createElement("span");
-            faBadge.className = "osu-fav-fa-badge";
-            faBadge.textContent = "FEATURED ARTIST";
-            faBadge.style.cssText =
-              "font-size:7px;color:#66ccff;border:1px solid #66ccff;border-radius:2px;padding:0 3px;vertical-align:middle;font-weight:600;flex-shrink:0";
-            artistDiv.appendChild(faBadge);
-          }
-        }
+      const artistDiv = infoDiv?.children[1];
+      fillCardMeta(
+        {
+          titleDiv: card.querySelector(".osu-fav-title") || infoDiv?.children[0],
+          artistDiv,
+          artistText: artistDiv?.children[0],
+          metaDiv: infoDiv?.children[2],
+          addToCollBtn: card.querySelector(".olf-coll-btn"),
+        },
+        f, collCounts.get(id) || 0,
+      );
 
-        // Meta row: creator / status / bpm chips. Rebuild the row's
-        // children - they are plain spans, nothing stateful inside.
-        const metaDiv = infoDiv.children[2];
-        if (metaDiv) {
-          while (metaDiv.firstChild) metaDiv.firstChild.remove();
-          if (f.creator) {
-            const m = document.createElement("span");
-            m.style.cssText =
-              "font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px";
-            m.textContent = f.creator;
-            metaDiv.appendChild(m);
-          }
-          if (f.status) {
-            const st = document.createElement("span");
-            st.textContent = f.status.toUpperCase();
-            st.style.cssText = `font-size:8px;font-weight:700;letter-spacing:.3px;color:${statusColor(f.status)}`;
-            metaDiv.appendChild(st);
-          }
-          if (f.bpm) {
-            const bpm = document.createElement("span");
-            bpm.style.cssText = "font-size:9px;color:var(--osu-fav-muted-strong)";
-            bpm.textContent = `${f.bpm} BPM`;
-            metaDiv.appendChild(bpm);
-          }
-        }
-      }
-
-      // Cover: only swap when the URL genuinely changed (placeholder rows
-      // get their first real cover here). dataset.src is still lazy-loaded
-      // by the observer when the row is on screen.
       const coverDiv = card.children[0];
-      const img = coverDiv && coverDiv.querySelector("img");
+      const img = coverDiv?.querySelector("img");
       const nextCover = favoriteCoverUrl(f, id);
       if (img) {
-        // Compare against the logical cover URL, not img.src (which holds a
-        // resolved blob URL once loaded and would never equal nextCover).
         const curCover = img.dataset.coverUrl || img.dataset.src || "";
         if (nextCover && curCover !== nextCover) {
           img.dataset.coverUrl = nextCover;
-          if (img.dataset.src) {
-            // Not loaded yet: the observer will pick up the new URL.
-            img.dataset.src = nextCover;
-          } else {
-            // Already loaded (observer unobserved it): reload directly,
-            // keeping the old image visible until the new one resolves.
-            loadCoverInto(img, nextCover);
-          }
+          if (img.dataset.src) img.dataset.src = nextCover;
+          else loadCoverInto(img, nextCover);
         }
       } else if (coverDiv && nextCover) {
-        // Placeholder row ("?") gets its first real cover.
-        const ph = Array.from(coverDiv.childNodes).find((n) => n.nodeType === 3);
+        const ph = [...coverDiv.childNodes].find((n) => n.nodeType === 3);
         if (ph) ph.remove();
-        coverDiv.style.fontSize = "";
-        coverDiv.style.color = "";
-        const nimg = document.createElement("img");
-        nimg.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
-        nimg.addEventListener("error", () => {
-          nimg.remove();
-          coverDiv.style.fontSize = "16px";
-          coverDiv.style.color = "var(--osu-fav-border-strong)";
-          coverDiv.insertBefore(document.createTextNode("?"), coverDiv.firstChild);
-        });
+        coverDiv.style.fontSize = coverDiv.style.color = "";
+        const nimg = makeCoverImg(coverDiv, null);
         coverDiv.insertBefore(nimg, coverDiv.firstChild);
         loadCoverInto(nimg, nextCover);
       }
-
-      // "+ Playlist" count badge reflects live collection membership.
-      const addToCollBtn = card.querySelector("button[title*='collection'], button[title*='Add to a collection']");
-      if (addToCollBtn) {
-        const n = collCounts.get(id) || 0;
-        addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-        addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-        addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-      }
     });
   }
-  // ── Render list ────────────────────────────────────────
+
   function renderList() {
     panel._osuFavRenderCount = (panel._osuFavRenderCount || 0) + 1;
     const favs = getFavorites();
     let entries = Object.entries(favs);
 
-    // The position is only worth keeping while the *same* view is on
-    // screen; changing sort/search/filters/collection should land at
-    // the top, which is what comparing a view key gives us for free.
-    const viewKey = JSON.stringify([
-      currentSort,
-      sortAsc,
-      searchQuery.trim().toLowerCase(),
-      filterState,
-      activeCollectionId,
-    ]);
+    const viewKey = JSON.stringify([currentSort, sortAsc, searchQuery.trim().toLowerCase(), filterState, activeCollectionId]);
     const sameView = viewKey === renderList._viewKey;
     renderList._viewKey = viewKey;
 
-    // Scroll preservation, across BOTH the same-view rebuild and the
-    // rapid-rebuild burst. `listEl.scrollTop` reads 0 once a previous
-    // render's teardown has already emptied the node - so a second render
-    // launched before the first finished restoring (favorite a song:
-    // membership rebuild, then its enrichment completes seconds later:
-    // metadata rebuild) used to inherit 0 and fling the list to the top.
-    // The last-known-good offset survives teardowns and is consulted
-    // whenever the live one reads zero; only a live, settled position
-    // promotes a new value into it.
-    // Outside a rebuild the live value is authoritative, INCLUDING zero
-    // (scroll down, return to the top, remove a favorite must not restore
-    // the old offset). Only while a rebuild is in flight can a zero be a
-    // teardown artifact, so only then is the last-known value consulted.
     const liveScroll = listEl.scrollTop;
     if (!sameView) renderList._lastGoodScroll = 0;
     else if (!renderList._rebuilding) renderList._lastGoodScroll = liveScroll;
-    const savedScroll = !sameView
-      ? 0
-      : renderList._rebuilding
-        ? Math.max(liveScroll, renderList._lastGoodScroll || 0)
-        : liveScroll;
-    // ── Fast path: metadata-only refresh ───────────────────────────
-    // Enrichment fills in fields for maps that are ALREADY listed. The
-    // visible rows don't change identity or order; only their text,
-    // badges and cover differ. Rebuilding the whole list for that
-    // remounts hundreds of cards (a visible flash on phone AND desktop,
-    // and it can zero the scroll offset mid-restore) - so patch the
-    // affected rows in place instead. Only a change in the visible id
-    // set, order, or the view itself falls through to a real rebuild.
+    const savedScroll = !sameView ? 0 : renderList._rebuilding ? Math.max(liveScroll, renderList._lastGoodScroll || 0) : liveScroll;
+
     if (sameView && renderList._builtOnce && Array.isArray(renderList._entries)) {
       const displayed = applyViewFilters(entries);
-      const nextIds = displayed.map(([id]) => String(id)).join("|");
-      const prevIds = renderList._entries.map(([id]) => String(id)).join("|");
-      if (prevIds === nextIds) {
+      if (renderList._entries.map(([id]) => String(id)).join("|") === displayed.map(([id]) => String(id)).join("|")) {
         patchVisibleCards(displayed);
         if (!renderList._rebuilding) renderList._lastGoodScroll = listEl.scrollTop;
         syncCurrentCardUI();
@@ -1408,634 +762,263 @@ export function showFavoritesPanel() {
     renderList._rebuilding = true;
 
     const cBadge = panel.querySelector("#osu-fav-count");
-
-    // applyViewFilters does search, category filters, collection filter and
-    // sort - the identical pipeline the full render uses, so the fast path
-    // and the rebuild can never disagree about what is visible.
     entries = applyViewFilters(entries);
-
-    // The badge reflects the visible result set after search, genre/tag,
-    // and collection filters, rather than always showing the library total.
     if (cBadge) cBadge.textContent = entries.length;
-
-    // Snapshot for the Now Playing bar's Back/Next/shuffle - always the
-    // currently visible, filtered/sorted order.
     renderList._entries = entries;
     const _collCounts = buildCollectionCountIndex();
 
     listEl.innerHTML = "";
-    // Emptying the node zeroes scrollTop in a browser, but say so explicitly:
-    // the early-return paths below never reach the restore logic, and a view
-    // change must land at the top whether or not the engine obliges.
     if (savedScroll <= 0) {
       listEl.scrollTop = 0;
       lastListScrollTop = 0;
     }
-    // Invalidate any chunk-append from a previous render (also covers the
-    // early-return paths below).
     renderList._token = (renderList._token || 0) + 1;
-
-    // Disconnect any previous lazy-load observer so orphaned refs don't linger
-    if (renderList._imgObserver) {
-      renderList._imgObserver.disconnect();
-      renderList._imgObserver = null;
-    }
-    // IntersectionObserver rooted on the scroll container, 100px look-ahead on each side
+    if (renderList._imgObserver) renderList._imgObserver.disconnect();
     const imgObserver = new IntersectionObserver(
-      (entries, obs) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const img = entry.target;
-          obs.unobserve(img);
-          if (img.dataset.src) {
-            // IndexedDB lookup is local and fast, so it's fine to wait for
-            // it before assigning src - avoids a network fetch now and a
-            // second, cached-copy swap-in moments later (which would
-            // otherwise cause a visible flicker on every card).
-            loadCoverInto(img, img.dataset.src);
-          }
-        });
-      },
+      (obsEntries, obs) => obsEntries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        obs.unobserve(entry.target);
+        if (entry.target.dataset.src) loadCoverInto(entry.target, entry.target.dataset.src);
+      }),
       { root: listEl, rootMargin: "100px 0px", threshold: 0 },
     );
     renderList._imgObserver = imgObserver;
 
-    // Empty states: nothing to restore, so the scroll state is explicitly
-    // zero and the rebuild is over (no chunk will ever clear the flag).
-    const settleEmpty = (html) => {
-      listEl.innerHTML = html;
-      listEl.scrollTop = 0;
-      lastListScrollTop = 0;
-      renderList._lastGoodScroll = 0;
+    const settleEmpty = (msg) => {
+      listEl.innerHTML = `<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">${msg}</p>`;
+      listEl.scrollTop = lastListScrollTop = renderList._lastGoodScroll = 0;
       renderList._rebuilding = false;
     };
-    if (Object.keys(favs).length === 0) {
-      settleEmpty(
-        '<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">No favorites yet.</p>',
-      );
-      return;
-    }
-    if (entries.length === 0) {
-      settleEmpty(
-        '<p style="text-align:center;color:var(--osu-fav-muted);padding:40px 20px;font-size:12px">No matches.</p>',
-      );
-      return;
-    }
+    if (!Object.keys(favs).length) return settleEmpty("No favorites yet.");
+    if (!entries.length) return settleEmpty("No matches.");
 
-
-    // Card BUILDER - rows are constructed lazily, one chunk per animation
-    // frame (see renderChunk below), so opening the panel with 500+ favorites
-    // doesn't build ~15k DOM nodes inside the click handler.
     const buildCard = ([id, f]) => {
-      const card = document.createElement("div");
-      card.dataset.favId = id;
-      card.style.cssText =
-        "display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #1e1e1e;align-items:center";
-      hover(card, () => (card.style.background = "var(--osu-fav-surface)"), () => (card.style.background = ""));
-
-      // Cover
       const coverUrl = favoriteCoverUrl(f, id);
-      const coverEl = document.createElement("div");
-      coverEl.style.cssText =
-        "position:relative;width:56px;height:42px;border-radius:2px;overflow:hidden;flex-shrink:0;background:var(--osu-fav-surface);display:flex;align-items:center;justify-content:center;cursor:pointer";
+      const coverEl = el("div", { cls: "olf-cover" });
       if (coverUrl) {
-        const img = document.createElement("img");
-        // Don't set src yet - the IntersectionObserver will do it when the row
-        // scrolls within 100px of the list viewport
-        img.dataset.src = coverUrl;
+        const img = makeCoverImg(coverEl, coverUrl);
         img.dataset.coverUrl = coverUrl;
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
-        img.addEventListener("error", () => {
-          img.remove();
-          coverEl.style.fontSize = "16px";
-          coverEl.style.color = "var(--osu-fav-border-strong)";
-          // insertBefore instead of textContent= so dimOverlay & previewBtn
-          // (appended after this block) are not destroyed
-          coverEl.insertBefore(document.createTextNode("?"), coverEl.firstChild);
-        });
         coverEl.appendChild(img);
         imgObserver.observe(img);
       } else {
-        coverEl.style.cssText += ";font-size:16px;color:var(--osu-fav-border-strong)";
+        coverEl.style.fontSize = "16px";
+        coverEl.style.color = "var(--osu-fav-border-strong)";
         coverEl.textContent = "?";
       }
 
-      // Dim overlay - sits at --osu-fav-idle-dim normally (0 by default,
-      // i.e. invisible) and brightens to --osu-fav-hover-dim on hover/while playing
-      const dimOverlay = document.createElement("div");
-      dimOverlay.className = "osu-fav-dim-overlay";
-      dimOverlay.style.cssText =
-        "position:absolute;inset:0;background:rgba(51,51,51,var(--osu-fav-idle-dim, 0));transition:background 0.15s;pointer-events:none";
-      coverEl.appendChild(dimOverlay);
-
-      // Info
-      const info = document.createElement("div");
-      info.style.cssText = "flex:1;min-width:0";
-
-      const titleDiv = document.createElement("div");
-      titleDiv.style.cssText =
-        "font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3";
-      titleDiv.textContent = f.title || f.title_unicode || "Unknown";
-      if (f.nsfw) {
-        const badge = document.createElement("span");
-        badge.textContent = "EXPLICIT";
-        badge.style.cssText =
-          "font-size:7px;color:#f6c243;border:1px solid #f6c243;border-radius:2px;padding:0 3px;margin-left:4px;vertical-align:middle;font-weight:600";
-        titleDiv.appendChild(badge);
-      }
-      const artistDiv = document.createElement("div");
-      artistDiv.style.cssText =
-        "font-size:10px;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:flex;align-items:center;gap:4px";
-      const artistText = document.createElement("span");
-      artistText.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      artistText.textContent = f.artist || f.artist_unicode || "";
-      artistDiv.appendChild(artistText);
-      if (f.is_artist_featured) {
-        const faBadge = document.createElement("span");
-        faBadge.className = "osu-fav-fa-badge";
-        faBadge.textContent = "FEATURED ARTIST";
-        faBadge.style.cssText =
-          "font-size:7px;color:#66ccff;border:1px solid #66ccff;border-radius:2px;padding:0 3px;vertical-align:middle;font-weight:600;flex-shrink:0";
-        artistDiv.appendChild(faBadge);
-      }
-
-      const metaDiv = document.createElement("div");
-      metaDiv.style.cssText =
-        "display:flex;gap:5px;align-items:center;margin-top:2px";
-
-      if (f.creator) {
-        const m = document.createElement("span");
-        m.style.cssText =
-          "font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px";
-        m.textContent = f.creator;
-        metaDiv.appendChild(m);
-      }
-      if (f.status) {
-        const st = document.createElement("span");
-        st.textContent = f.status.toUpperCase();
-        st.style.cssText = `font-size:8px;font-weight:700;letter-spacing:.3px;color:${statusColor(f.status)}`;
-        metaDiv.appendChild(st);
-      }
-      if (f.bpm) {
-        const bpm = document.createElement("span");
-        bpm.style.cssText = "font-size:9px;color:var(--osu-fav-muted-strong)";
-        bpm.textContent = `${f.bpm} BPM`;
-        metaDiv.appendChild(bpm);
-      }
-
-      const dateRow = document.createElement("div");
-      dateRow.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:1px";
-
-      const dateDiv = document.createElement("span");
-      dateDiv.style.cssText =
-        "font-size:9px;color:var(--osu-fav-muted-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      dateDiv.textContent = formatDate(f.favourited_at);
-
-      // Add-to-collection dropdown - sits right next to the date-added text.
-      // Shows a checkmark + count once the map is in at least one collection.
-      // Counts come from the per-render index (_collCounts, built once in
-      // renderList) - the direct scan here was O(collections x ids) per
-      // card, i.e. quadratic across a large library, and ran 2x per card.
-      const collCount = () => _collCounts.get(id) || 0;
-      const addToCollBtn = document.createElement("button");
-      addToCollBtn.type = "button";
-      function refreshAddToCollBtn() {
-        const n = collCount();
-        addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-        addToCollBtn.title = n
-          ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage`
-          : "Add to a collection";
-        addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-        addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-      }
-      addToCollBtn.style.cssText =
-        "font-size:8px;font-weight:600;padding:1px 5px;border-radius:2px;flex-shrink:0;cursor:pointer;background:transparent";
-      refreshAddToCollBtn();
-      // Style refresh already read the count; reuse it instead of a second scan.
-      const _collN = collCount();
-      addToCollBtn.style.border = `1px solid ${_collN ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"}`;
-      addToCollBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        showAddToCollectionMenu(addToCollBtn, id, () => {
-          // Membership may have just changed for THIS map - refresh from
-          // the live store rather than the render-time index.
-          const n = collectionsContainingMap(id).length;
-          addToCollBtn.textContent = n ? `\u2713 ${n}` : "+ Playlist";
-          addToCollBtn.title = n
-            ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage`
-            : "Add to a collection";
-          addToCollBtn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-          addToCollBtn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
-          // Membership changed - if a collection filter is active, this
-          // card may need to appear/disappear from the visible list.
-          if (activeCollectionId) renderList();
-        });
+      const dimOverlay = el("div", { cls: "osu-fav-dim-overlay" });
+      const titleDiv = el("div", { cls: "osu-fav-title" });
+      const artistText = el("span", { css: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" });
+      const artistDiv = el("div", { cls: "olf-artist-row" }, artistText);
+      const metaDiv = el("div", { cls: "olf-meta" });
+      const addToCollBtn = el("button", {
+        type: "button",
+        cls: "olf-coll-btn",
+        on: {
+          click: (e) => {
+            e.stopPropagation();
+            showAddToCollectionMenu(addToCollBtn, id, () => {
+              paintCollBtn(addToCollBtn, collectionsContainingMap(id).length);
+              if (activeCollectionId) renderList();
+            });
+          },
+        },
       });
+      fillCardMeta({ titleDiv, artistText, artistDiv, metaDiv, addToCollBtn }, f, _collCounts.get(id) || 0);
 
-      dateRow.append(dateDiv, addToCollBtn);
-
-      // Progress bar (shown during playback)
-      const progressWrap = document.createElement("div");
-      progressWrap.className = "osu-fav-progress-wrap";
-      progressWrap.style.cssText = "height:2px;background:var(--osu-fav-border);border-radius:1px;margin-top:3px;overflow:hidden;display:none";
-      const progressBar = document.createElement("div");
-      progressBar.className = "osu-fav-progress-bar";
-      progressBar.style.cssText = "height:100%;width:0%;background:var(--osu-fav-accent);border-radius:1px";
-      progressWrap.appendChild(progressBar);
-
-      info.append(titleDiv, artistDiv, metaDiv, dateRow, progressWrap);
-
-      // Actions
-      const actions = document.createElement("div");
-      actions.style.cssText =
-        "display:flex;flex-direction:column;gap:4px;flex-shrink:0;justify-content:center";
-
-      const openLink = document.createElement("a");
-      // Canonical URL from the numeric id - never the stored f.url, which
-      // untrusted imports could otherwise control (javascript:/lookalike).
-      openLink.href = `https://osu.ppy.sh/beatmapsets/${id}`;
-      openLink.target = "_blank";
-      openLink.textContent = "Open";
-      openLink.style.cssText =
-        "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;color:var(--osu-fav-secondary);text-decoration:none;text-align:center;display:block;white-space:nowrap";
-      hover.accent(openLink);
-
-      // If a default mirror is configured (Settings → Download Mirrors)
-      // and it's actually usable right now (mirror still enabled, or
-      // Official while actually signed in), skip the dropdown entirely
-      // and go straight to a real download link. Otherwise fall back to
-      // the normal "Download ▾" trigger - resolveDefaultMirror() already
-      // returns null for anything that wouldn't work, so this never
-      // hands out a dead link.
-      //
-      // Separately: even with no default set, buildDownloadOptions() can
-      // still only have exactly one entry (e.g. a signed-out guest with
-      // every mirror disabled - Official is the only option, "requires
-      // sign-in" and all). A "▾" dropdown that opens to one single row is
-      // just a pointless extra click, so that case also collapses to a
-      // plain link, same as the default-mirror path.
-      const defaultMirror = resolveDefaultMirror(id);
-      let soleOption = null;
-      if (!defaultMirror) {
-        const opts = buildDownloadOptions(id);
-        if (opts.length === 1) soleOption = opts[0];
-      }
-      const downloadStyle =
-        "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);" +
-        "cursor:pointer;text-align:center;white-space:nowrap;width:100%;text-decoration:none;display:block;box-sizing:border-box";
-
-      let downloadLink;
-      if (defaultMirror || soleOption) {
-        const target = defaultMirror || soleOption;
-        downloadLink = document.createElement("a");
-        downloadLink.href = target.url;
-        downloadLink.target = "_blank";
-        downloadLink.rel = "noopener";
-        downloadLink.textContent = "Download";
-        downloadLink.title = defaultMirror
-          ? `Download via ${target.label} - change default in Settings`
-          : `Download via ${target.label}`;
-      } else {
-        downloadLink = document.createElement("button");
-        downloadLink.type = "button";
-        downloadLink.title = "Download map (official + mirrors)";
-        downloadLink.textContent = "Download ▾";
-        downloadLink.addEventListener("click", (e) => {
-          e.stopPropagation();
-          showDownloadMenu(downloadLink, id);
-        });
-      }
-      downloadLink.style.cssText = downloadStyle;
-      hover.accent(downloadLink);
-
-      const removeBtn = document.createElement("button");
-      removeBtn.textContent = "Remove";
-      removeBtn.style.cssText =
-        "font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);cursor:pointer;white-space:nowrap";
-      // Remove is the one destructive control - red hover, not accent.
-      hover.props(
-        removeBtn,
-        { borderColor: "#e55", color: "#e55" },
-        { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-secondary)" },
+      const progressBar = el("div", { cls: "osu-fav-progress-bar" });
+      const progressWrap = el("div", { cls: "osu-fav-progress-wrap" }, progressBar);
+      const info = el(
+        "div",
+        { cls: "olf-info" },
+        titleDiv, artistDiv, metaDiv,
+        el("div", { cls: "olf-date-row" }, el("span", { cls: "olf-date", text: formatDate(f.favourited_at) }), addToCollBtn),
+        progressWrap,
       );
-      removeBtn.addEventListener("click", () => {
-        const favs = getFavorites();
-        delete favs[id];
-        setFavorites(favs);
-        updateFloatingHeart();
-        scheduleAutoBackup();
-        renderList();
-      });
 
-      // Preview button - singleton audio (module-level ensureAudio()), only one plays at a time
+      const defaultMirror = resolveDefaultMirror(id);
+      const soleOption = !defaultMirror ? (() => { const opts = buildDownloadOptions(id); return opts.length === 1 ? opts[0] : null; })() : null;
+      const dlTarget = defaultMirror || soleOption;
+      const downloadLink = dlTarget
+        ? el("a", {
+            cls: "olf-act",
+            href: dlTarget.url,
+            target: "_blank",
+            rel: "noopener",
+            text: "Download",
+            title: defaultMirror ? `Download via ${dlTarget.label} - change default in Settings` : `Download via ${dlTarget.label}`,
+          })
+        : el("button", {
+            type: "button",
+            cls: "olf-act",
+            title: "Download map (official + mirrors)",
+            text: "Download ▾",
+            on: { click: (e) => { e.stopPropagation(); showDownloadMenu(downloadLink, id); } },
+          });
+
+      const actions = el(
+        "div",
+        { cls: "olf-actions" },
+        el("a", { cls: "olf-act", href: `https://osu.ppy.sh/beatmapsets/${id}`, target: "_blank", text: "Open" }),
+        downloadLink,
+        el("button", {
+          cls: "olf-act olf-act-del",
+          text: "Remove",
+          on: {
+            click: () => {
+              const all = getFavorites();
+              delete all[id];
+              setFavorites(all);
+              updateFloatingHeart();
+              scheduleAutoBackup();
+              renderList();
+            },
+          },
+        }),
+      );
+
       ensureAudio();
-
       const previewUrl = previewSourceUrl(id, f.preview || `https://b.ppy.sh/preview/${id}.mp3`);
-
-      // Hydrate this track's cache entry as soon as the user shows intent
-      // (hover or pointer-down on the row, or keyboard focus). Then the
-      // click's cache lookup is a synchronous memory hit and the local copy
-      // is chosen without ever awaiting IndexedDB - see the cache-first
-      // source selection in startPlayback(). Prewarming only ever populates
-      // the small LRU, so sweeping a few rows costs no retained memory.
-      const prewarmPreview = () => prewarmCachedPreview(previewUrl);
-      card.addEventListener("mouseenter", prewarmPreview, { once: true });
-      card.addEventListener("pointerdown", prewarmPreview, { once: true });
-      card.addEventListener("focusin", prewarmPreview, { once: true });
-
-      // Play button - lives inside the cover, centred, shown on hover or while playing
-      const previewBtn = document.createElement("button");
-      previewBtn.className = "osu-fav-preview-btn";
-      previewBtn.innerHTML = playSVG();
-      previewBtn.title = "Preview audio";
-      previewBtn.style.cssText =
-        "position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;" +
-        "font-size:11px;padding:2px 6px;border:1px solid var(--osu-fav-border);border-radius:2px;" +
-        "background:none;color:var(--osu-fav-secondary);cursor:pointer;text-align:center;line-height:1;" +
-        "opacity:var(--osu-fav-idle-opacity, 0.15);transition:opacity 0.15s";
-
-      // Show/hide button on cover hover; restore the resting look on leave.
-      // Deliberately asymmetric: enter applies even while a track plays from
-      // this row (the pause icon keeps its active styling), but leave only
-      // restores when idle.
+      const previewBtn = el("button", {
+        cls: "osu-fav-preview-btn",
+        html: playSVG(),
+        title: "Preview audio",
+        on: {
+          click: (e) => {
+            e.stopPropagation();
+            const audio = window._osuFavAudio;
+            if (audio._npCurrentId === id) {
+              if (audio._pendingSourceId === id) return;
+              if (!audio.paused) {
+                audio.pause();
+                setCardPlayVisual(previewBtn, dimOverlay, null, false);
+              } else {
+                audio._activeBtn = previewBtn;
+                audio._activeBar = progressBar;
+                audio._activeDim = dimOverlay;
+                audio.play();
+                setCardPlayVisual(previewBtn, dimOverlay, progressWrap, true);
+              }
+              return;
+            }
+            startPlayback(id, f, { navigated: false });
+          },
+        },
+      });
       hover(
         coverEl,
         () => {
           previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
           dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-          if (!previewBtn._playing) { previewBtn.style.borderColor = "var(--osu-fav-accent)"; previewBtn.style.color = "var(--osu-fav-accent)"; }
+          if (!previewBtn._playing) { previewBtn.style.borderColor = previewBtn.style.color = "var(--osu-fav-accent)"; }
         },
-        () => {
-          if (!previewBtn._playing) {
-            previewBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-            previewBtn.style.borderColor = "var(--osu-fav-border)";
-            previewBtn.style.color = "var(--osu-fav-secondary)";
-            dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-          }
-        },
+        () => { if (!previewBtn._playing) setCardPlayVisual(previewBtn, dimOverlay, null, false); },
       );
 
-      previewBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const audio = window._osuFavAudio;
-        // Compare by id, not by src string - a cached play sets audio.src
-        // to a local blob: URL, which never string-matches previewUrl.
-        const isSame = audio._npCurrentId === id;
-        // A source decision for this same track is still in flight, so
-        // audio.src does not point at it yet - a play/pause here would act on
-        // whatever played before. The pending play() starts on its own.
-        if (isSame && audio._pendingSourceId === id) return;
-        if (isSame) {
-          if (!audio.paused) {
-            audio.pause();
-            previewBtn.innerHTML = playSVG();
-            previewBtn._playing = false;
-            previewBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-            previewBtn.style.borderColor = "var(--osu-fav-border)";
-            previewBtn.style.color = "var(--osu-fav-secondary)";
-            dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-idle-dim, 0))";
-          } else {
-            // Re-link the bar/dim to this card every time we (re)start
-            // playback, not just on a genuinely new src - if the previous
-            // play ran to completion, the "ended" handler already cleared
-            // audio._activeBar/_activeDim and hid the progress wrap, so a
-            // plain audio.play() here would resume sound with nothing
-            // wired up to draw progress for it.
-            audio._activeBtn = previewBtn;
-            audio._activeBar = progressBar;
-            audio._activeDim = dimOverlay;
-            progressWrap.style.display = "block";
-            audio.play();
-            previewBtn.innerHTML = pauseSVG();
-            previewBtn._playing = true;
-            previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-            previewBtn.style.borderColor = "var(--osu-fav-accent)";
-            previewBtn.style.color = "var(--osu-fav-accent)";
-            dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-          }
-          return;
-        }
-        // Different track - hand off to the shared player so the Now
-        // Playing bar and Back/Next queue stay in sync too.
-        startPlayback(id, f, { navigated: false });
-      });
+      coverEl.append(dimOverlay, previewBtn);
 
-      coverEl.appendChild(previewBtn);
-
-      // Reconcile a track that is already loaded in the singleton audio
-      // element with this freshly built card. renderList() runs on panel
-      // open, close/reopen, and every external refresh while playback
-      // keeps going; buildCard always rendered the button in its idle
-      // state, and syncCurrentCardUI() fires before the chunked append has
-      // created this row - so the playing/paused state and progress bar
-      // were forgotten on every rebuild. Link the live card here, per
-      // chunk, exactly when the node comes into existence.
       const liveAudio = window._osuFavAudio;
       if (liveAudio && liveAudio._npCurrentId === String(id)) {
         liveAudio._activeBtn = previewBtn;
         liveAudio._activeBar = progressBar;
         liveAudio._activeDim = dimOverlay;
         const playing = !liveAudio.paused && !liveAudio.ended;
-        previewBtn._playing = playing;
-        previewBtn.innerHTML = playing ? pauseSVG() : playSVG();
-        if (playing) {
-          previewBtn.style.opacity = "var(--osu-fav-active-opacity, 0.8)";
-          previewBtn.style.borderColor = "var(--osu-fav-accent)";
-          previewBtn.style.color = "var(--osu-fav-accent)";
-          progressWrap.style.display = "block";
-          dimOverlay.style.background = "rgba(51,51,51,var(--osu-fav-hover-dim, 0.65))";
-          const pct = liveAudio.duration ? (liveAudio.currentTime / liveAudio.duration) * 100 : 0;
-          progressBar.style.width = pct + "%";
-        }
+        setCardPlayVisual(previewBtn, playing ? dimOverlay : null, playing ? progressWrap : null, playing);
+        if (playing) progressBar.style.width = (liveAudio.duration ? (liveAudio.currentTime / liveAudio.duration) * 100 : 0) + "%";
       }
 
-      actions.append(openLink, downloadLink, removeBtn);
-      card.append(coverEl, info, actions);
+      const card = el("div", { cls: "olf-card" }, coverEl, info, actions);
+      card.dataset.favId = id;
+      const prewarm = () => prewarmCachedPreview(previewUrl);
+      ["mouseenter", "pointerdown", "focusin"].forEach((ev) => card.addEventListener(ev, prewarm, { once: true }));
       return card;
     };
 
-    // Chunked build+append - mounting 500+ rows in one synchronous pass
-    // blocked the click handler for seconds and forced full-layout reflows.
-    // Smaller chunks keep each frame comfortably under the ~50ms budget
-    // Chrome flags as janky, at the cost of slightly more frames to finish
-    // mounting a very long list - imperceptible either way while scrolled
-    // near the top, and it's non-blocking regardless.
-    const CHUNK_SIZE = 25;
-    const renderToken = renderList._token; // set at top of this function
-    let cursor = 0;
-    // Rows arrive a chunk at a time, so the saved offset usually does not
-    // exist yet on the first frame. Restore as soon as the list has grown
-    // tall enough to hold it (or once every row is mounted, if the list is
-    // now shorter than it was), then stop checking.
-    let scrollRestored = savedScroll <= 0;
-    const tryRestoreScroll = (finished) => {
-      if (scrollRestored) return;
-      const maxScroll = listEl.scrollHeight - listEl.clientHeight;
-      if (maxScroll < savedScroll && !finished) return;
-      listEl.scrollTop = Math.min(savedScroll, Math.max(0, maxScroll));
-      scrollRestored = true;
-      // Keep the mobile search bar's own scroll tracking in step, so the
-      // restore is not read as the user scrolling and does not collapse or
-      // expand the header behind their back.
-      lastListScrollTop = listEl.scrollTop;
-    };
+    const CHUNK_SIZE = 25, renderToken = renderList._token;
+    let cursor = 0, scrollRestored = savedScroll <= 0;
     const renderChunk = () => {
-      if (renderList._token !== renderToken) return; // superseded by newer render
+      if (renderList._token !== renderToken) return;
       const end = Math.min(cursor + CHUNK_SIZE, entries.length);
       const chunk = document.createDocumentFragment();
       for (; cursor < end; cursor++) chunk.appendChild(buildCard(entries[cursor]));
       listEl.appendChild(chunk);
       const finished = cursor >= entries.length;
-      tryRestoreScroll(finished);
+      if (!scrollRestored) {
+        const maxScroll = listEl.scrollHeight - listEl.clientHeight;
+        if (maxScroll >= savedScroll || finished) {
+          listEl.scrollTop = Math.min(savedScroll, Math.max(0, maxScroll));
+          scrollRestored = true;
+          lastListScrollTop = listEl.scrollTop;
+        }
+      }
       if (finished) {
-        // The rebuild is done and the offset restored: a live scrollTop is
-        // the user's position again (and may update the last-known-good
-        // value), while the teardown's own jump to 0 no longer applies.
         renderList._rebuilding = false;
         renderList._lastGoodScroll = listEl.scrollTop;
-      }
-      if (!finished) requestAnimationFrame(renderChunk);
+      } else requestAnimationFrame(renderChunk);
     };
-    if (entries.length) requestAnimationFrame(renderChunk);
+    requestAnimationFrame(renderChunk);
   }
 
-  // ── Mobile search bar behavior ─────────────────────────────
-  // On narrow screens the search field collapses while the favorites list is
-  // scrolled down, giving the cards more vertical room. The mini-player is
-  // deliberately outside the scrolling list, so it remains pinned while the
-  // search bar hides/reappears.
-  let lastListScrollTop = 0;
-  let searchBarCollapsed = false;
   function updateMobileSearchBar() {
+    if (settingsOpen) return;
     const isMobile = window.matchMedia("(max-width: 600px)").matches;
     if (!isMobile) {
-      searchInput.style.maxHeight = "40px";
-      searchInput.style.opacity = "1";
-      searchInput.style.marginBottom = "0";
-      searchInput.style.paddingTop = "6px";
-      searchInput.style.paddingBottom = "6px";
-      searchInput.style.borderWidth = "1px";
-      searchInput.style.pointerEvents = "auto";
-      header.style.height = "100px";
-      header.style.maxHeight = "100px";
-      header.style.paddingTop = "10px";
-      header.style.paddingBottom = "8px";
-      headerTop.style.marginBottom = "8px";
       searchBarCollapsed = false;
-      return;
+    } else {
+      const scrollTop = listEl.scrollTop;
+      if (scrollTop <= 4 || scrollTop < lastListScrollTop - 2) searchBarCollapsed = false;
+      else if (scrollTop > lastListScrollTop + 2) searchBarCollapsed = true;
+      lastListScrollTop = scrollTop;
     }
-
-    const scrollTop = listEl.scrollTop;
-    const scrollingDown = scrollTop > lastListScrollTop + 2;
-    const scrollingUp = scrollTop < lastListScrollTop - 2;
-    if (scrollTop <= 4 || scrollingUp) searchBarCollapsed = false;
-    else if (scrollingDown) searchBarCollapsed = true;
-    lastListScrollTop = scrollTop;
-
-    searchInput.style.maxHeight = searchBarCollapsed ? "0" : "40px";
-    searchInput.style.opacity = searchBarCollapsed ? "0" : "1";
-    searchInput.style.marginBottom = searchBarCollapsed ? "-1px" : "0";
-    searchInput.style.paddingTop = searchBarCollapsed ? "0" : "6px";
-    searchInput.style.paddingBottom = searchBarCollapsed ? "0" : "6px";
-    searchInput.style.borderWidth = searchBarCollapsed ? "0" : "1px";
-    searchInput.style.pointerEvents = searchBarCollapsed ? "none" : "auto";
-
-    // Collapse the header itself with the search field. The input alone can
-    // disappear while osu!'s global CSS still leaves a large header box.
-    const headerHeight = searchBarCollapsed ? "54px" : "100px";
-    header.style.height = headerHeight;
-    header.style.maxHeight = headerHeight;
-    header.style.paddingTop = "10px";
-    header.style.paddingBottom = "8px";
-    headerTop.style.marginBottom = searchBarCollapsed ? "0" : "8px";
+    const c = isMobile && searchBarCollapsed;
+    Object.assign(searchInput.style, {
+      maxHeight: c ? "0" : "40px", opacity: c ? "0" : "1", marginBottom: c ? "-1px" : "0",
+      paddingTop: c ? "0" : "6px", paddingBottom: c ? "0" : "6px", borderWidth: c ? "0" : "1px",
+      pointerEvents: c ? "none" : "auto",
+    });
+    const hh = c ? "54px" : "100px";
+    Object.assign(header.style, { height: hh, maxHeight: hh, paddingTop: "10px", paddingBottom: "8px" });
+    headerTop.style.marginBottom = c ? "0" : "8px";
   }
   listEl.addEventListener("scroll", updateMobileSearchBar, { passive: true });
   window.addEventListener("resize", updateMobileSearchBar);
 
-  // ── Assemble & wire events ─────────────────────────────
-  // Bottom UI is a panel-level sibling of the scrolling content, exactly like
-  // the top header: it is absolutely pinned to the panel bottom and never
-  // participates in the scrollable list/settings viewport.
-  const bottomBar = document.createElement("div");
-  bottomBar.id = "osu-fav-bottom-bar";
-  bottomBar.style.cssText =
-    "position:absolute;left:0;right:0;bottom:0;z-index:20;overflow:hidden;" +
-    "background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);" +
-    "padding-bottom:0;box-sizing:border-box;min-height:0;height:auto;";
-  bottomBar.append(nowPlayingBar, footer);
+  const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
   panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
   document.body.appendChild(panel);
-  // Expose the in-place re-render so changes made anywhere else (a heart
-  // clicked on the page behind, Copy All, a Gist restore, another tab) can
-  // update this panel without tearing it down. renderList() re-reads the
-  // store and rebuilds the rows while keeping the closure state - search
-  // text, sort, genre filter, active collection - and the mini-player's
-  // binding intact, which destroying and reopening the panel does not.
   panel._osuFavRefresh = renderList;
   renderList();
-  // Apply the cross-page session state that depends on rendered content:
-  // the saved view (list vs settings), the search box text, and the scroll
-  // offset. renderList() already ran with the restored sort/filters from
-  // the session block at the top, so the list height exists to scroll into.
+
   if (_session) {
     if (searchQuery) searchInput.value = searchQuery;
     if (settingsOpen) setView(true);
     if (_sessionScrollTop > 0) {
-      // The list renders in chunks over rAF; scroll only sticks once the
-      // content is tall enough, so retry on each chunk pass until it fits
-      // (same trick renderList uses for its own within-view restore).
       const trySessionScroll = () => {
         if (panel._osuFavRenderCount && listEl.scrollHeight - listEl.clientHeight >= _sessionScrollTop) {
           listEl.scrollTop = _sessionScrollTop;
-        } else if (panel._osuFavRenderCount < 20) {
-          requestAnimationFrame(trySessionScroll);
-        }
+        } else if (panel._osuFavRenderCount < 20) requestAnimationFrame(trySessionScroll);
       };
       requestAnimationFrame(trySessionScroll);
     }
   }
-  // Save the view on every user-driven change, throttled where events fire
-  // continuously (scroll), and once more on pagehide - a save scheduled
-  // by the throttles could still be pending when navigation starts.
-  listEl.addEventListener("scroll", _throttledPersistPanelState, { passive: true });
+
+  listEl.addEventListener("scroll", throttledPersistPanelState, { passive: true });
   flushOnPageHide(persistPanelState);
   persistPanelState();
   updateFooterStatus();
-      updateMobileSearchBar();
+  updateMobileSearchBar();
 
-  // Automatic checks can be disabled in Settings. Manual checks remain
-  // available from Settings and the userscript menu either way.
   if (autoUpdateChecksEnabled()) {
     const currentVersion = getCurrentVersion();
-    checkVersionUpdate(true).then((latestVersion) => {
-      if (latestVersion && isNewerVersion(currentVersion, latestVersion)) {
-        showPanelUpdateOverlay(latestVersion);
-      }
+    checkVersionUpdate(true).then((latest) => {
+      if (latest && isNewerVersion(currentVersion, latest)) showPanelUpdateOverlay(latest);
     });
   }
 }
 
-// Re-renders the favorites panel's list if it is currently open.
-// A no-op when the panel is closed, so callers never have to check first.
-//
-// Deferred rather than immediate, for two reasons:
-//
-//  1. Re-entrancy. The favorites-changed notification fires synchronously
-//     from inside setFavorites(), which is itself usually called from a
-//     click handler on a row in this very list. Rebuilding the list right
-//     there would detach the node whose handler is still executing, and
-//     the rest of that handler would then operate on orphaned elements.
-//  2. Double work. Panel-internal handlers already call renderList()
-//     themselves after mutating. The render counter below lets a queued
-//     refresh notice that the panel has already caught up and skip - so
-//     an in-panel action still costs exactly one render, not two.
 let _panelRefreshQueued = false;
 let _panelRefreshForced = false;
 
-// `force` is used for storage changes received from another tab. A local
-// panel action may already have queued a render when that notification
-// arrives; coalescing the notification away would leave page A showing its
-// old list until the next local interaction.
 export function refreshFavoritesPanel(force = false) {
   if (_panelRefreshQueued) {
     _panelRefreshForced = _panelRefreshForced || force;
@@ -2049,23 +1032,13 @@ export function refreshFavoritesPanel(force = false) {
 
   const run = () => {
     _panelRefreshQueued = false;
-    // Re-read: the panel may have been closed, or replaced by a newly
-    // opened one, between queueing and now.
     const current = document.getElementById("osu-local-fav-panel");
     if (!current || typeof current._osuFavRefresh !== "function") {
       _panelRefreshForced = false;
       return;
     }
-    if (!forceThisRender && current === panel && (current._osuFavRenderCount || 0) !== countAtQueueTime) {
-      return; // the panel already re-rendered itself; nothing stale left
-    }
-    try {
-      current._osuFavRefresh();
-    } catch (e) {
-      console.warn("[osu-local-favorites] panel refresh failed:", e);
-    }
-    // If an external notification arrived while this render was queued,
-    // perform one authoritative follow-up instead of dropping it.
+    if (!forceThisRender && current === panel && (current._osuFavRenderCount || 0) !== countAtQueueTime) return;
+    try { current._osuFavRefresh(); } catch (e) { console.warn("[osu-local-favorites] panel refresh failed:", e); }
     const rerunForced = _panelRefreshForced;
     _panelRefreshForced = false;
     if (rerunForced) refreshFavoritesPanel(true);
