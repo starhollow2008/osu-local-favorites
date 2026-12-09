@@ -21,6 +21,7 @@
     "data/mirrors.js",
     "api/previews.js",
     "data/playback-settings.js",
+    "data/shuffle-navigation.js",
     "data/media-cache-db.js",
     "data/session-state.js",
     "ui/media-session.js",

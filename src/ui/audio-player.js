@@ -74,6 +74,7 @@ export function ensureAudio() {
     _npBar: null, _npTitle: null, _npArtist: null, _npPlayBtn: null, _npProgressBar: null, _npThumb: null, _npBg: null,
     _npCurrentId: null, _npCurrentTitle: "", _npCurrentArtist: "",
     _queueNavigated: false, _queueDirection: 1, _queueSkipAttempt: 0, _queueAdvance: null,
+    _shufflePreviousId: null,
     _fallbackPreviewUrl: null, _usingFullSongSource: false, _sourceFallbackAttempted: false, _hinaiDurationSec: null,
     _activeCacheKey: null, _usingBlobCache: false, _playRequestSeq: 0, _pendingSourceId: null, _mediaSessionSignature: null,
     _updateMediaSessionPositionState: () => updateMediaSessionPosition(audio),

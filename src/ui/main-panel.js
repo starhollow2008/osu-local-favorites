@@ -11,7 +11,7 @@ import { favoriteCoverUrl, getFavorites, setFavorites } from "../data/storage.js
 import { autoUpdateChecksEnabled, checkVersionUpdate, getCurrentVersion, isNewerVersion } from "../data/version-check.js";
 import { ensureAudio, resetActiveCardUI, setCardPlayVisual, swapAudioSourceToCached } from "./audio-player.js";
 import { showAddToCollectionMenu, showCollectionsMenu } from "./collections-menu.js";
-import { el, ensurePanelStyles, hover, styledInput } from "./dom.js";
+import { el, ensurePanelStyles, hover, pinToVisualViewport, styledInput } from "./dom.js";
 import { buildDownloadOptions, showDownloadMenu } from "./download-menu.js";
 import { closeFilterMenu, showFilterMenu } from "./filter-menu.js";
 import { FILTER_CATEGORIES, buildFilterPlan, collectSectionsFor, countActiveFilterTerms, favMatchesPlan, makeEmptyFilterState } from "./filters.js";
@@ -20,6 +20,7 @@ import { clearMediaSession, setMediaSessionMetadata } from "./media-session.js";
 import { createSettingsView } from "./settings.js";
 import { loopSVG, nextSVG, pauseSVG, playSVG, prevSVG, shuffleSVG } from "./theme.js";
 import { createUpdateCard } from "./update-prompt.js";
+import { nextQueueIndex } from "../data/shuffle-navigation.js";
 
 // ═══ Favorites panel ═══
 const STATUS_COLORS = {
@@ -62,6 +63,7 @@ export function showFavoritesPanel() {
     _persistScrollTimer = null,
     lastListScrollTop = 0,
     searchBarCollapsed = false;
+  let unpinPanelViewport = () => {};
 
   const _session = loadPanelState();
   if (_session) {
@@ -83,6 +85,7 @@ export function showFavoritesPanel() {
   const _sessionScrollTop = _session && Number(_session.scrollTop) > 0 ? Number(_session.scrollTop) : 0;
 
   const panel = el("div", { id: "osu-local-fav-panel" });
+  document.documentElement.classList.add("osu-fav-panel-open");
 
   function persistPanelState() {
     if (panelClosed) return;
@@ -103,6 +106,8 @@ export function showFavoritesPanel() {
     panelClosed = true;
     if (_persistScrollTimer) { clearTimeout(_persistScrollTimer); _persistScrollTimer = null; }
     window.removeEventListener("resize", updateMobileSearchBar);
+    unpinPanelViewport();
+    document.documentElement.classList.remove("osu-fav-panel-open");
     flushOnPageHide(null);
     closeFilterMenu();
     clearFavoritesPanelAudio();
@@ -358,6 +363,7 @@ export function showFavoritesPanel() {
   const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
     const on = !musicShuffleEnabled();
     GM_setValue(MUSIC_SHUFFLE_KEY, on);
+    if (!on) npAudio._shufflePreviousId = null;
     setNpToggleActive(npShuffleBtn, on);
   });
   const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
@@ -405,6 +411,7 @@ export function showFavoritesPanel() {
   function startPlayback(id, f, opts = {}) {
     const { navigated = false, direction = 1, skipAttempt = 0 } = opts;
     const audio = ensureAudio();
+    if (!navigated) audio._shufflePreviousId = null;
     resetActiveCardUI(audio);
     audio.pause();
 
@@ -541,15 +548,9 @@ export function showFavoritesPanel() {
     const skipAttempt = opts.skipAttempt || 0;
     if (!entries.length || skipAttempt > entries.length) return;
     const audio = ensureAudio();
-    const currentIdx = entries.findIndex(([eid]) => eid === audio._npCurrentId);
-    let nextIdx;
-    if (musicShuffleEnabled() && entries.length > 1) {
-      do { nextIdx = Math.floor(Math.random() * entries.length); } while (nextIdx === currentIdx);
-    } else if (currentIdx === -1) {
-      nextIdx = direction > 0 ? 0 : entries.length - 1;
-    } else {
-      nextIdx = (currentIdx + direction + entries.length) % entries.length;
-    }
+    const history = { get previousId() { return audio._shufflePreviousId; }, set previousId(value) { audio._shufflePreviousId = value; } };
+    const nextIdx = nextQueueIndex(entries, audio._npCurrentId, direction, musicShuffleEnabled(), history);
+    if (nextIdx < 0) return;
     const [id, f] = entries[nextIdx];
     startPlayback(id, f, { navigated: true, direction, skipAttempt });
   }
@@ -986,6 +987,7 @@ export function showFavoritesPanel() {
   const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
   panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
   document.body.appendChild(panel);
+  unpinPanelViewport = pinToVisualViewport(panel);
   panel._osuFavRefresh = renderList;
   renderList();
 

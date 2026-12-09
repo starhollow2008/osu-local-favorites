@@ -3,7 +3,7 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
-// @version      6.3.0
+// @version      6.4.2
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -41,34 +41,35 @@
  *    9. data/mirrors.js             (src/data/mirrors.js)
  *   10. api/previews.js             (src/api/previews.js)
  *   11. data/playback-settings.js   (src/data/playback-settings.js)
- *   12. data/media-cache-db.js      (src/data/media-cache-db.js)
- *   13. data/session-state.js       (src/data/session-state.js)
- *   14. ui/media-session.js         (src/ui/media-session.js)
- *   15. ui/audio-player.js          (src/ui/audio-player.js)
- *   16. ui/popup-menu.js            (src/ui/popup-menu.js)
- *   17. ui/download-menu.js         (src/ui/download-menu.js)
- *   18. ui/filters.js               (src/ui/filters.js)
- *   19. ui/filter-menu.js           (src/ui/filter-menu.js)
- *   20. ui/collections-menu.js      (src/ui/collections-menu.js)
- *   21. api/gist-backup.js          (src/api/gist-backup.js)
- *   22. api/rate-pool.js            (src/api/rate-pool.js)
- *   23. api/osu-api.js              (src/api/osu-api.js)
- *   24. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
- *   25. data/favorite-detection.js  (src/data/favorite-detection.js)
- *   26. data/enrichment.js          (src/data/enrichment.js)
- *   27. data/reenrichment.js        (src/data/reenrichment.js)
- *   28. data/toggle-favorite.js     (src/data/toggle-favorite.js)
- *   29. ui/copy-all-button.js       (src/ui/copy-all-button.js)
- *   30. ui/floating-heart.js        (src/ui/floating-heart.js)
- *   31. ui/settings.js              (src/ui/settings.js)
- *   32. ui/main-panel.js            (src/ui/main-panel.js)
- *   33. ui/menu-commands.js         (src/ui/menu-commands.js)
- *   34. ui/guest-fallback.js        (src/ui/guest-fallback.js)
- *   35. ui/guest-downloads.js       (src/ui/guest-downloads.js)
- *   36. core/toast.js               (src/core/toast.js)
- *   37. data/version-check.js       (src/data/version-check.js)
- *   38. ui/update-prompt.js         (src/ui/update-prompt.js)
- *   39. core/init.js                (src/core/init.js)
+ *   12. data/shuffle-navigation.js  (src/data/shuffle-navigation.js)
+ *   13. data/media-cache-db.js      (src/data/media-cache-db.js)
+ *   14. data/session-state.js       (src/data/session-state.js)
+ *   15. ui/media-session.js         (src/ui/media-session.js)
+ *   16. ui/audio-player.js          (src/ui/audio-player.js)
+ *   17. ui/popup-menu.js            (src/ui/popup-menu.js)
+ *   18. ui/download-menu.js         (src/ui/download-menu.js)
+ *   19. ui/filters.js               (src/ui/filters.js)
+ *   20. ui/filter-menu.js           (src/ui/filter-menu.js)
+ *   21. ui/collections-menu.js      (src/ui/collections-menu.js)
+ *   22. api/gist-backup.js          (src/api/gist-backup.js)
+ *   23. api/rate-pool.js            (src/api/rate-pool.js)
+ *   24. api/osu-api.js              (src/api/osu-api.js)
+ *   25. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
+ *   26. data/favorite-detection.js  (src/data/favorite-detection.js)
+ *   27. data/enrichment.js          (src/data/enrichment.js)
+ *   28. data/reenrichment.js        (src/data/reenrichment.js)
+ *   29. data/toggle-favorite.js     (src/data/toggle-favorite.js)
+ *   30. ui/copy-all-button.js       (src/ui/copy-all-button.js)
+ *   31. ui/floating-heart.js        (src/ui/floating-heart.js)
+ *   32. ui/settings.js              (src/ui/settings.js)
+ *   33. ui/main-panel.js            (src/ui/main-panel.js)
+ *   34. ui/menu-commands.js         (src/ui/menu-commands.js)
+ *   35. ui/guest-fallback.js        (src/ui/guest-fallback.js)
+ *   36. ui/guest-downloads.js       (src/ui/guest-downloads.js)
+ *   37. core/toast.js               (src/core/toast.js)
+ *   38. data/version-check.js       (src/data/version-check.js)
+ *   39. ui/update-prompt.js         (src/ui/update-prompt.js)
+ *   40. core/init.js                (src/core/init.js)
  */
 (() => {
   "use strict";
@@ -725,13 +726,43 @@
     });
   }
 
+  function pinToVisualViewport(target, viewport = window.visualViewport) {
+    if (!target || !viewport || typeof viewport.addEventListener !== "function") return () => {};
+
+    const update = () => {
+      const width = Math.max(0, Number(viewport.width) || window.innerWidth || 0);
+      const height = Math.max(0, Number(viewport.height) || window.innerHeight || 0);
+      const left = Math.max(0, Number(viewport.offsetLeft) || 0);
+      const top = Math.max(0, Number(viewport.offsetTop) || 0);
+      const panelWidth = Math.min(360, width);
+
+      target.style.left = `${left + width - panelWidth}px`;
+      target.style.right = "auto";
+      target.style.top = `${top}px`;
+      target.style.width = `${panelWidth}px`;
+      if (height > 0) {
+        target.style.height = `${height}px`;
+        target.style.maxHeight = `${height}px`;
+      }
+    };
+
+    viewport.addEventListener("scroll", update, { passive: true });
+    viewport.addEventListener("resize", update, { passive: true });
+    update();
+    return () => {
+      viewport.removeEventListener("scroll", update);
+      viewport.removeEventListener("resize", update);
+    };
+  }
+
   const PANEL_CSS = [
     "#osu-fav-list::-webkit-scrollbar,#osu-fav-settings::-webkit-scrollbar{width:4px}",
     "#osu-fav-list::-webkit-scrollbar-thumb,#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}",
     "#osu-fav-list::-webkit-scrollbar-thumb:hover,#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}",
     "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}",
     "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}",
-    `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
+    "html.osu-fav-panel-open,html.osu-fav-panel-open body{overscroll-behavior-x:none}",
+    `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior-x:contain;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
     "#osu-local-fav-panel .olf-hdr{padding:10px 14px 8px;background:var(--osu-fav-surface);border-bottom:2px solid var(--osu-fav-accent);flex:0 0 auto;min-height:0;max-height:110px;box-sizing:border-box;overflow:hidden;transition:height 160ms ease,padding 160ms ease}",
     "#osu-local-fav-panel .olf-hdr-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box}",
     "#osu-local-fav-panel .olf-icon-btn{background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
@@ -1067,6 +1098,41 @@
   function musicVolumePct() {
     const v = GM_getValue(MUSIC_VOLUME_KEY, 100);
     return typeof v === "number" && v >= 0 && v <= 100 ? v : 100;
+  }
+  // ━━━━━━━━━━ src/data/shuffle-navigation.js ━━━━━━━━━━
+
+  function nextQueueIndex(entries, currentId, direction, shuffle, history, random = Math.random) {
+    const count = entries.length;
+    if (!count) return -1;
+
+    const currentIndex = entries.findIndex(([id]) => id === currentId);
+    if (count === 1) {
+      if (history) history.previousId = null;
+      return 0;
+    }
+
+    if (shuffle) {
+      if (direction < 0) {
+        const previousIndex = history && history.previousId != null
+          ? entries.findIndex(([id]) => id === history.previousId)
+          : -1;
+        if (previousIndex >= 0 && previousIndex !== currentIndex) {
+          history.previousId = null;
+          return previousIndex;
+        }
+
+        return currentIndex < 0 ? count - 1 : (currentIndex - 1 + count) % count;
+      }
+
+      const slot = Math.min(count - 1, Math.max(0, Math.floor(random() * (currentIndex < 0 ? count : count - 1))));
+      const nextIndex = currentIndex < 0 || slot < currentIndex ? slot : slot + 1;
+      if (history) history.previousId = currentId == null ? null : currentId;
+      return nextIndex;
+    }
+
+    if (history) history.previousId = null;
+    if (currentIndex < 0) return direction > 0 ? 0 : count - 1;
+    return (currentIndex + direction + count) % count;
   }
   // ━━━━━━━━━━ src/data/media-cache-db.js ━━━━━━━━━━
 
@@ -1818,6 +1884,7 @@
       _npBar: null, _npTitle: null, _npArtist: null, _npPlayBtn: null, _npProgressBar: null, _npThumb: null, _npBg: null,
       _npCurrentId: null, _npCurrentTitle: "", _npCurrentArtist: "",
       _queueNavigated: false, _queueDirection: 1, _queueSkipAttempt: 0, _queueAdvance: null,
+      _shufflePreviousId: null,
       _fallbackPreviewUrl: null, _usingFullSongSource: false, _sourceFallbackAttempted: false, _hinaiDurationSec: null,
       _activeCacheKey: null, _usingBlobCache: false, _playRequestSeq: 0, _pendingSourceId: null, _mediaSessionSignature: null,
       _updateMediaSessionPositionState: () => updateMediaSessionPosition(audio),
@@ -4991,6 +5058,7 @@
       _persistScrollTimer = null,
       lastListScrollTop = 0,
       searchBarCollapsed = false;
+    let unpinPanelViewport = () => {};
 
     const _session = loadPanelState();
     if (_session) {
@@ -5012,6 +5080,7 @@
     const _sessionScrollTop = _session && Number(_session.scrollTop) > 0 ? Number(_session.scrollTop) : 0;
 
     const panel = el("div", { id: "osu-local-fav-panel" });
+    document.documentElement.classList.add("osu-fav-panel-open");
 
     function persistPanelState() {
       if (panelClosed) return;
@@ -5032,6 +5101,8 @@
       panelClosed = true;
       if (_persistScrollTimer) { clearTimeout(_persistScrollTimer); _persistScrollTimer = null; }
       window.removeEventListener("resize", updateMobileSearchBar);
+      unpinPanelViewport();
+      document.documentElement.classList.remove("osu-fav-panel-open");
       flushOnPageHide(null);
       closeFilterMenu();
       clearFavoritesPanelAudio();
@@ -5284,6 +5355,7 @@
     const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
       const on = !musicShuffleEnabled();
       GM_setValue(MUSIC_SHUFFLE_KEY, on);
+      if (!on) npAudio._shufflePreviousId = null;
       setNpToggleActive(npShuffleBtn, on);
     });
     const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
@@ -5331,6 +5403,7 @@
     function startPlayback(id, f, opts = {}) {
       const { navigated = false, direction = 1, skipAttempt = 0 } = opts;
       const audio = ensureAudio();
+      if (!navigated) audio._shufflePreviousId = null;
       resetActiveCardUI(audio);
       audio.pause();
 
@@ -5467,15 +5540,9 @@
       const skipAttempt = opts.skipAttempt || 0;
       if (!entries.length || skipAttempt > entries.length) return;
       const audio = ensureAudio();
-      const currentIdx = entries.findIndex(([eid]) => eid === audio._npCurrentId);
-      let nextIdx;
-      if (musicShuffleEnabled() && entries.length > 1) {
-        do { nextIdx = Math.floor(Math.random() * entries.length); } while (nextIdx === currentIdx);
-      } else if (currentIdx === -1) {
-        nextIdx = direction > 0 ? 0 : entries.length - 1;
-      } else {
-        nextIdx = (currentIdx + direction + entries.length) % entries.length;
-      }
+      const history = { get previousId() { return audio._shufflePreviousId; }, set previousId(value) { audio._shufflePreviousId = value; } };
+      const nextIdx = nextQueueIndex(entries, audio._npCurrentId, direction, musicShuffleEnabled(), history);
+      if (nextIdx < 0) return;
       const [id, f] = entries[nextIdx];
       startPlayback(id, f, { navigated: true, direction, skipAttempt });
     }
@@ -5912,6 +5979,7 @@
     const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
     panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
     document.body.appendChild(panel);
+    unpinPanelViewport = pinToVisualViewport(panel);
     panel._osuFavRefresh = renderList;
     renderList();
 

@@ -57,13 +57,43 @@ export function styledInput(opts) {
   });
 }
 
+export function pinToVisualViewport(target, viewport = window.visualViewport) {
+  if (!target || !viewport || typeof viewport.addEventListener !== "function") return () => {};
+
+  const update = () => {
+    const width = Math.max(0, Number(viewport.width) || window.innerWidth || 0);
+    const height = Math.max(0, Number(viewport.height) || window.innerHeight || 0);
+    const left = Math.max(0, Number(viewport.offsetLeft) || 0);
+    const top = Math.max(0, Number(viewport.offsetTop) || 0);
+    const panelWidth = Math.min(360, width);
+
+    target.style.left = `${left + width - panelWidth}px`;
+    target.style.right = "auto";
+    target.style.top = `${top}px`;
+    target.style.width = `${panelWidth}px`;
+    if (height > 0) {
+      target.style.height = `${height}px`;
+      target.style.maxHeight = `${height}px`;
+    }
+  };
+
+  viewport.addEventListener("scroll", update, { passive: true });
+  viewport.addEventListener("resize", update, { passive: true });
+  update();
+  return () => {
+    viewport.removeEventListener("scroll", update);
+    viewport.removeEventListener("resize", update);
+  };
+}
+
 const PANEL_CSS = [
   "#osu-fav-list::-webkit-scrollbar,#osu-fav-settings::-webkit-scrollbar{width:4px}",
   "#osu-fav-list::-webkit-scrollbar-thumb,#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}",
   "#osu-fav-list::-webkit-scrollbar-thumb:hover,#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}",
   "@keyframes osuFavSlideDown{from{max-height:0;opacity:0;overflow:hidden}to{max-height:50px;opacity:1}}",
   "@keyframes osuFavSlideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}",
-  `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
+  "html.osu-fav-panel-open,html.osu-fav-panel-open body{overscroll-behavior-x:none}",
+  `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior-x:contain;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
   "#osu-local-fav-panel .olf-hdr{padding:10px 14px 8px;background:var(--osu-fav-surface);border-bottom:2px solid var(--osu-fav-accent);flex:0 0 auto;min-height:0;max-height:110px;box-sizing:border-box;overflow:hidden;transition:height 160ms ease,padding 160ms ease}",
   "#osu-local-fav-panel .olf-hdr-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box}",
   "#osu-local-fav-panel .olf-icon-btn{background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
