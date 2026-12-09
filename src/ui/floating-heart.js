@@ -211,10 +211,9 @@ document.addEventListener(
     // unconditionally, even if something below fails. Previously this only
     // happened after beatmap-id resolution succeeded, so a resolution
     // failure would silently fall through to osu!'s real click handler -
-    // which our own XHR/fetch interceptor then turns into a broken fake
-    // response, since it blindly fakes *any* request to a "/favourites"
-    // URL regardless of whether we handled the click. Blocking here always
-    // avoids that half-broken passthrough state.
+    // which our XHR/fetch interceptor only handles as a last-resort safety
+    // net. Blocking here avoids letting an unresolved click reach osu!'s
+    // authenticated endpoint at all.
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();

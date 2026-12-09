@@ -43,7 +43,6 @@ function parseExports(src) {
  */
 function parseImports(src) {
   const stripped = stripComments(src);
-  const lines = stripped.split("\n");
   const out = [];
   const importRe = /import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
   let m;

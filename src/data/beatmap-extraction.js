@@ -1,3 +1,5 @@
+import { createFavoriteRecord } from "./favorite-schema.js";
+
 // ═══ Beatmap data extraction ═══
 // Turns a beatmapset object (the page's embedded JSON or an API v2 response)
 // into the stored-favorite shape. `featuredFallback` is what
@@ -6,7 +8,7 @@
 export function normalizeBeatmapset(bm, featuredFallback) {
   const id = String(bm.id);
   const named = (v) => (typeof v === "string" ? v : (v && v.name) || "");
-  return {
+  return createFavoriteRecord({
     id,
     artist: bm.artist || "",
     artist_unicode: bm.artist_unicode || bm.artist || "",
@@ -31,7 +33,40 @@ export function normalizeBeatmapset(bm, featuredFallback) {
         : (bm.track_id != null ? !!bm.track_id : featuredFallback),
     nsfw: !!bm.nsfw,
     preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-  };
+  });
+}
+
+// Merge a fresh osu! payload into an existing favorite without losing fields
+// omitted by API v2 or older page payloads. Keep this beside normalization so
+// every enrichment path follows the same persisted-record schema.
+export function mergeFavoriteRecord(existing, beatmapset) {
+  const normalized = normalizeBeatmapset(beatmapset, null);
+  return createFavoriteRecord({
+    ...existing,
+    ...normalized,
+    artist: normalized.artist || existing.artist || "",
+    artist_unicode: beatmapset.artist_unicode || existing.artist_unicode || normalized.artist_unicode || existing.artist || "",
+    title: normalized.title || existing.title || "",
+    title_unicode: beatmapset.title_unicode || existing.title_unicode || normalized.title_unicode || existing.title || "",
+    creator: normalized.creator || existing.creator || "",
+    user_id: normalized.user_id || existing.user_id || "",
+    covers: Object.keys(normalized.covers).length ? normalized.covers : (existing.covers || {}),
+    status: normalized.status || existing.status || "",
+    favourite_count: beatmapset.favourite_count ?? existing.favourite_count ?? 0,
+    play_count: beatmapset.play_count ?? existing.play_count ?? 0,
+    bpm: beatmapset.bpm ?? existing.bpm ?? 0,
+    source: normalized.source || existing.source || "",
+    tags: normalized.tags || existing.tags || "",
+    genre: normalized.genre || existing.genre || "",
+    language: normalized.language || existing.language || "",
+    favourited_at: existing.favourited_at || normalized.favourited_at,
+    is_artist_featured: normalized.is_artist_featured === null
+      ? !!existing.is_artist_featured
+      : normalized.is_artist_featured,
+    nsfw: typeof beatmapset.nsfw === "boolean" ? beatmapset.nsfw : !!existing.nsfw,
+    preview: existing.preview || normalized.preview,
+    metadata_enriched: true,
+  });
 }
 
 export function getBeatmapDataFromJSON() {
@@ -218,7 +253,7 @@ export function getBeatmapDataFromCard(card) {
         coverUrl = "https://osu.ppy.sh" + coverUrl;
     }
 
-    return {
+    return createFavoriteRecord({
       id,
       artist,
       artist_unicode: artist,
@@ -240,7 +275,7 @@ export function getBeatmapDataFromCard(card) {
       is_artist_featured: !!card.querySelector(".beatmapset-badge--featured_artist"),
       nsfw: !!card.querySelector(".beatmapset-badge--nsfw") || false,
       preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-    };
+    });
   } catch (e) {
     return null;
   }

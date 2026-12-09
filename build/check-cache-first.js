@@ -184,7 +184,6 @@ function installStubs() {
     net.urls.push(url);
     return Promise.reject(new Error("network disabled in check"));
   };
-  globalThis.BroadcastChannel = globalThis.BroadcastChannel;
   globalThis.GM_getValue = undefined;
   globalThis.GM_setValue = undefined;
   globalThis.GM_xmlhttpRequest = () => {

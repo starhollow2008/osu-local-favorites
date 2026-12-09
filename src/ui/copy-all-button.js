@@ -73,20 +73,21 @@ function addFavoriteAllButton({ pageId, headingMatch, gridSelector, rowSelector 
     btn.textContent = "Loading all...";
     btn.disabled = true;
 
-    // Click "show more" once and wait for new rows to appear
+    // Wait for any in-flight page request, click once, and wait until the
+    // rows and button state both reflect the completed response.
     function clickShowMoreOnce() {
-      return new Promise((resolve) => {
-        const showMore = scope.querySelector(".show-more-link--profile-page");
-        if (
-          !showMore ||
-          showMore.offsetParent === null ||
-          showMore.disabled
-        ) {
+      return new Promise((resolve, reject) => {
+        let showMore = scope.querySelector(".show-more-link--profile-page");
+        if (!showMore || showMore.offsetParent === null) {
           resolve();
           return;
         }
         const before = scope.querySelectorAll(rowSelector).length;
-        showMore.click();
+        let clicked = false;
+        if (!showMore.disabled) {
+          showMore.click();
+          clicked = true;
+        }
 
         let attempts = 0;
         function check() {
@@ -94,13 +95,19 @@ function addFavoriteAllButton({ pageId, headingMatch, gridSelector, rowSelector 
           const after = scope.querySelectorAll(rowSelector).length;
           const sm = scope.querySelector(".show-more-link--profile-page");
           if (
-            after > before ||
             !sm ||
-            sm.offsetParent === null ||
-            attempts > 30
+            sm.offsetParent === null
           ) {
             resolve();
+          } else if (after > before && !sm.disabled) {
+            resolve();
+          } else if (attempts > 30) {
+            reject(new Error("Timed out waiting for more beatmaps to load"));
           } else {
+            if (!clicked && !sm.disabled) {
+              sm.click();
+              clicked = true;
+            }
             setTimeout(check, 400);
           }
         }
@@ -150,7 +157,7 @@ function addFavoriteAllButton({ pageId, headingMatch, gridSelector, rowSelector 
         // setFavorites() notifies the shared panel refresh subscriber.
         // Show matching/skipped count when some were already favorited
         const skippedLabel = alreadyHad > 0
-          ? " *[matching " + alreadyHad + "| " + alreadyHad + " not added]"
+          ? ", skipped " + alreadyHad
           : "";
         btn.textContent = "Added " + count + skippedLabel + ", enriching...";
         // Persist the queue first - for a big batch, this run alone can
@@ -167,12 +174,14 @@ function addFavoriteAllButton({ pageId, headingMatch, gridSelector, rowSelector 
           btn.disabled = false;
         }, 3500);
       })
-      .catch(() => {
-        btn.textContent = "Error";
+      .catch((err) => {
+        btn.textContent = "Loading failed";
+        btn.title = err && err.message ? err.message : "Unable to load all beatmaps";
         setTimeout(() => {
           btn.textContent = "Favorite all";
+          btn.title = "";
           btn.disabled = false;
-        }, 2000);
+        }, 3500);
       });
   });
 

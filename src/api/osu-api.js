@@ -10,13 +10,13 @@ import { normalizeBeatmapset } from "../data/beatmap-extraction.js";
 // Same mechanism standard osu! extensions use: the user creates an OAuth
 // application on their osu! account settings (new OAuth app), enters its
 // Client ID + Client Secret in LOF's settings, and registers exactly
-// https://osu.ppy.sh/home as the callback URL. The script
+// https://osu.ppy.sh/ as the callback URL. The script
 // then drives the full flow itself:
 //   1. osuApiStartAuth()      → navigates to /oauth/authorize with a random state
-//   2. osu! redirects back to /home?code=…&state=…
+//   2. osu! redirects back to /?code=…&state=…
 //   3. osuApiHandleOAuthCallback() (runs at document-start) exchanges the
-//      code at /oauth/token, stores access+refresh tokens and wipes the
-//      query string so the user never sees osu!'s 404 page.
+//      code at /oauth/token, stores access+refresh tokens and removes the
+//      OAuth parameters before osu!'s page scripts run.
 //   4. osuApiGetToken() transparently refreshes via refresh_token grant.
 //
 // All token traffic is same-origin (https://osu.ppy.sh → itself), so plain
@@ -27,7 +27,8 @@ export function osuApiIsConfigured() {
 }
 
 export function osuApiIsConnected() {
-  return !!GM_getValue(OSU_API_TOKEN_KEY, null);
+  const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+  return !!(token && (token.access || token.refresh));
 }
 
 export function osuApiStartAuth() {
@@ -35,8 +36,14 @@ export function osuApiStartAuth() {
     showOsuFavToast("Enter your Client ID and Secret first");
     return;
   }
-  // Random state guards against CSRF on the callback.
-  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // Use cryptographic randomness for the OAuth CSRF token.
+  const random = new Uint8Array(32);
+  if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") {
+    showOsuFavToast("Secure random generation is unavailable in this browser");
+    return;
+  }
+  globalThis.crypto.getRandomValues(random);
+  const state = Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");
   GM_setValue(OSU_API_STATE_KEY, state);
   const params = new URLSearchParams({
     client_id: GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
@@ -90,6 +97,7 @@ function osuApiTokenRequest(body) {
   return fetch("https://osu.ppy.sh/oauth/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    credentials: "same-origin",
     body: form.toString(),
   }).then(async (r) => {
     const data = await r.json().catch(() => ({}));
@@ -103,10 +111,30 @@ function osuApiTokenRequest(body) {
   });
 }
 
-function osuApiSaveToken(data) {
+// Verify the new bearer token against an uncached identity endpoint. A
+// successful token response alone does not prove that the API accepts it.
+function osuApiVerifyToken(accessToken) {
+  return fetch("https://osu.ppy.sh/api/v2/me", {
+    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+    credentials: "omit",
+    cache: "no-store",
+  }).then(async (response) => {
+    let user = null;
+    try { user = await response.json(); } catch (_) { }
+    if (!response.ok || !user || !user.id) {
+      throw Object.assign(
+        new Error((user && (user.error_description || user.message)) || `osu! API identity check failed (HTTP ${response.status})`),
+        { status: response.status, statusText: response.statusText },
+      );
+    }
+    return user;
+  });
+}
+
+function osuApiSaveToken(data, fallbackRefresh = "") {
   GM_setValue(OSU_API_TOKEN_KEY, {
     access: data.access_token,
-    refresh: data.refresh_token || "",
+    refresh: data.refresh_token || fallbackRefresh,
     expires_at: Date.now() + (data.expires_in || 86400) * 1000 - 60000, // refresh 1 min early
   });
 }
@@ -133,12 +161,13 @@ function osuApiGetToken() {
       scope: "public identify",
     })
       .then((data) => {
-        osuApiSaveToken(data);
+        osuApiSaveToken(data, tok.refresh);
         return data.access_token;
       })
       .catch((err) => {
-        // Refresh dead → force a clean reconnect
-        GM_setValue(OSU_API_TOKEN_KEY, null);
+        // Discard credentials only when osu! rejects them. Network/server
+        // failures are transient; keep the refresh token for the next try.
+        if (err && [400, 401, 403].includes(err.status)) GM_setValue(OSU_API_TOKEN_KEY, null);
         throw err;
       })
       .finally(() => { _osuApiRefreshInFlight = null; });
@@ -281,9 +310,14 @@ export function osuApiGet(path) {
           _osuApiSaveBackoffState(0, 0);
         }
         if (r.status === 401 && !isRetry) {
-          // Access token died early (revoked/password change): drop cached
-          // token so the next osuApiGetToken() refreshes, then retry once.
-          GM_setValue(OSU_API_TOKEN_KEY, null);
+          // Access token died early: expire it while preserving the refresh
+          // token, then let osuApiGetToken() exchange that refresh token.
+          const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+          if (token && token.refresh) {
+            GM_setValue(OSU_API_TOKEN_KEY, { ...token, expires_at: 0 });
+          } else {
+            GM_setValue(OSU_API_TOKEN_KEY, null);
+          }
           return attempt(true);
         }
         if (!r.ok) throw Object.assign(
@@ -463,31 +497,55 @@ export function osuApiDisconnect() {
   GM_setValue(OSU_API_STATE_KEY, "");
 }
 
-// Runs once at document-start. If we're back on osu.ppy.sh with ?code= &
-// ?state= from our own authorize redirect, exchange the code before osu!
-// renders its 404 page, then rewrite the URL clean.
+// Runs at document-start on the registered homepage callback. Exchange the
+// code before osu!'s application scripts can inspect or rewrite the query.
 export function osuApiHandleOAuthCallback() {
   try {
+    if (typeof location === "undefined" || typeof history === "undefined") return;
+    if (location.origin !== "https://osu.ppy.sh" || location.pathname !== new URL(OSU_API_REDIRECT_URI).pathname) return;
     const q = new URLSearchParams(location.search);
     const code = q.get("code");
     const state = q.get("state");
+    const oauthError = q.get("error");
     const expected = GM_getValue(OSU_API_STATE_KEY, "");
-    if (!code || !state || !expected || state !== expected) return;
+    if (!state || !expected || state !== expected) return;
     GM_setValue(OSU_API_STATE_KEY, "");
-    history.replaceState(null, "", location.pathname); // hide ?code=… immediately
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (oauthError || !code) {
+      const message = oauthError
+        ? `osu! authorization failed: ${q.get("error_description") || oauthError}`
+        : "osu! returned without an authorization code";
+      const notify = () => reportError("osu! API connect", new Error(message));
+      if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
+      return;
+    }
     osuApiTokenRequest({ grant_type: "authorization_code", code, redirect_uri: OSU_API_REDIRECT_URI })
       .then((data) => {
         osuApiSaveToken(data);
-        GM_setValue(OSU_API_USERNAME_KEY, "");
-        const notify = () => showOsuFavToast("osu! API connected");
+        return osuApiVerifyToken(data.access_token);
+      })
+      .then((user) => {
+        GM_setValue(OSU_API_USERNAME_KEY, user.username || "");
+        const notify = () => showOsuFavToast("osu! API connected" + (user.username ? " as " + user.username : ""));
         if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
       })
       .catch((err) => {
+        if (err && (err.status === 401 || err.status === 403 || !GM_getValue(OSU_API_TOKEN_KEY, null))) {
+          GM_setValue(OSU_API_TOKEN_KEY, null);
+        }
+        GM_setValue(OSU_API_USERNAME_KEY, "");
         const notify = () => reportError("osu! API connect", err);
         if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
       });
-  } catch (e) { /* never break page load over this */ }
+  } catch (err) {
+    reportError("osu! API callback", err);
+  }
 }
+
+// @run-at document-start is intentional here: capture the authorization code
+// before osu!'s page scripts can route or rewrite the callback URL. The
+// callback URI is the real osu! homepage so this never depends on a 404 page.
+if (typeof location !== "undefined") osuApiHandleOAuthCallback();
 
 // Fetches a beatmapset through the API v2 and normalizes it into LOF's
 // stored-favorite shape (identical fields to getBeatmapDataFromJSON - the

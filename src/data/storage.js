@@ -1,5 +1,6 @@
 import { GM_getValue, GM_setValue, _GM_FALLBACK_LS_KEY } from "../core/gm-shim.js";
 import { invalidateCollectionsCache } from "./collections.js";
+import { assertFavoriteImportSize, createFavoriteRecord, FAVORITE_RECORD_LIMITS, FAVORITE_RECORD_SCHEMA, isValidBeatmapsetId } from "./favorite-schema.js";
 
 export const STORAGE_KEY = "osu_local_favorites";
 
@@ -60,13 +61,7 @@ export function onFavoritesChanged(listener) {
 // count), so the id sum comes along for the ride. Both are O(n) integer
 // work over keys that were about to be serialized by GM_setValue anyway.
 function membershipSignature(favs) {
-  let count = 0;
-  let sum = 0;
-  for (const id in favs) {
-    count++;
-    sum += Number(id) || 0;
-  }
-  return count + ":" + sum;
+  return Object.keys(favs || {}).sort().join(",");
 }
 
 let _lastMembershipSignature = null;
@@ -176,18 +171,12 @@ export function isFavorited(id) {
 // fields the UI consumes verbatim (f.url -> <a href>, f.preview -> <audio>,
 // f.covers -> <img>/cache fetch), or (c) merge an unbounded payload that then
 // taxes every render and backup forever. Records are therefore rebuilt
-// field-by-field from a whitelist, ids must be numeric strings, and a raw
-// size cap rejects absurd payloads before parsing cost.
-const _FAV_STRING_FIELDS = [
-  "title", "title_unicode", "artist", "artist_unicode", "creator",
-  "user_id", "status", "source", "tags", "genre", "language",
-  "favourited_at",
-];
-const _FAV_NUMBER_FIELDS = ["favourite_count", "play_count", "bpm"];
+// field-by-field from a whitelist, ids must be numeric strings, and file/Gist
+// readers enforce a raw 10 MB cap before parsing.
 const _COVER_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
 
 function sanitizeCoverUrl(u) {
-  return typeof u === "string" && _COVER_HOST_RE.test(u) ? u : undefined;
+  return typeof u === "string" && u.length <= FAVORITE_RECORD_LIMITS.coverUrlLength && _COVER_HOST_RE.test(u) ? u : undefined;
 }
 
 // Rebuilds one favorite record from whitelisted fields only. Returns null
@@ -199,19 +188,26 @@ function sanitizeCoverUrl(u) {
 // lookalike URL.
 export function sanitizeFavoriteRecord(fav) {
   if (!fav || typeof fav !== "object" || Array.isArray(fav)) return null;
-  const out = {};
-  for (const k of _FAV_STRING_FIELDS) {
+  const out = createFavoriteRecord();
+  for (const k of FAVORITE_RECORD_SCHEMA.strings) {
     if (typeof fav[k] === "string") out[k] = fav[k];
   }
-  for (const k of ["favourite_count", "play_count", "bpm"]) {
+  for (const k of FAVORITE_RECORD_SCHEMA.numbers) {
     if (typeof fav[k] === "number" && isFinite(fav[k])) out[k] = fav[k];
   }
-  for (const k of ["is_artist_featured", "nsfw", "metadata_enriched"]) {
+  for (const k of FAVORITE_RECORD_SCHEMA.nullableNumbers) {
+    if (fav[k] === null || (typeof fav[k] === "number" && isFinite(fav[k]))) out[k] = fav[k];
+  }
+  for (const k of FAVORITE_RECORD_SCHEMA.booleans) {
     if (typeof fav[k] === "boolean") out[k] = fav[k];
   }
   if (fav.covers && typeof fav.covers === "object" && !Array.isArray(fav.covers)) {
     const covers = {};
-    for (const [ck, cv] of Object.entries(fav.covers)) {
+    for (const ck in fav.covers) {
+      if (!Object.prototype.hasOwnProperty.call(fav.covers, ck)) continue;
+      if (Object.keys(covers).length >= FAVORITE_RECORD_LIMITS.covers) break;
+      if (ck.length > FAVORITE_RECORD_LIMITS.coverKeyLength) continue;
+      const cv = fav.covers[ck];
       const clean = sanitizeCoverUrl(cv);
       if (clean !== undefined) covers[ck] = clean;
     }
@@ -228,9 +224,10 @@ export function parseImportedFavorites(data) {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new Error("Malformed backup data");
   }
+  assertFavoriteImportSize(data);
   const out = {};
   for (const [id, fav] of Object.entries(data)) {
-    if (!/^\d+$/.test(id)) continue; // numeric beatmap ids only
+    if (!isValidBeatmapsetId(id)) continue; // numeric beatmap ids only
     const clean = sanitizeFavoriteRecord(fav);
     if (!clean) continue;
     // Canonical identity fields come from the numeric key, never from the
@@ -250,15 +247,9 @@ export function parseImportedFavorites(data) {
 // anything not on an osu!/ppy.sh host is ignored here rather than rendered
 // into <img>/MediaSession - a crafted record can't make the browser fetch
 // attacker-chosen URLs.
-const _PPY_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
-
-function pinnedCoverUrl(u) {
-  return typeof u === "string" && _PPY_HOST_RE.test(u) ? u : undefined;
-}
-
 export function favoriteCoverUrl(f, id) {
   const c = (f && f.covers) || {};
-  const pinned = [c.card, c["card@2x"], c.list, c.cover].map(pinnedCoverUrl);
+  const pinned = [c.card, c["card@2x"], c.list, c.cover].map(sanitizeCoverUrl);
   return pinned.find(Boolean) ||
     (id ? `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg` : "");
 }

@@ -33,43 +33,46 @@
  *    1. core/gm-shim.js             (src/core/gm-shim.js)
  *    2. core/interceptor.js         (src/core/interceptor.js)
  *    3. core/errors.js              (src/core/errors.js)
- *    4. data/storage.js             (src/data/storage.js)
- *    5. data/collections.js         (src/data/collections.js)
- *    6. ui/theme.js                 (src/ui/theme.js)
- *    7. ui/hover.js                 (src/ui/hover.js)
- *    8. data/mirrors.js             (src/data/mirrors.js)
- *    9. api/previews.js             (src/api/previews.js)
- *   10. data/playback-settings.js   (src/data/playback-settings.js)
- *   11. data/media-cache-db.js      (src/data/media-cache-db.js)
- *   12. data/session-state.js       (src/data/session-state.js)
- *   13. ui/media-session.js         (src/ui/media-session.js)
- *   14. ui/audio-player.js          (src/ui/audio-player.js)
- *   15. ui/popup-menu.js            (src/ui/popup-menu.js)
- *   16. ui/download-menu.js         (src/ui/download-menu.js)
- *   17. ui/genre-filter.js          (src/ui/genre-filter.js)
- *   18. ui/filter-menu.js           (src/ui/filter-menu.js)
- *   19. ui/filters.js               (src/ui/filters.js)
- *   20. ui/collections-menu.js      (src/ui/collections-menu.js)
- *   21. api/gist-backup.js          (src/api/gist-backup.js)
- *   22. api/rate-pool.js            (src/api/rate-pool.js)
- *   23. api/osu-api.js              (src/api/osu-api.js)
- *   24. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
- *   25. data/favorite-detection.js  (src/data/favorite-detection.js)
- *   26. ui/heart-visual.js          (src/ui/heart-visual.js)
- *   27. data/enrichment.js          (src/data/enrichment.js)
- *   28. data/reenrichment.js        (src/data/reenrichment.js)
- *   29. data/toggle-favorite.js     (src/data/toggle-favorite.js)
- *   30. ui/copy-all-button.js       (src/ui/copy-all-button.js)
- *   31. ui/floating-heart.js        (src/ui/floating-heart.js)
- *   32. ui/settings.js              (src/ui/settings.js)
- *   33. ui/main-panel.js            (src/ui/main-panel.js)
- *   34. ui/menu-commands.js         (src/ui/menu-commands.js)
- *   35. ui/guest-fallback.js        (src/ui/guest-fallback.js)
- *   36. ui/guest-downloads.js       (src/ui/guest-downloads.js)
- *   37. core/toast.js               (src/core/toast.js)
- *   38. data/version-check.js       (src/data/version-check.js)
- *   39. ui/update-prompt.js         (src/ui/update-prompt.js)
- *   40. core/init.js                (src/core/init.js)
+ *    4. data/favorite-schema.js     (src/data/favorite-schema.js)
+ *    5. data/enrichment-state.js    (src/data/enrichment-state.js)
+ *    6. data/storage.js             (src/data/storage.js)
+ *    7. data/collections.js         (src/data/collections.js)
+ *    8. ui/theme.js                 (src/ui/theme.js)
+ *    9. ui/hover.js                 (src/ui/hover.js)
+ *   10. ui/update-card.js           (src/ui/update-card.js)
+ *   11. data/mirrors.js             (src/data/mirrors.js)
+ *   12. api/previews.js             (src/api/previews.js)
+ *   13. data/playback-settings.js   (src/data/playback-settings.js)
+ *   14. data/media-cache-db.js      (src/data/media-cache-db.js)
+ *   15. data/session-state.js       (src/data/session-state.js)
+ *   16. ui/media-session.js         (src/ui/media-session.js)
+ *   17. ui/audio-player.js          (src/ui/audio-player.js)
+ *   18. ui/popup-menu.js            (src/ui/popup-menu.js)
+ *   19. ui/download-menu.js         (src/ui/download-menu.js)
+ *   20. ui/genre-filter.js          (src/ui/genre-filter.js)
+ *   21. ui/filter-menu.js           (src/ui/filter-menu.js)
+ *   22. ui/filters.js               (src/ui/filters.js)
+ *   23. ui/collections-menu.js      (src/ui/collections-menu.js)
+ *   24. api/gist-backup.js          (src/api/gist-backup.js)
+ *   25. api/rate-pool.js            (src/api/rate-pool.js)
+ *   26. api/osu-api.js              (src/api/osu-api.js)
+ *   27. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
+ *   28. data/favorite-detection.js  (src/data/favorite-detection.js)
+ *   29. ui/heart-visual.js          (src/ui/heart-visual.js)
+ *   30. data/enrichment.js          (src/data/enrichment.js)
+ *   31. data/reenrichment.js        (src/data/reenrichment.js)
+ *   32. data/toggle-favorite.js     (src/data/toggle-favorite.js)
+ *   33. ui/copy-all-button.js       (src/ui/copy-all-button.js)
+ *   34. ui/floating-heart.js        (src/ui/floating-heart.js)
+ *   35. ui/settings.js              (src/ui/settings.js)
+ *   36. ui/main-panel.js            (src/ui/main-panel.js)
+ *   37. ui/menu-commands.js         (src/ui/menu-commands.js)
+ *   38. ui/guest-fallback.js        (src/ui/guest-fallback.js)
+ *   39. ui/guest-downloads.js       (src/ui/guest-downloads.js)
+ *   40. core/toast.js               (src/core/toast.js)
+ *   41. data/version-check.js       (src/data/version-check.js)
+ *   42. ui/update-prompt.js         (src/ui/update-prompt.js)
+ *   43. core/init.js                (src/core/init.js)
  */
 (() => {
   "use strict";
@@ -183,12 +186,62 @@
   function injectInterceptor() {
     const script = document.createElement("script");
     script.textContent = `(${function () {
+      const favouriteCounts = new Map();
+      ["turbolinks:load", "turbo:load"].forEach((eventName) => {
+        document.addEventListener(eventName, () => favouriteCounts.clear());
+      });
+
+      function initialFavouriteCount(beatmapsetId) {
+        const detail = document.getElementById("json-beatmapset");
+        if (detail) {
+          try {
+            const raw = JSON.parse(detail.textContent || "{}");
+            const beatmapset = raw.beatmapset || raw;
+            if (String(beatmapset.id) === beatmapsetId) {
+              const count = Number(beatmapset.favourite_count);
+              if (Number.isFinite(count) && count >= 0) return count;
+            }
+          } catch (_) { }
+        }
+
+        for (const card of document.querySelectorAll("[data-beatmapset-panel]")) {
+          try {
+            const raw = JSON.parse(card.getAttribute("data-beatmapset-panel") || "{}");
+            const beatmapset = raw.beatmapset || raw;
+            if (String(beatmapset.id) !== beatmapsetId) continue;
+            const count = Number(beatmapset.favourite_count);
+            if (Number.isFinite(count) && count >= 0) return count;
+          } catch (_) { }
+        }
+        return null;
+      }
+
+      function favouriteResponse(url, body) {
+        const match = String(url || "").match(/\/beatmapsets\/(\d+)\/favourites(?:[?#]|$)/);
+        if (!match) return null;
+        let action = "";
+        if (typeof body === "string") action = new URLSearchParams(body).get("action") || "";
+        else if (body instanceof URLSearchParams) action = body.get("action") || "";
+        else if (body && typeof body === "object") action = body.action || "";
+        if (action !== "favourite" && action !== "unfavourite") return null;
+
+        const id = match[1];
+        let count = favouriteCounts.get(id);
+        if (count === undefined) count = initialFavouriteCount(id);
+        if (!Number.isFinite(count)) return null;
+        count = Math.max(0, count + (action === "favourite" ? 1 : -1));
+        favouriteCounts.set(id, count);
+        return JSON.stringify({ favourite_count: count });
+      }
+
       const BLOCKED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
       const origOpen = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (method, url) {
+        const urlString = String(url || "");
+        this.__blocked = false;
+        this.__favouriteUrl = urlString;
         if (
-          typeof url === "string" &&
-          url.includes("/favourites") &&
+          urlString.includes("/favourites") &&
           BLOCKED_METHODS.has(String(method || "GET").toUpperCase())
         ) {
           this.__blocked = true;
@@ -198,26 +251,30 @@
       const origSend = XMLHttpRequest.prototype.send;
       XMLHttpRequest.prototype.send = function () {
         if (this.__blocked) {
-          try {
-            Object.defineProperty(this, "readyState", {
-              value: 4,
-              writable: true,
-              configurable: true,
-            });
-            Object.defineProperty(this, "status", {
-              value: 200,
-              writable: true,
-              configurable: true,
-            });
-            Object.defineProperty(this, "responseText", {
-              value: "{}",
-              writable: true,
-              configurable: true,
-            });
-          } catch (e) { }
+          const responseText = favouriteResponse(this.__favouriteUrl, arguments[0]);
+          const succeeded = responseText !== null;
+          const body = responseText || JSON.stringify({ error: "Unable to determine the favorite count" });
+          const headers = "Content-Type: application/json; charset=utf-8\r\n";
+          const properties = {
+            readyState: 4,
+            status: succeeded ? 200 : 500,
+            statusText: succeeded ? "OK" : "Internal Server Error",
+            responseText: body,
+            response: body,
+            responseURL: this.__favouriteUrl,
+          };
+          for (const [key, value] of Object.entries(properties)) {
+            try { Object.defineProperty(this, key, { value, writable: true, configurable: true }); } catch (_) { }
+          }
+          this.getAllResponseHeaders = () => headers;
+          this.getResponseHeader = (name) => String(name).toLowerCase() === "content-type"
+            ? "application/json; charset=utf-8"
+            : null;
           setTimeout(() => {
-            if (this.onload) this.onload();
-            if (this.onreadystatechange) this.onreadystatechange();
+            this.dispatchEvent(new Event("readystatechange"));
+            if (succeeded) this.dispatchEvent(new Event("load"));
+            else this.dispatchEvent(new Event("error"));
+            this.dispatchEvent(new Event("loadend"));
           }, 0);
           return;
         }
@@ -226,15 +283,14 @@
 
       const origFetch = window.fetch;
       window.fetch = function (url, options) {
-        const urlStr = typeof url === "string" ? url : (url && url.url) || "";
+        const urlStr = typeof url === "string" ? url : (url && (url.url || url.href)) || "";
         const method = String((options && options.method) || (url && url.method) || "GET").toUpperCase();
         if (urlStr.includes("/favourites") && BLOCKED_METHODS.has(method)) {
-          return Promise.resolve(
-            new Response("{}", {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            }),
-          );
+          const responseText = favouriteResponse(urlStr, options && options.body);
+          return Promise.resolve(new Response(
+            responseText || JSON.stringify({ error: "Unable to determine the favorite count" }),
+            { status: responseText ? 200 : 500, headers: { "Content-Type": "application/json; charset=utf-8" } },
+          ));
         }
         return origFetch.apply(this, arguments);
       };
@@ -292,35 +348,6 @@
   const ERROR_TOAST_MIN_GAP_MS = 4000;
   let _lastErrorToastAt = 0;
 
-  function showOsuFavErrorToast(msg) {
-    if (!document.body) return;
-    const t = document.createElement("div");
-    Object.assign(t.style, {
-      position: "fixed",
-      bottom: "20px",
-      right: "20px",
-      zIndex: "100002",
-      maxWidth: "320px",
-      background: "#2a1414",
-      border: "1px solid #6b2222",
-      borderRadius: "4px",
-      padding: "8px 14px",
-      fontSize: "12px",
-      lineHeight: "1.4",
-      color: "#f5b8b8",
-      boxShadow: "0 2px 8px rgba(0,0,0,.5)",
-      pointerEvents: "none",
-      transition: "opacity 0.2s ease",
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    });
-    t.textContent = "⚠ Error: " + msg;
-    document.body.appendChild(t);
-    setTimeout(() => {
-      t.style.opacity = "0";
-      setTimeout(() => t.remove(), 200);
-    }, 4000);
-  }
-
   function reportError(context, err, extra) {
     extra = extra || {};
     const name = (err && err.name) || "Error";
@@ -341,7 +368,10 @@
     const now = Date.now();
     if (now - _lastErrorToastAt < ERROR_TOAST_MIN_GAP_MS) return;
     _lastErrorToastAt = now;
-    showOsuFavErrorToast(`${context}: ${message}${statusPart} - see console for details`);
+    showOsuFavToast(`${context}: ${message}${statusPart} - see console for details`, "20px", {
+      variant: "error",
+      duration: 4000,
+    });
   }
 
   const OWN_STACK_MARKERS = [
@@ -360,6 +390,128 @@
     if (!looksLikeOwnError(e.reason)) return;
     reportError("Unhandled rejection", e.reason instanceof Error ? e.reason : new Error(String(e.reason)));
   });
+  // ━━━━━━━━━━ src/data/favorite-schema.js ━━━━━━━━━━
+
+  const FAVORITE_RECORD_SCHEMA = Object.freeze({
+    identity: Object.freeze(["id", "url", "preview"]),
+    strings: Object.freeze([
+      "title", "title_unicode", "artist", "artist_unicode", "creator",
+      "user_id", "status", "source", "tags", "genre", "language",
+      "favourited_at",
+    ]),
+    numbers: Object.freeze(["favourite_count", "play_count", "bpm"]),
+    nullableNumbers: Object.freeze(["duration_sec"]),
+    booleans: Object.freeze(["is_artist_featured", "nsfw", "metadata_enriched", "audio_cached"]),
+    nullableBooleans: Object.freeze(["is_artist_featured"]),
+  });
+
+  const FAVORITE_RECORD_DEFAULTS = Object.freeze({
+    artist: "",
+    artist_unicode: "",
+    title: "",
+    title_unicode: "",
+    creator: "",
+    user_id: "",
+    covers: Object.freeze({}),
+    status: "",
+    favourite_count: 0,
+    play_count: 0,
+    bpm: 0,
+    source: "",
+    tags: "",
+    genre: "",
+    language: "",
+    id: "",
+    url: "",
+    preview: "",
+    favourited_at: "",
+    is_artist_featured: false,
+    nsfw: false,
+    metadata_enriched: false,
+  });
+
+  function isValidBeatmapsetId(id) {
+    return typeof id === "string" && id.length > 0 && id.length <= FAVORITE_RECORD_LIMITS.idLength && /^\d+$/.test(id);
+  }
+
+  const MAX_FAVORITE_IMPORT_BYTES = 10 * 1024 * 1024;
+  const FAVORITE_RECORD_LIMITS = Object.freeze({
+    importRecords: 50000,
+    fieldLength: 10000,
+    covers: 12,
+    coverKeyLength: 64,
+    coverUrlLength: 2048,
+    idLength: 20,
+  });
+
+  function createFavoriteRecord(fields = {}) {
+    const record = { ...FAVORITE_RECORD_DEFAULTS, covers: {} };
+    for (const key of [...FAVORITE_RECORD_SCHEMA.identity, ...FAVORITE_RECORD_SCHEMA.strings]) {
+      if (typeof fields[key] === "string") record[key] = fields[key];
+    }
+    for (const key of FAVORITE_RECORD_SCHEMA.numbers) {
+      if (typeof fields[key] === "number" && Number.isFinite(fields[key])) record[key] = fields[key];
+    }
+    for (const key of FAVORITE_RECORD_SCHEMA.nullableNumbers) {
+      if (fields[key] === null || (typeof fields[key] === "number" && Number.isFinite(fields[key]))) record[key] = fields[key];
+    }
+    for (const key of FAVORITE_RECORD_SCHEMA.booleans) {
+      if (typeof fields[key] === "boolean") record[key] = fields[key];
+    }
+    for (const key of FAVORITE_RECORD_SCHEMA.nullableBooleans) {
+      if (fields[key] === null) record[key] = null;
+    }
+    if (fields.covers && typeof fields.covers === "object" && !Array.isArray(fields.covers)) {
+      record.covers = fields.covers;
+    }
+    return record;
+  }
+
+  function assertFavoriteImportSize(data) {
+    let count = 0;
+    for (const id in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, id)) continue;
+      if (++count > FAVORITE_RECORD_LIMITS.importRecords) {
+        throw new Error(`Backup contains too many entries (maximum ${FAVORITE_RECORD_LIMITS.importRecords})`);
+      }
+      const favorite = data[id];
+      if (!favorite || typeof favorite !== "object" || Array.isArray(favorite)) continue;
+      for (const key of FAVORITE_RECORD_SCHEMA.strings) {
+        if (typeof favorite[key] === "string" && favorite[key].length > FAVORITE_RECORD_LIMITS.fieldLength) {
+          throw new Error(`Favorite ${id} has an oversized ${key} field`);
+        }
+      }
+      if (favorite.covers && typeof favorite.covers === "object" && !Array.isArray(favorite.covers)) {
+        let coverCount = 0;
+        for (const key in favorite.covers) {
+          if (!Object.prototype.hasOwnProperty.call(favorite.covers, key)) continue;
+          if (++coverCount > FAVORITE_RECORD_LIMITS.covers || key.length > FAVORITE_RECORD_LIMITS.coverKeyLength) {
+            throw new Error(`Favorite ${id} has too many or oversized cover entries`);
+          }
+        }
+      }
+    }
+    let serialized;
+    try {
+      serialized = JSON.stringify(data);
+    } catch (_) {
+      throw new Error("Backup data cannot be serialized");
+    }
+    if (new Blob([serialized]).size > MAX_FAVORITE_IMPORT_BYTES) {
+      throw new Error("Backup is too large (maximum 10 MB)");
+    }
+  }
+  // ━━━━━━━━━━ src/data/enrichment-state.js ━━━━━━━━━━
+
+  let _manualEnrichmentRunning = false;
+
+  function isReenrichRunning() {
+    return _manualEnrichmentRunning;
+  }
+
+  function setReenrichRunning(running) {
+    _manualEnrichmentRunning = !!running;
+  }
   // ━━━━━━━━━━ src/data/storage.js ━━━━━━━━━━
 
   const STORAGE_KEY = "osu_local_favorites";
@@ -385,13 +537,7 @@
   }
 
   function membershipSignature(favs) {
-    let count = 0;
-    let sum = 0;
-    for (const id in favs) {
-      count++;
-      sum += Number(id) || 0;
-    }
-    return count + ":" + sum;
+    return Object.keys(favs || {}).sort().join(",");
   }
 
   let _lastMembershipSignature = null;
@@ -452,33 +598,34 @@
     return !!getFavorites()[id];
   }
 
-  const _FAV_STRING_FIELDS = [
-    "title", "title_unicode", "artist", "artist_unicode", "creator",
-    "user_id", "status", "source", "tags", "genre", "language",
-    "favourited_at",
-  ];
-  const _FAV_NUMBER_FIELDS = ["favourite_count", "play_count", "bpm"];
   const _COVER_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
 
   function sanitizeCoverUrl(u) {
-    return typeof u === "string" && _COVER_HOST_RE.test(u) ? u : undefined;
+    return typeof u === "string" && u.length <= FAVORITE_RECORD_LIMITS.coverUrlLength && _COVER_HOST_RE.test(u) ? u : undefined;
   }
 
   function sanitizeFavoriteRecord(fav) {
     if (!fav || typeof fav !== "object" || Array.isArray(fav)) return null;
-    const out = {};
-    for (const k of _FAV_STRING_FIELDS) {
+    const out = createFavoriteRecord();
+    for (const k of FAVORITE_RECORD_SCHEMA.strings) {
       if (typeof fav[k] === "string") out[k] = fav[k];
     }
-    for (const k of ["favourite_count", "play_count", "bpm"]) {
+    for (const k of FAVORITE_RECORD_SCHEMA.numbers) {
       if (typeof fav[k] === "number" && isFinite(fav[k])) out[k] = fav[k];
     }
-    for (const k of ["is_artist_featured", "nsfw", "metadata_enriched"]) {
+    for (const k of FAVORITE_RECORD_SCHEMA.nullableNumbers) {
+      if (fav[k] === null || (typeof fav[k] === "number" && isFinite(fav[k]))) out[k] = fav[k];
+    }
+    for (const k of FAVORITE_RECORD_SCHEMA.booleans) {
       if (typeof fav[k] === "boolean") out[k] = fav[k];
     }
     if (fav.covers && typeof fav.covers === "object" && !Array.isArray(fav.covers)) {
       const covers = {};
-      for (const [ck, cv] of Object.entries(fav.covers)) {
+      for (const ck in fav.covers) {
+        if (!Object.prototype.hasOwnProperty.call(fav.covers, ck)) continue;
+        if (Object.keys(covers).length >= FAVORITE_RECORD_LIMITS.covers) break;
+        if (ck.length > FAVORITE_RECORD_LIMITS.coverKeyLength) continue;
+        const cv = fav.covers[ck];
         const clean = sanitizeCoverUrl(cv);
         if (clean !== undefined) covers[ck] = clean;
       }
@@ -491,9 +638,10 @@
     if (typeof data !== "object" || data === null || Array.isArray(data)) {
       throw new Error("Malformed backup data");
     }
+    assertFavoriteImportSize(data);
     const out = {};
     for (const [id, fav] of Object.entries(data)) {
-      if (!/^\d+$/.test(id)) continue;
+      if (!isValidBeatmapsetId(id)) continue;
       const clean = sanitizeFavoriteRecord(fav);
       if (!clean) continue;
       clean.id = id;
@@ -505,15 +653,9 @@
     return out;
   }
 
-  const _PPY_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*ppy\.sh(\/|$)/i;
-
-  function pinnedCoverUrl(u) {
-    return typeof u === "string" && _PPY_HOST_RE.test(u) ? u : undefined;
-  }
-
   function favoriteCoverUrl(f, id) {
     const c = (f && f.covers) || {};
-    const pinned = [c.card, c["card@2x"], c.list, c.cover].map(pinnedCoverUrl);
+    const pinned = [c.card, c["card@2x"], c.list, c.cover].map(sanitizeCoverUrl);
     return pinned.find(Boolean) ||
       (id ? `https://assets.ppy.sh/beatmaps/${id}/covers/card.jpg` : "");
   }
@@ -530,6 +672,72 @@
   // ━━━━━━━━━━ src/data/collections.js ━━━━━━━━━━
 
   const COLLECTIONS_KEY = "osu_fav_collections";
+  const COLLECTION_LIMITS = Object.freeze({
+    importCount: 5000,
+    mapsPerCollection: 50000,
+    totalMapIds: 100000,
+    nameLength: 100,
+    idLength: 128,
+  });
+
+  function createCollectionRecord(name, ids = [], created) {
+    const cleanIds = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(isValidBeatmapsetId))]
+      .slice(0, COLLECTION_LIMITS.mapsPerCollection);
+    const timestamp = typeof created === "string" && created.length <= 64 && Number.isFinite(Date.parse(created))
+      ? created
+      : new Date().toISOString();
+    return {
+      name: (typeof name === "string" ? name : "").trim().slice(0, COLLECTION_LIMITS.nameLength) || "Untitled",
+      created: timestamp,
+      ids: cleanIds,
+    };
+  }
+
+  function parseImportedCollections(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("Expected a collections JSON object");
+    }
+    let collectionCount = 0;
+    for (const sourceId in data) {
+      if (Object.prototype.hasOwnProperty.call(data, sourceId) && ++collectionCount > COLLECTION_LIMITS.importCount) {
+        throw new Error(`Collections backup contains too many collections (maximum ${COLLECTION_LIMITS.importCount})`);
+      }
+    }
+    let serialized;
+    try {
+      serialized = JSON.stringify(data);
+    } catch (_) {
+      throw new Error("Collections backup cannot be serialized");
+    }
+    if (new Blob([serialized]).size > MAX_FAVORITE_IMPORT_BYTES) {
+      throw new Error("Collections backup is too large (maximum 10 MB)");
+    }
+
+    const imported = [];
+    let totalMapIds = 0;
+    for (const sourceId in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, sourceId)) continue;
+      const source = data[sourceId];
+      if (!source || typeof source !== "object" || Array.isArray(source)) continue;
+      const rawIds = Array.isArray(source.ids) ? source.ids : [];
+      if (rawIds.length > COLLECTION_LIMITS.mapsPerCollection) {
+        throw new Error(`Collection ${sourceId} contains too many beatmaps`);
+      }
+      totalMapIds += rawIds.length;
+      if (totalMapIds > COLLECTION_LIMITS.totalMapIds) {
+        throw new Error("Collections backup contains too many beatmap references");
+      }
+      const id = sourceId.length <= COLLECTION_LIMITS.idLength && /^[a-zA-Z0-9_-]+$/.test(sourceId) &&
+        !["__proto__", "constructor", "prototype"].includes(sourceId)
+        ? sourceId
+        : "";
+      imported.push({
+        id,
+        record: createCollectionRecord(source.name, rawIds, source.created),
+      });
+    }
+    return imported;
+  }
 
   let _colsCache = null;
   function getCollections() {
@@ -548,13 +756,11 @@
 
   function createCollection(name) {
     const cols = getCollections();
-    const id =
-      "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    cols[id] = {
-      name: (name || "").trim() || "Untitled",
-      created: new Date().toISOString(),
-      ids: [],
-    };
+    let id;
+    do {
+      id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    } while (cols[id]);
+    cols[id] = createCollectionRecord(name);
     setCollections(cols);
     return id;
   }
@@ -586,7 +792,7 @@
   function collectionsContainingMap(mapId) {
     const cols = getCollections();
     return Object.entries(cols)
-      .filter(([, c]) => Array.isArray(c.ids) && c.ids.includes(mapId))
+      .filter(([, c]) => c && Array.isArray(c.ids) && c.ids.includes(mapId))
       .map(([id]) => id);
   }
 
@@ -594,7 +800,7 @@
     const cols = getCollections();
     const counts = new Map();
     for (const col of Object.values(cols)) {
-      if (!Array.isArray(col.ids)) continue;
+      if (!col || !Array.isArray(col.ids)) continue;
       for (const mapId of col.ids) counts.set(mapId, (counts.get(mapId) || 0) + 1);
     }
     return counts;
@@ -619,51 +825,51 @@
     activeOpacity: 0.8,
   };
 
-const THEME_PALETTES = {
-  neo: {
-    colors: {
-      "panel-bg": "#111", surface: "#1a1a1a", "surface-alt": "#242424", "floating-button-bg": "rgba(17,17,17,0.95)",
-      divider: "#222", border: "#333", "border-strong": "#444",
-      "muted-strong": "#555", muted: "#666", "muted-soft": "#888",
-      secondary: "#999", "secondary-soft": "#aaa", "secondary-bright": "#bbb",
-      "text-soft": "#ccc", text: "#ddd", "text-bright": "#eee",
-      "header-bg": "#1a1a1a", "header-bg-low": "#1a1a1a", "nav-bg": "#242424", "stats-bg": "#333",
-      "surface-soft": "#242424", "bio-box": "#1a1a1a", "mode-active": "#ff91bb",
-      "section-bar": "#444", heading: "#ff91bb", label: "#ddd",
-      "username-link": "#ff91bb", "login-link": "#ff91bb", "nav-text": "#ddd",
-      "chart-line": "#ff91bb", "rank-ss": "#ce7698",
+  const THEME_PALETTES = {
+    neo: {
+      colors: {
+        "panel-bg": "#111", surface: "#1a1a1a", "surface-alt": "#242424", "floating-button-bg": "rgba(17,17,17,0.95)",
+        divider: "#222", border: "#333", "border-strong": "#444",
+        "muted-strong": "#555", muted: "#666", "muted-soft": "#888",
+        secondary: "#999", "secondary-soft": "#aaa", "secondary-bright": "#bbb",
+        "text-soft": "#ccc", text: "#ddd", "text-bright": "#eee",
+        "header-bg": "#1a1a1a", "header-bg-low": "#1a1a1a", "nav-bg": "#242424", "stats-bg": "#333",
+        "surface-soft": "#242424", "bio-box": "#1a1a1a", "mode-active": "#ff91bb",
+        "section-bar": "#444", heading: "#ff91bb", label: "#ddd",
+        "username-link": "#ff91bb", "login-link": "#ff91bb", "nav-text": "#ddd",
+        "chart-line": "#ff91bb", "rank-ss": "#ce7698",
+      },
     },
-  },
-  modern: {
-    colors: {
-      "panel-bg": "#2a2226", surface: "#382e32", "surface-alt": "#46393f", "floating-button-bg": "#2a2226",
-      divider: "#2a2226", border: "#514047", "border-strong": "#6b505c",
-      "muted-strong": "#c8b8bf", muted: "#b8a8af", "muted-soft": "#a9959e",
-      secondary: "#d9a6bd", "secondary-soft": "#c8b8bf", "secondary-bright": "#ffffff",
-      "text-soft": "#ffffff", text: "#ffffff", "text-bright": "#ffffff",
-      "header-bg": "#2e1f25", "header-bg-low": "#2e1f25", "nav-bg": "#382e32", "stats-bg": "#46393f",
-      "surface-soft": "#46393f", "bio-box": "#382e32", "mode-active": "#514047",
-      "section-bar": "#514047", heading: "#ff66ab", label: "#ffffff",
-      "username-link": "#ff66ab", "login-link": "#ff66ab", "nav-text": "#e0d5da",
-      "chart-line": "#ff66ab", "rank-ss": "#ce1c9d",
+    modern: {
+      colors: {
+        "panel-bg": "#2a2226", surface: "#382e32", "surface-alt": "#46393f", "floating-button-bg": "#2a2226",
+        divider: "#2a2226", border: "#514047", "border-strong": "#6b505c",
+        "muted-strong": "#c8b8bf", muted: "#b8a8af", "muted-soft": "#a9959e",
+        secondary: "#d9a6bd", "secondary-soft": "#c8b8bf", "secondary-bright": "#ffffff",
+        "text-soft": "#ffffff", text: "#ffffff", "text-bright": "#ffffff",
+        "header-bg": "#2e1f25", "header-bg-low": "#2e1f25", "nav-bg": "#382e32", "stats-bg": "#46393f",
+        "surface-soft": "#46393f", "bio-box": "#382e32", "mode-active": "#514047",
+        "section-bar": "#514047", heading: "#ff66ab", label: "#ffffff",
+        "username-link": "#ff66ab", "login-link": "#ff66ab", "nav-text": "#e0d5da",
+        "chart-line": "#ff66ab", "rank-ss": "#ce1c9d",
+      },
     },
-  },
-  classic: {
-    colors: {
-      "panel-bg": "#e9e7e9", surface: "#dedbdf", "surface-alt": "#e5e2e6", "floating-button-bg": "#5f5f5f",
-      divider: "#d5d1d6", border: "#c5c0c8", "border-strong": "#aaa2ad",
-      "muted-strong": "#77717a", muted: "#77717a", "muted-soft": "#918a94",
-      secondary: "#625966", "secondary-soft": "#756b79", "secondary-bright": "#514956",
-      "text-soft": "#5e5762", text: "#49434d", "text-bright": "#38333c",
-      "header-bg": "#817985", "header-bg-low": "#a29aa5", "nav-bg": "#e3dfe4", "stats-bg": "#d3ced5",
-      "surface-soft": "#e7e3e8", "bio-box": "#e2dee4", "mode-active": "#d4cdd7",
-      "section-bar": "#c9c2cc", heading: "#75647a", label: "#655b6b",
-      "username-link": "#625c78", "login-link": "#625c78", "nav-text": "#514a56",
-      "chart-line": "#a97863", "rank-ss": "#aa718c",
-    },
-  }
-};
-function darkenHex(hex, amount = 0.25) {
+    classic: {
+      colors: {
+        "panel-bg": "#e9e7e9", surface: "#dedbdf", "surface-alt": "#e5e2e6", "floating-button-bg": "#5f5f5f",
+        divider: "#d5d1d6", border: "#c5c0c8", "border-strong": "#aaa2ad",
+        "muted-strong": "#77717a", muted: "#77717a", "muted-soft": "#918a94",
+        secondary: "#625966", "secondary-soft": "#756b79", "secondary-bright": "#514956",
+        "text-soft": "#5e5762", text: "#49434d", "text-bright": "#38333c",
+        "header-bg": "#817985", "header-bg-low": "#a29aa5", "nav-bg": "#e3dfe4", "stats-bg": "#d3ced5",
+        "surface-soft": "#e7e3e8", "bio-box": "#e2dee4", "mode-active": "#d4cdd7",
+        "section-bar": "#c9c2cc", heading: "#75647a", label: "#655b6b",
+        "username-link": "#625c78", "login-link": "#625c78", "nav-text": "#514a56",
+        "chart-line": "#a97863", "rank-ss": "#aa718c",
+      },
+    }
+  };
+  function darkenHex(hex, amount = 0.25) {
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     if (!m) return hex;
     const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
@@ -678,8 +884,6 @@ function darkenHex(hex, amount = 0.25) {
       : THEME_DEFAULTS.style;
     return {
       style,
-      // Accent and heart fill are independent user settings, not part of a
-      // style preset. Switching palettes must never rewrite or substitute them.
       accent: GM_getValue(THEME_ACCENT_KEY, THEME_DEFAULTS.accent),
       heartColor: GM_getValue(THEME_HEART_KEY, THEME_DEFAULTS.heartColor),
       idleOpacity: GM_getValue(THEME_IDLE_OPACITY_KEY, THEME_DEFAULTS.idleOpacity),
@@ -759,6 +963,89 @@ function darkenHex(hex, amount = 0.25) {
       () => { if (!guard || guard()) { el.style.borderColor = "var(--osu-fav-border)"; el.style.color = "var(--osu-fav-secondary)"; } },
     );
   };
+  // ━━━━━━━━━━ src/ui/update-card.js ━━━━━━━━━━
+
+  const UPDATE_SCRIPT_URL = "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js";
+
+  function createUpdateCard(latestVersion, { compact = false, onDismiss = () => {}, onUpdate = () => {} } = {}) {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "width:100%;max-width:280px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);" +
+      "border-radius:4px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.7);animation:osuFavSlideUp 0.2s ease-out";
+
+    const accent = document.createElement("div");
+    accent.style.cssText =
+      `background:var(--osu-fav-accent);padding:${compact ? "8px" : "10px"} 14px;` +
+      "display:flex;align-items:center;justify-content:space-between;gap:8px";
+
+    const heading = document.createElement("span");
+    heading.style.cssText = "font-size:12px;font-weight:700;color:#fff";
+    heading.append("Update available - ");
+    const version = document.createElement("strong");
+    version.textContent = `v${latestVersion}`;
+    heading.appendChild(version);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.title = "Dismiss";
+    close.setAttribute("aria-label", "Dismiss update");
+    close.style.cssText =
+      "background:none;border:none;color:#fff;cursor:pointer;font-size:13px;" +
+      "font-weight:bold;padding:0 2px;opacity:0.8;flex-shrink:0";
+    hover.props(close, { opacity: "1" }, { opacity: "0.8" });
+    close.addEventListener("click", () => {
+      GM_setValue("osu_dismissed_version", latestVersion);
+      onDismiss();
+    });
+    accent.append(heading, close);
+
+    const body = document.createElement("div");
+    body.style.cssText =
+      `padding:${compact ? "12px 14px" : "14px"};font-size:12px;` +
+      "color:var(--osu-fav-secondary-bright);line-height:1.5";
+    const appName = document.createElement("strong");
+    appName.style.color = "var(--osu-fav-text)";
+    appName.textContent = "osu! Local Favorites";
+    body.append(appName, " has a new version ready. Install it to get the latest fixes and features.");
+
+    const footer = document.createElement("div");
+    footer.style.cssText =
+      `display:flex;justify-content:flex-end;gap:6px;padding:${compact ? "8px" : "10px"} 14px;` +
+      "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
+
+    const later = document.createElement("button");
+    later.type = "button";
+    later.textContent = "Later";
+    later.style.cssText =
+      "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
+      "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
+    hover.props(
+      later,
+      { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
+      { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
+    );
+    later.addEventListener("click", () => {
+      GM_setValue("osu_dismissed_version", latestVersion);
+      onDismiss();
+    });
+
+    const update = document.createElement("button");
+    update.type = "button";
+    update.textContent = "Update Now";
+    update.style.cssText =
+      "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
+      "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600";
+    hover.props(update, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
+    update.addEventListener("click", () => {
+      window.open(UPDATE_SCRIPT_URL, "_blank");
+      onUpdate();
+    });
+
+    footer.append(later, update);
+    card.append(accent, body, footer);
+    return card;
+  }
   // ━━━━━━━━━━ src/data/mirrors.js ━━━━━━━━━━
 
   const MIRRORS = [
@@ -768,7 +1055,7 @@ function darkenHex(hex, amount = 0.25) {
       label: "Beatconnect",
       defaultOn: true,
       variants: (id) => [
-        { label: "Beatconnect", top: "Beatconnect", bottom: null, url: `https://beatconnect.io/b/${id}` },
+        { key: "video", label: "Beatconnect", top: "Beatconnect", bottom: null, url: `https://beatconnect.io/b/${id}` },
       ],
     },
     {
@@ -777,8 +1064,8 @@ function darkenHex(hex, amount = 0.25) {
       label: "NeriNyan",
       defaultOn: true,
       variants: (id) => [
-        { label: "NeriNyan", top: "NeriNyan", bottom: null, url: `https://api.nerinyan.moe/d/${id}` },
-        { label: "NeriNyan (no video)", top: "NeriNyan", bottom: "no video", url: `https://api.nerinyan.moe/d/${id}?nv=1` },
+        { key: "video", label: "NeriNyan", top: "NeriNyan", bottom: null, url: `https://api.nerinyan.moe/d/${id}` },
+        { key: "novideo", label: "NeriNyan (no video)", top: "NeriNyan", bottom: "no video", url: `https://api.nerinyan.moe/d/${id}?nv=1` },
       ],
     },
     {
@@ -787,8 +1074,8 @@ function darkenHex(hex, amount = 0.25) {
       label: "Sayobot",
       defaultOn: false,
       variants: (id) => [
-        { label: "Sayobot", top: "Sayobot", bottom: null, url: `https://dl.sayobot.cn/beatmaps/download/full/${id}` },
-        { label: "Sayobot (no video)", top: "Sayobot", bottom: "no video", url: `https://dl.sayobot.cn/beatmaps/download/novideo/${id}` },
+        { key: "video", label: "Sayobot", top: "Sayobot", bottom: null, url: `https://dl.sayobot.cn/beatmaps/download/full/${id}` },
+        { key: "novideo", label: "Sayobot (no video)", top: "Sayobot", bottom: "no video", url: `https://dl.sayobot.cn/beatmaps/download/novideo/${id}` },
       ],
     },
     {
@@ -796,7 +1083,7 @@ function darkenHex(hex, amount = 0.25) {
       settingKey: "osu_mirror_mino",
       label: "Mino",
       defaultOn: false,
-      variants: (id) => [{ label: "Mino", top: "Mino", bottom: null, url: `https://catboy.best/d/${id}` }],
+      variants: (id) => [{ key: "video", label: "Mino", top: "Mino", bottom: null, url: `https://catboy.best/d/${id}` }],
     },
   ];
 
@@ -838,9 +1125,9 @@ function darkenHex(hex, amount = 0.25) {
       { key: "official_novideo", label: "Official Download (no video)" },
     ];
     MIRRORS.forEach((m) => {
-      m.variants("0").forEach((v, i) => {
+        m.variants("0").forEach((v) => {
         list.push({
-          key: i === 0 ? m.key : `${m.key}_novideo`,
+            key: v.key === "novideo" ? `${m.key}_novideo` : m.key,
           label: v.bottom ? `${v.top} (${v.bottom})` : v.top,
         });
       });
@@ -866,7 +1153,7 @@ function darkenHex(hex, amount = 0.25) {
     if (!mirror || !isMirrorEnabled(mirror)) return null;
 
     const variants = mirror.variants(id);
-    const variant = novideo ? variants[1] : variants[0];
+    const variant = variants.find((candidate) => candidate.key === (novideo ? "novideo" : "video"));
     if (!variant) return null;
     return { label: variant.bottom ? `${variant.top} (${variant.bottom})` : variant.top, url: variant.url };
   }
@@ -2119,8 +2406,6 @@ function darkenHex(hex, amount = 0.25) {
     });
 
     audio.addEventListener("ended", () => {
-      // Ignore an ended event queued by the old network source if load()
-      // has already replaced it with the cached Blob.
       if (!audio.ended) return;
 
       if (musicLoopEnabled()) {
@@ -2149,8 +2434,8 @@ function darkenHex(hex, amount = 0.25) {
       audio._activeBtn.innerHTML = playSVG();
       audio._activeBtn._playing = false;
       audio._activeBtn.style.opacity = "var(--osu-fav-idle-opacity, 0.15)";
-      audio._activeBtn.style.borderColor = "var(--osu-fav-border)";
-      audio._activeBtn.style.color = "var(--osu-fav-secondary)";
+      audio._activeBtn.style.borderColor = "#333";
+      audio._activeBtn.style.color = "#999";
     }
     if (audio._activeBar) {
       if (audio._activeBar.parentElement) audio._activeBar.parentElement.style.display = "none";
@@ -2179,9 +2464,7 @@ function darkenHex(hex, amount = 0.25) {
   function swapAudioSourceToCached(audio, sourceUrl) {
     const cachedBlob = getKnownCachedBlob(sourceUrl);
     if (!cachedBlob) return Promise.resolve(false);
-  
-    // Bind the handoff to this exact playback request. A late cache completion
-    // must never replace a track selected after the writer started.
+
     const trackId = audio._npCurrentId;
     const requestSeq = audio._playRequestSeq;
     const ownsTrack = () =>
@@ -2189,25 +2472,22 @@ function darkenHex(hex, amount = 0.25) {
       audio._playRequestSeq === requestSeq &&
       audio._activeCacheKey === sourceUrl;
     if (!ownsTrack() || audio.ended) return Promise.resolve(false);
-  
+
     let localUrl = _blobUrlCache.get(sourceUrl);
     if (!localUrl) {
       localUrl = URL.createObjectURL(cachedBlob);
       _blobUrlCache.set(sourceUrl, localUrl);
     }
-  
+
     const applyState = () => {
       audio._usingBlobCache = true;
       audio._activePreviewUrl = localUrl;
     };
-  
-    // Paused (or ended mid-swap): no sound to bridge. The paused position
-    // survives via the seek below; a paused element reloads silently.
+
     if (audio.paused) {
       const resumeAt = audio.currentTime;
       try { audio.preload = "auto"; } catch {}
       applyState();
-      // Attach before load so the metadata event cannot race the listener.
       const onMetadata = () => {
         if (!ownsTrack() || audio._activePreviewUrl !== localUrl) return;
         if (audio.currentSrc && audio.currentSrc !== localUrl) return;
@@ -2217,30 +2497,20 @@ function darkenHex(hex, amount = 0.25) {
           if (Number.isFinite(resumeAt) && resumeAt > 0 && resumeAt < (audio.duration || Infinity)) {
             audio.currentTime = resumeAt;
           }
-        } catch (e) { /* unseekable blob - restart from the top */ }
+        } catch (e) {  }
       };
       audio.addEventListener("loadedmetadata", onMetadata);
       audio.src = localUrl;
       try { audio.load(); } catch {}
       return Promise.resolve(true);
     }
-  
-    // Playing: bridge with a shadow element so the re-src gap is inaudible.
-    // Every failure BEFORE the main element is re-srced aborts with NO-OP
-    // (network source keeps playing untouched) instead of killing playback.
-    // After the main element is re-srced, failures leave it paused at the
-    // correct position with the blob source, so one tap resumes.
+
     return new Promise((resolve) => {
       let settled = false;
       let handoffStarted = false;
       let shadow = null;
       let shadowWatchdog = null;
       let mainMetaWatchdog = null;
-      // The track may change while the swap is in flight. Before the handoff
-      // the main element must still be on the source we started from; after
-      // it, still on the blob we staged. Anything else means a newer track
-      // owns the element and this swap must not touch it (a stale onMeta
-      // would otherwise seek the new song to the old song's position).
       const startedActive = audio._activePreviewUrl;
       const superseded = () =>
         !ownsTrack() ||
@@ -2272,7 +2542,6 @@ function darkenHex(hex, amount = 0.25) {
         if (settled || !handoffStarted || shadowEndHandled || superseded()) return;
         shadowEndHandled = true;
         const advance = audio._queueAdvance;
-        // load() can suppress the network element's ended event during handoff.
         finishOk();
         if (musicLoopEnabled()) {
           try { audio.currentTime = 0; } catch {}
@@ -2289,17 +2558,13 @@ function darkenHex(hex, amount = 0.25) {
           stopPlayback(audio);
         }
       };
-  
+
       shadowWatchdog = setTimeout(finishNoop, 5000);
-  
+
       try {
         shadow = new Audio(localUrl);
         shadow.preload = "auto";
-        // Watch the bridge explicitly: load() can cancel the network source's
-        // natural ended event while the main element is being replaced.
         shadow.addEventListener("ended", handleShadowEnded);
-        // A shadow error only aborts BEFORE the handoff; afterwards the main
-        // element owns playback and the shadow is just a bridge.
         shadow.addEventListener("error", () => { if (!handoffStarted) finishNoop(); }, { once: true });
         shadow.addEventListener("canplay", () => {
           if (settled || handoffStarted) return;
@@ -2307,15 +2572,12 @@ function darkenHex(hex, amount = 0.25) {
           const sh = shadow;
           const shadowTarget = audio.currentTime;
           if (!Number.isFinite(shadowTarget) || shadowTarget < 0) { finishNoop(); return; }
-  
+
           const startShadow = () => {
             if (settled || handoffStarted || superseded()) {
               if (!settled) finishNoop();
               return;
             }
-            // The requested seek is not complete until "seeked". Starting
-            // early can make the bridge play from 0 and roll the main track
-            // backwards by the time elapsed since playback began.
             if (!Number.isFinite(sh.currentTime) || Math.abs(sh.currentTime - shadowTarget) > 0.75) {
               finishNoop();
               return;
@@ -2330,7 +2592,7 @@ function darkenHex(hex, amount = 0.25) {
             if (sp && typeof sp.then === "function") sp.then(proceed).catch(finishNoop);
             else proceed();
           };
-  
+
           if (Math.abs(sh.currentTime - shadowTarget) <= 0.15 && !sh.seeking) {
             startShadow();
           } else {
@@ -2352,37 +2614,31 @@ function darkenHex(hex, amount = 0.25) {
         finishNoop();
         return;
       }
-  
+
       const beginMainHandoff = () => {
         if (settled || handoffStarted) return;
         handoffStarted = true;
-        // Shadow is now audible and covering at the live position.
-        // Remember where we are: after load() the main element reports 0,
-        // so if the shadow is gone by then, this is the fallback position
-        // (reading audio.currentTime there restarted the song).
         let resumeFrom = 0;
         try {
           resumeFrom = shadow ? shadow.currentTime : audio.currentTime;
         } catch {}
         try { audio.preload = "auto"; } catch {}
         applyState();
-  
+
         let metaDone = false;
         const onMeta = () => {
           if (metaDone || settled || superseded()) return;
-          // Ignore metadata from the old network resource, and never treat the
-          // watchdog as proof that the new Blob has metadata ready.
           if (audio.currentSrc && audio.currentSrc !== localUrl) return;
           if (audio.readyState < 1 || !Number.isFinite(audio.duration)) return;
           metaDone = true;
           audio.removeEventListener("loadedmetadata", onMeta);
           clearTimeout(mainMetaWatchdog);
           if (shadow && shadow.ended) { handleShadowEnded(); return; }
-  
+
           const startMainPlayback = (attempt = 0) => {
             if (settled || superseded()) return;
             if (shadow && shadow.ended) { handleShadowEnded(); return; }
-  
+
             let bridgeDone = false;
             let bridgeFallback = null;
             const finishBridge = () => {
@@ -2400,19 +2656,15 @@ function darkenHex(hex, amount = 0.25) {
               bridgeDone = true;
               clearTimeout(bridgeFallback);
               audio.removeEventListener("playing", finishBridge);
-              // Do not sync to shadow.currentTime here: it can already be
-              // behind the main player's clock and cause a second rollback.
               finishOk();
             };
-  
+
             audio.addEventListener("playing", finishBridge);
             const p = audio.play();
             if (p && typeof p.then === "function") {
               p.then(() => {
                 if (!audio.paused && audio.readyState >= 2) finishBridge();
               }).catch(() => {
-                // Keep the bridge alive if the replacement play() is denied;
-                // its ended handler still performs the normal loop/auto-next.
                 audio.removeEventListener("playing", finishBridge);
               });
               bridgeFallback = setTimeout(() => {
@@ -2424,21 +2676,20 @@ function darkenHex(hex, amount = 0.25) {
               }, 400);
             }
           };
-  
+
           const alignMainToShadow = (attempt = 0) => {
             if (settled || superseded()) return;
             if (shadow && shadow.ended) { handleShadowEnded(); return; }
             const shadowPosition = shadow ? shadow.currentTime : resumeFrom;
             if (!Number.isFinite(shadowPosition)) { startMainPlayback(attempt); return; }
-  
+
             const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity;
             const target = Math.max(0, Math.min(shadowPosition, duration));
-            // Never seek backwards to follow a lagging shadow clock.
             if (target <= audio.currentTime + 0.04) {
               startMainPlayback(attempt);
               return;
             }
-  
+
             let seekDone = false;
             let seekWatchdog = null;
             const onSeeked = () => {
@@ -2448,7 +2699,7 @@ function darkenHex(hex, amount = 0.25) {
               audio.removeEventListener("seeked", onSeeked);
               if (settled || superseded()) return;
               if (!Number.isFinite(audio.currentTime) || Math.abs(audio.currentTime - target) > 0.75) return;
-  
+
               const drift = shadow ? shadow.currentTime - audio.currentTime : 0;
               if (drift > 0.10 && attempt < 5) {
                 alignMainToShadow(attempt + 1);
@@ -2456,7 +2707,7 @@ function darkenHex(hex, amount = 0.25) {
               }
               startMainPlayback(attempt);
             };
-  
+
             audio.addEventListener("seeked", onSeeked, { once: true });
             try { audio.currentTime = target; }
             catch (_) {
@@ -2473,15 +2724,13 @@ function darkenHex(hex, amount = 0.25) {
               else {
                 seekDone = true;
                 audio.removeEventListener("seeked", onSeeked);
-                // Leave the shadow running if the main decoder fails to confirm
-                // its seek, rather than cutting off the track.
               }
             }, 2000);
           };
-  
+
           alignMainToShadow();
         };
-  
+
         audio.addEventListener("loadedmetadata", onMeta);
         mainMetaWatchdog = setTimeout(() => {
           if (
@@ -3314,7 +3563,7 @@ function darkenHex(hex, amount = 0.25) {
   const OSU_API_TOKEN_KEY = "osu_api_token";
   const OSU_API_STATE_KEY = "osu_api_oauth_state";
   const OSU_API_USERNAME_KEY = "osu_api_username";
-  const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/home";
+  const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/";
   const GH_USERNAME_KEY = "osu_github_username";
   const GH_GIST_ID_KEY = "osu_github_gist_id";
   const GH_GIST_URL_KEY = "osu_github_gist_url";
@@ -3409,7 +3658,15 @@ function darkenHex(hex, amount = 0.25) {
     return ghApiRequest("GET", "/gists/" + gistId, token).then((gist) => {
       const file = gist && gist.files && gist.files[GIST_FILENAME];
       if (!file) throw new Error("Backup file not found in gist");
-      if (!file.truncated) return JSON.parse(file.content);
+      if (Number(file.size) > MAX_FAVORITE_IMPORT_BYTES) {
+        throw new Error("Gist backup is too large (maximum 10 MB)");
+      }
+      if (!file.truncated) {
+        if (typeof file.content !== "string" || new Blob([file.content]).size > MAX_FAVORITE_IMPORT_BYTES) {
+          throw new Error("Gist backup is too large or missing its content");
+        }
+        return JSON.parse(file.content);
+      }
       return new Promise((resolve, reject) => {
         GM_xmlhttpRequest({
           method: "GET",
@@ -3417,6 +3674,9 @@ function darkenHex(hex, amount = 0.25) {
           timeout: 15000,
           onload: (r) => {
             try {
+              if (new Blob([r.responseText || ""]).size > MAX_FAVORITE_IMPORT_BYTES) {
+                throw new Error("Gist backup is too large (maximum 10 MB)");
+              }
               resolve(JSON.parse(r.responseText));
             } catch (e) {
               reject(new Error("Failed to parse backup data"));
@@ -3597,7 +3857,8 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function osuApiIsConnected() {
-    return !!GM_getValue(OSU_API_TOKEN_KEY, null);
+    const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+    return !!(token && (token.access || token.refresh));
   }
 
   function osuApiStartAuth() {
@@ -3605,7 +3866,13 @@ function darkenHex(hex, amount = 0.25) {
       showOsuFavToast("Enter your Client ID and Secret first");
       return;
     }
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const random = new Uint8Array(32);
+    if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") {
+      showOsuFavToast("Secure random generation is unavailable in this browser");
+      return;
+    }
+    globalThis.crypto.getRandomValues(random);
+    const state = Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");
     GM_setValue(OSU_API_STATE_KEY, state);
     const params = new URLSearchParams({
       client_id: GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
@@ -3649,6 +3916,7 @@ function darkenHex(hex, amount = 0.25) {
     return fetch("https://osu.ppy.sh/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      credentials: "same-origin",
       body: form.toString(),
     }).then(async (r) => {
       const data = await r.json().catch(() => ({}));
@@ -3662,10 +3930,28 @@ function darkenHex(hex, amount = 0.25) {
     });
   }
 
-  function osuApiSaveToken(data) {
+  function osuApiVerifyToken(accessToken) {
+    return fetch("https://osu.ppy.sh/api/v2/me", {
+      headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store",
+    }).then(async (response) => {
+      let user = null;
+      try { user = await response.json(); } catch (_) { }
+      if (!response.ok || !user || !user.id) {
+        throw Object.assign(
+          new Error((user && (user.error_description || user.message)) || `osu! API identity check failed (HTTP ${response.status})`),
+          { status: response.status, statusText: response.statusText },
+        );
+      }
+      return user;
+    });
+  }
+
+  function osuApiSaveToken(data, fallbackRefresh = "") {
     GM_setValue(OSU_API_TOKEN_KEY, {
       access: data.access_token,
-      refresh: data.refresh_token || "",
+      refresh: data.refresh_token || fallbackRefresh,
       expires_at: Date.now() + (data.expires_in || 86400) * 1000 - 60000,
     });
   }
@@ -3684,11 +3970,11 @@ function darkenHex(hex, amount = 0.25) {
         scope: "public identify",
       })
         .then((data) => {
-          osuApiSaveToken(data);
+          osuApiSaveToken(data, tok.refresh);
           return data.access_token;
         })
         .catch((err) => {
-          GM_setValue(OSU_API_TOKEN_KEY, null);
+          if (err && [400, 401, 403].includes(err.status)) GM_setValue(OSU_API_TOKEN_KEY, null);
           throw err;
         })
         .finally(() => { _osuApiRefreshInFlight = null; });
@@ -3778,7 +4064,12 @@ function darkenHex(hex, amount = 0.25) {
             _osuApiSaveBackoffState(0, 0);
           }
           if (r.status === 401 && !isRetry) {
-            GM_setValue(OSU_API_TOKEN_KEY, null);
+            const token = GM_getValue(OSU_API_TOKEN_KEY, null);
+            if (token && token.refresh) {
+              GM_setValue(OSU_API_TOKEN_KEY, { ...token, expires_at: 0 });
+            } else {
+              GM_setValue(OSU_API_TOKEN_KEY, null);
+            }
             return attempt(true);
           }
           if (!r.ok) throw Object.assign(
@@ -3917,26 +4208,48 @@ function darkenHex(hex, amount = 0.25) {
 
   function osuApiHandleOAuthCallback() {
     try {
+      if (typeof location === "undefined" || typeof history === "undefined") return;
+      if (location.origin !== "https://osu.ppy.sh" || location.pathname !== new URL(OSU_API_REDIRECT_URI).pathname) return;
       const q = new URLSearchParams(location.search);
       const code = q.get("code");
       const state = q.get("state");
+      const oauthError = q.get("error");
       const expected = GM_getValue(OSU_API_STATE_KEY, "");
-      if (!code || !state || !expected || state !== expected) return;
+      if (!state || !expected || state !== expected) return;
       GM_setValue(OSU_API_STATE_KEY, "");
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (oauthError || !code) {
+        const message = oauthError
+          ? `osu! authorization failed: ${q.get("error_description") || oauthError}`
+          : "osu! returned without an authorization code";
+        const notify = () => reportError("osu! API connect", new Error(message));
+        if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
+        return;
+      }
       osuApiTokenRequest({ grant_type: "authorization_code", code, redirect_uri: OSU_API_REDIRECT_URI })
         .then((data) => {
           osuApiSaveToken(data);
-          GM_setValue(OSU_API_USERNAME_KEY, "");
-          const notify = () => showOsuFavToast("osu! API connected");
+          return osuApiVerifyToken(data.access_token);
+        })
+        .then((user) => {
+          GM_setValue(OSU_API_USERNAME_KEY, user.username || "");
+          const notify = () => showOsuFavToast("osu! API connected" + (user.username ? " as " + user.username : ""));
           if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
         })
         .catch((err) => {
+          if (err && (err.status === 401 || err.status === 403 || !GM_getValue(OSU_API_TOKEN_KEY, null))) {
+            GM_setValue(OSU_API_TOKEN_KEY, null);
+          }
+          GM_setValue(OSU_API_USERNAME_KEY, "");
           const notify = () => reportError("osu! API connect", err);
           if (document.body) notify(); else document.addEventListener("DOMContentLoaded", notify);
         });
-    } catch (e) {  }
+    } catch (err) {
+      reportError("osu! API callback", err);
+    }
   }
+
+  if (typeof location !== "undefined") osuApiHandleOAuthCallback();
 
   function osuApiFetchBeatmapset(beatmapId) {
     return osuApiGet("/beatmapsets/" + beatmapId).then((bm) => {
@@ -3998,7 +4311,7 @@ function darkenHex(hex, amount = 0.25) {
   function normalizeBeatmapset(bm, featuredFallback) {
     const id = String(bm.id);
     const named = (v) => (typeof v === "string" ? v : (v && v.name) || "");
-    return {
+    return createFavoriteRecord({
       id,
       artist: bm.artist || "",
       artist_unicode: bm.artist_unicode || bm.artist || "",
@@ -4023,7 +4336,37 @@ function darkenHex(hex, amount = 0.25) {
           : (bm.track_id != null ? !!bm.track_id : featuredFallback),
       nsfw: !!bm.nsfw,
       preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-    };
+    });
+  }
+
+  function mergeFavoriteRecord(existing, beatmapset) {
+    const normalized = normalizeBeatmapset(beatmapset, null);
+    return createFavoriteRecord({
+      ...existing,
+      ...normalized,
+      artist: normalized.artist || existing.artist || "",
+      artist_unicode: beatmapset.artist_unicode || existing.artist_unicode || normalized.artist_unicode || existing.artist || "",
+      title: normalized.title || existing.title || "",
+      title_unicode: beatmapset.title_unicode || existing.title_unicode || normalized.title_unicode || existing.title || "",
+      creator: normalized.creator || existing.creator || "",
+      user_id: normalized.user_id || existing.user_id || "",
+      covers: Object.keys(normalized.covers).length ? normalized.covers : (existing.covers || {}),
+      status: normalized.status || existing.status || "",
+      favourite_count: beatmapset.favourite_count ?? existing.favourite_count ?? 0,
+      play_count: beatmapset.play_count ?? existing.play_count ?? 0,
+      bpm: beatmapset.bpm ?? existing.bpm ?? 0,
+      source: normalized.source || existing.source || "",
+      tags: normalized.tags || existing.tags || "",
+      genre: normalized.genre || existing.genre || "",
+      language: normalized.language || existing.language || "",
+      favourited_at: existing.favourited_at || normalized.favourited_at,
+      is_artist_featured: normalized.is_artist_featured === null
+        ? !!existing.is_artist_featured
+        : normalized.is_artist_featured,
+      nsfw: typeof beatmapset.nsfw === "boolean" ? beatmapset.nsfw : !!existing.nsfw,
+      preview: existing.preview || normalized.preview,
+      metadata_enriched: true,
+    });
   }
 
   function getBeatmapDataFromJSON() {
@@ -4191,7 +4534,7 @@ function darkenHex(hex, amount = 0.25) {
           coverUrl = "https://osu.ppy.sh" + coverUrl;
       }
 
-      return {
+      return createFavoriteRecord({
         id,
         artist,
         artist_unicode: artist,
@@ -4213,7 +4556,7 @@ function darkenHex(hex, amount = 0.25) {
         is_artist_featured: !!card.querySelector(".beatmapset-badge--featured_artist"),
         nsfw: !!card.querySelector(".beatmapset-badge--nsfw") || false,
         preview: "https://b.ppy.sh/preview/" + id + ".mp3",
-      };
+      });
     } catch (e) {
       return null;
     }
@@ -4387,6 +4730,7 @@ function darkenHex(hex, amount = 0.25) {
   const ENRICH_RATE_LIMIT_MS = 1000;
 
   const ENRICH_QUEUE_KEY = "osu_enrich_queue";
+  const _enrichmentRequests = new Map();
 
   function getEnrichQueue() {
     const q = GM_getValue(ENRICH_QUEUE_KEY, []);
@@ -4427,29 +4771,28 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function enrichBeatmapData(beatmapId) {
-    const useApi = osuApiIsConnected() && osuApiIsConfigured();
-    const fetchNormalized = useApi
-      ? osuApiFetchBeatmapset(beatmapId)
-      : fetch("https://osu.ppy.sh/beatmapsets/" + beatmapId, {
-        credentials: "include",
-      })
-        .then((r) => (r.ok ? r.text() : null))
-        .then((html) => {
-          if (!html) return null;
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(html, "text/html");
-          const el = doc.getElementById("json-beatmapset");
-          if (!el) return null;
-          try {
-            const raw = JSON.parse(el.textContent);
-            const bm = raw.beatmapset || raw;
-            return bm && bm.id ? bm : null;
-          } catch (e) {
-            return null;
-          }
-        });
+    const id = String(beatmapId);
+    if (_enrichmentRequests.has(id)) return _enrichmentRequests.get(id);
 
-    return Promise.resolve(fetchNormalized)
+    const request = Promise.resolve()
+      .then(() => {
+        if (osuApiIsConnected() && osuApiIsConfigured()) return osuApiFetchBeatmapset(id);
+        return fetch("https://osu.ppy.sh/beatmapsets/" + id, { credentials: "include" })
+          .then((r) => (r.ok ? r.text() : null))
+          .then((html) => {
+            if (!html) return null;
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const el = doc.getElementById("json-beatmapset");
+            if (!el) return null;
+            try {
+              const raw = JSON.parse(el.textContent);
+              const beatmapset = raw.beatmapset || raw;
+              return beatmapset && beatmapset.id ? beatmapset : null;
+            } catch (_) {
+              return null;
+            }
+          });
+      })
       .then((bm) => {
         if (!bm) return false;
         const favs = getFavorites();
@@ -4458,35 +4801,7 @@ function darkenHex(hex, amount = 0.25) {
           removeFromEnrichQueue(sid);
           return false;
         }
-        const existing = favs[sid];
-        const apiFeatured = typeof bm.is_artist_featured === "boolean"
-          ? bm.is_artist_featured
-          : (bm.track_id != null ? !!bm.track_id : null);
-        favs[sid] = {
-          ...existing,
-          id: sid,
-          artist: bm.artist || existing.artist || "",
-          artist_unicode: bm.artist_unicode || bm.artist || existing.artist_unicode || existing.artist || "",
-          title: bm.title || existing.title || "",
-          title_unicode: bm.title_unicode || bm.title || existing.title_unicode || existing.title || "",
-          creator: bm.creator || existing.creator || "",
-          user_id: String(bm.user_id || existing.user_id || ""),
-          covers: Object.keys(bm.covers || {}).length ? bm.covers : (existing.covers || {}),
-          status: bm.status || existing.status || "",
-          favourite_count: bm.favourite_count ?? existing.favourite_count ?? 0,
-          play_count: bm.play_count ?? existing.play_count ?? 0,
-          bpm: bm.bpm || existing.bpm || 0,
-          source: bm.source || existing.source || "",
-          tags: bm.tags || existing.tags || "",
-          genre: typeof bm.genre === "string" ? bm.genre : ((bm.genre && bm.genre.name) || existing.genre || ""),
-          language: typeof bm.language === "string" ? bm.language : ((bm.language && bm.language.name) || existing.language || ""),
-          url: "https://osu.ppy.sh/beatmapsets/" + sid,
-          favourited_at: existing.favourited_at || new Date().toISOString(),
-          is_artist_featured: apiFeatured === null ? !!existing.is_artist_featured : apiFeatured,
-          nsfw: typeof bm.nsfw === "boolean" ? bm.nsfw : !!existing.nsfw,
-          preview: existing.preview || "https://b.ppy.sh/preview/" + sid + ".mp3",
-          metadata_enriched: true,
-        };
+        favs[sid] = mergeFavoriteRecord(favs[sid], bm);
         setFavorites(favs);
         scheduleAutoBackup();
         removeFromEnrichQueue(sid);
@@ -4495,6 +4810,11 @@ function darkenHex(hex, amount = 0.25) {
         return true;
       })
       .catch(() => false);
+
+    _enrichmentRequests.set(id, request);
+    return request.finally(() => {
+      if (_enrichmentRequests.get(id) === request) _enrichmentRequests.delete(id);
+    });
   }
 
   function enrichBeatmapsSequential(ids, delayMs = ENRICH_RATE_LIMIT_MS) {
@@ -4543,13 +4863,13 @@ function darkenHex(hex, amount = 0.25) {
   }
   // ━━━━━━━━━━ src/data/reenrichment.js ━━━━━━━━━━
 
-  let _reenrichRunning = false;
   let _reenrichCancelFlag = false;
   let _reenrichDone = 0;
   let _reenrichTotal = 0;
+  let _reenrichFailed = 0;
 
   function isReenrichRunning() {
-    return _reenrichRunning;
+    return isManualEnrichmentRunning();
   }
 
   function updateReenrichmentUI(finished, cancelled) {
@@ -4559,50 +4879,52 @@ function darkenHex(hex, amount = 0.25) {
     const text = document.getElementById("osu-fav-reenrich-text");
     const pct = _reenrichTotal ? Math.round((_reenrichDone / _reenrichTotal) * 100) : 0;
 
-    if (progressWrap) progressWrap.style.display = _reenrichRunning || finished || cancelled ? "block" : "none";
+    if (progressWrap) progressWrap.style.display = isManualEnrichmentRunning() || finished || cancelled ? "block" : "none";
     if (bar) bar.style.width = pct + "%";
     if (text) {
-      if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal})`;
-      else if (finished) text.textContent = `Done - refreshed ${_reenrichDone}/${_reenrichTotal} maps`;
-      else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})`;
+      if (cancelled) text.textContent = `Cancelled at ${pct}% (${_reenrichDone}/${_reenrichTotal}), ${_reenrichFailed} failed`;
+      else if (finished) text.textContent = `Done - refreshed ${_reenrichDone - _reenrichFailed}, ${_reenrichFailed} failed`;
+      else text.textContent = `${pct}% (${_reenrichDone}/${_reenrichTotal})${_reenrichFailed ? `, ${_reenrichFailed} failed` : ""}`;
     }
     if (btn) {
       btn.disabled = false;
-      btn.textContent = _reenrichRunning
+      btn.textContent = isManualEnrichmentRunning()
         ? "Cancel re-enrichment"
         : `Re-enrich all maps (${Object.keys(getFavorites()).length})`;
     }
   }
 
   function runGlobalReenrichment() {
-    if (_reenrichRunning) return;
+    if (isManualEnrichmentRunning()) return;
     const ids = Object.keys(getFavorites());
     if (ids.length === 0) {
       showOsuFavToast("No favorites to re-enrich");
       return;
     }
-    _reenrichRunning = true;
+    setReenrichRunning(true);
     _reenrichCancelFlag = false;
     _reenrichDone = 0;
     _reenrichTotal = ids.length;
+    _reenrichFailed = 0;
     updateReenrichmentUI(false, false);
 
     function next(i) {
       if (_reenrichCancelFlag) {
-        _reenrichRunning = false;
+        setReenrichRunning(false);
         updateReenrichmentUI(false, true);
         scheduleAutoBackup();
         return;
       }
       if (i >= ids.length) {
-        _reenrichRunning = false;
+        setReenrichRunning(false);
         updateReenrichmentUI(true, false);
-        showOsuFavToast("Re-enrichment complete!");
+        showOsuFavToast(`Re-enrichment complete: ${_reenrichDone - _reenrichFailed} refreshed, ${_reenrichFailed} failed`);
         scheduleAutoBackup();
         return;
       }
-      enrichBeatmapData(ids[i]).then(() => {
+      enrichBeatmapData(ids[i]).then((success) => {
         _reenrichDone++;
+        if (!success && getFavorites()[ids[i]]) _reenrichFailed++;
         updateReenrichmentUI(false, false);
         setTimeout(() => next(i + 1), ENRICH_RATE_LIMIT_MS);
       });
@@ -4611,7 +4933,7 @@ function darkenHex(hex, amount = 0.25) {
   }
 
   function cancelGlobalReenrichment() {
-    if (_reenrichRunning) _reenrichCancelFlag = true;
+    if (isManualEnrichmentRunning()) _reenrichCancelFlag = true;
   }
   // ━━━━━━━━━━ src/data/toggle-favorite.js ━━━━━━━━━━
 
@@ -4702,18 +5024,18 @@ function darkenHex(hex, amount = 0.25) {
       btn.disabled = true;
 
       function clickShowMoreOnce() {
-        return new Promise((resolve) => {
-          const showMore = scope.querySelector(".show-more-link--profile-page");
-          if (
-            !showMore ||
-            showMore.offsetParent === null ||
-            showMore.disabled
-          ) {
+        return new Promise((resolve, reject) => {
+          let showMore = scope.querySelector(".show-more-link--profile-page");
+          if (!showMore || showMore.offsetParent === null) {
             resolve();
             return;
           }
           const before = scope.querySelectorAll(rowSelector).length;
-          showMore.click();
+          let clicked = false;
+          if (!showMore.disabled) {
+            showMore.click();
+            clicked = true;
+          }
 
           let attempts = 0;
           function check() {
@@ -4721,13 +5043,19 @@ function darkenHex(hex, amount = 0.25) {
             const after = scope.querySelectorAll(rowSelector).length;
             const sm = scope.querySelector(".show-more-link--profile-page");
             if (
-              after > before ||
               !sm ||
-              sm.offsetParent === null ||
-              attempts > 30
+              sm.offsetParent === null
             ) {
               resolve();
+            } else if (after > before && !sm.disabled) {
+              resolve();
+            } else if (attempts > 30) {
+              reject(new Error("Timed out waiting for more beatmaps to load"));
             } else {
+              if (!clicked && !sm.disabled) {
+                sm.click();
+                clicked = true;
+              }
               setTimeout(check, 400);
             }
           }
@@ -4769,7 +5097,7 @@ function darkenHex(hex, amount = 0.25) {
           updateFloatingHeart();
           scheduleAutoBackup();
           const skippedLabel = alreadyHad > 0
-            ? " *[matching " + alreadyHad + "| " + alreadyHad + " not added]"
+            ? ", skipped " + alreadyHad
             : "";
           btn.textContent = "Added " + count + skippedLabel + ", enriching...";
           addManyToEnrichQueue(newIds);
@@ -4779,12 +5107,14 @@ function darkenHex(hex, amount = 0.25) {
             btn.disabled = false;
           }, 3500);
         })
-        .catch(() => {
-          btn.textContent = "Error";
+        .catch((err) => {
+          btn.textContent = "Loading failed";
+          btn.title = err && err.message ? err.message : "Unable to load all beatmaps";
           setTimeout(() => {
             btn.textContent = "Favorite all";
+            btn.title = "";
             btn.disabled = false;
-          }, 2000);
+          }, 3500);
         });
     });
 
@@ -5039,6 +5369,7 @@ function darkenHex(hex, amount = 0.25) {
   // ━━━━━━━━━━ src/ui/settings.js ━━━━━━━━━━
 
   const _visibilityChecked = new Set();
+  let _settingsLabelSequence = 0;
 
   function showToast(msg) {
     showOsuFavToast(msg, "380px");
@@ -5065,8 +5396,12 @@ function darkenHex(hex, amount = 0.25) {
     const left = document.createElement("div");
     left.style.cssText = "flex:1;min-width:0";
     const lbl = document.createElement("div");
+    lbl.id = `osu-fav-setting-label-${++_settingsLabelSequence}`;
     lbl.style.cssText = "font-size:11px;color:var(--osu-fav-text);font-weight:500";
     lbl.textContent = labelText;
+    if (controlEl && typeof controlEl.setAttribute === "function") {
+      controlEl.setAttribute("aria-labelledby", lbl.id);
+    }
     left.appendChild(lbl);
     if (subtitleText) {
       const sub = document.createElement("div");
@@ -5082,13 +5417,16 @@ function darkenHex(hex, amount = 0.25) {
   function makeToggleSwitch(initialOn, onChange) {
     const wrap = document.createElement("button");
     wrap.type = "button";
+    wrap.setAttribute("role", "switch");
     let on = initialOn;
+    wrap.setAttribute("aria-checked", on ? "true" : "false");
     wrap.style.cssText = `position:relative;width:34px;height:18px;border-radius:9px;flex-shrink:0;padding:0;cursor:pointer;border:1px solid ${on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"};background:${on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)"};transition:background .15s,border-color .15s`;
     const knob = document.createElement("span");
     knob.style.cssText = `position:absolute;top:1px;left:${on ? "17px" : "1px"};width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s`;
     wrap.appendChild(knob);
     wrap.addEventListener("click", () => {
       on = !on;
+      wrap.setAttribute("aria-checked", on ? "true" : "false");
       wrap.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)";
       wrap.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
       knob.style.left = on ? "17px" : "1px";
@@ -5099,13 +5437,16 @@ function darkenHex(hex, amount = 0.25) {
 
   function makeSegmented(options, initial, onChange) {
     const wrap = document.createElement("div");
+    wrap.setAttribute("role", "group");
     wrap.style.cssText =
       "display:flex;gap:2px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;padding:2px;flex-shrink:0";
     let current = initial;
     const btns = {};
     options.forEach(({ value, label }) => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.textContent = label;
+      btn.setAttribute("aria-pressed", value === current ? "true" : "false");
       btn.style.cssText = `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`;
       btn.addEventListener("click", () => {
         if (current === value) return;
@@ -5113,6 +5454,7 @@ function darkenHex(hex, amount = 0.25) {
         options.forEach((o) => {
           btns[o.value].style.background = o.value === current ? "var(--osu-fav-accent)" : "transparent";
           btns[o.value].style.color = o.value === current ? "#fff" : "var(--osu-fav-muted)";
+          btns[o.value].setAttribute("aria-pressed", o.value === current ? "true" : "false");
         });
         onChange(current);
       });
@@ -5122,8 +5464,6 @@ function darkenHex(hex, amount = 0.25) {
     return wrap;
   }
 
-// Tall palette swatches for the Appearance style picker. Each preview
-  // shows the actual colors from its preset rather than another generic pill.
   function makeStylePreviews(options, initial, onChange) {
     const wrap = document.createElement("div");
     wrap.style.cssText =
@@ -5131,7 +5471,7 @@ function darkenHex(hex, amount = 0.25) {
       "padding:12px 0 8px;box-sizing:border-box";
     let current = initial;
     const buttons = {};
-  
+
     function makeBlock(parent, cssText, text) {
       const el = document.createElement("div");
       el.style.cssText = cssText;
@@ -5139,7 +5479,7 @@ function darkenHex(hex, amount = 0.25) {
       parent.appendChild(el);
       return el;
     }
-  
+
     function paintButton(option) {
       const btn = buttons[option.value];
       const colors = option.palette.colors;
@@ -5148,7 +5488,7 @@ function darkenHex(hex, amount = 0.25) {
       btn.style.background = colors["panel-bg"];
       btn.setAttribute("aria-pressed", selected ? "true" : "false");
     }
-  
+
     options.forEach((option) => {
       const colors = option.palette.colors;
       const btn = document.createElement("button");
@@ -5159,9 +5499,7 @@ function darkenHex(hex, amount = 0.25) {
         "display:flex;flex-direction:column;box-sizing:border-box;width:48px;height:96px;" +
         "min-width:48px;flex:0 0 48px;padding:0;border-radius:5px;overflow:hidden;" +
         "cursor:pointer;box-shadow:none;transition:border-color .15s ease,transform .15s ease";
-  
-      // A tiny page mockup, using the same background, header, navigation,
-      // surfaces, stats, and text colors that applyTheme() puts on the panel.
+
       makeBlock(
         btn,
         "height:12px;flex:0 0 12px;background:linear-gradient(to bottom," +
@@ -5171,7 +5509,7 @@ function darkenHex(hex, amount = 0.25) {
         btn,
         "height:7px;flex:0 0 7px;background:" + colors["nav-bg"],
       );
-  
+
       const page = makeBlock(
         btn,
         "display:flex;flex:1;min-height:0;flex-direction:column;gap:2px;padding:3px;" +
@@ -5220,7 +5558,7 @@ function darkenHex(hex, amount = 0.25) {
           ";font-size:8px;font-weight:700;line-height:1",
         option.label,
       );
-  
+
       btn.addEventListener("click", () => {
         if (current === option.value) return;
         current = option.value;
@@ -5231,11 +5569,11 @@ function darkenHex(hex, amount = 0.25) {
       paintButton(option);
       wrap.appendChild(btn);
     });
-  
+
     return wrap;
   }
 
-function makeDropdown(options, initial, onChange) {
+  function makeDropdown(options, initial, onChange) {
     const select = document.createElement("select");
     select.style.cssText =
       "background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);" +
@@ -5260,7 +5598,7 @@ function makeDropdown(options, initial, onChange) {
     slider.max = "100";
     slider.value = String(initialPct);
     slider.style.cssText = "flex:1;min-width:0;accent-color:var(--osu-fav-accent);cursor:pointer";
-  
+
     const valSpan = document.createElement("button");
     valSpan.type = "button";
     valSpan.title = "Tap to enter a percentage";
@@ -5270,12 +5608,12 @@ function makeDropdown(options, initial, onChange) {
       "padding:3px 4px;border:1px solid transparent;border-radius:3px;background:transparent;" +
       "font-family:inherit;cursor:text";
     valSpan.textContent = initialPct + "%";
-  
+
     slider.addEventListener("input", () => {
       valSpan.textContent = slider.value + "%";
       onChange(Number(slider.value) / 100);
     });
-  
+
     valSpan.addEventListener("click", () => {
       if (valSpan.parentNode !== wrap) return;
       const editor = document.createElement("input");
@@ -5318,7 +5656,7 @@ function makeDropdown(options, initial, onChange) {
       editor.focus();
       editor.select();
     });
-  
+
     wrap.append(slider, valSpan);
     return wrap;
   }
@@ -5576,7 +5914,9 @@ function makeDropdown(options, initial, onChange) {
       importFile.addEventListener("change", async (e) => {
         if (!e.target.files[0]) return;
         try {
-          const text = await e.target.files[0].text();
+          const file = e.target.files[0];
+          if (file.size > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Backup is too large (maximum 10 MB)");
+          const text = await file.text();
           const data = parseImportedFavorites(JSON.parse(text));
           const existing = getFavorites();
           let added = 0;
@@ -5633,30 +5973,33 @@ function makeDropdown(options, initial, onChange) {
       importCollectionsFile.addEventListener("change", async (e) => {
         if (!e.target.files[0]) return;
         try {
-          const imported = JSON.parse(await e.target.files[0].text());
-          if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
-            throw new Error("Expected a collections JSON object");
-          }
+          const file = e.target.files[0];
+          if (file.size > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Collections backup is too large (maximum 10 MB)");
+          const imported = parseImportedCollections(JSON.parse(await file.text()));
 
-          const collections = getCollections();
+          const collections = { ...getCollections() };
           const importedMapIds = new Set();
           const byName = new Map(
             Object.entries(collections).map(([id, col]) => [String((col && col.name) || "").trim().toLowerCase(), id]),
           );
           let added = 0;
           let merged = 0;
-          for (const [sourceId, source] of Object.entries(imported)) {
-            if (!source || typeof source !== "object" || Array.isArray(source)) continue;
-            const name = String(source.name || "Untitled").trim() || "Untitled";
-            const ids = Array.isArray(source.ids) ? [...new Set(source.ids.map(String).filter(Boolean))] : [];
+          for (const { id: sourceId, record } of imported) {
+            const name = record.name;
+            const ids = record.ids;
             ids.forEach((id) => importedMapIds.add(id));
             const nameKey = name.toLowerCase();
             const existingId = byName.get(nameKey);
             if (existingId && collections[existingId]) {
-              const existingIds = Array.isArray(collections[existingId].ids) ? collections[existingId].ids.map(String) : [];
+              const existingIds = Array.isArray(collections[existingId].ids)
+                ? collections[existingId].ids.map(String).filter(isValidBeatmapsetId)
+                : [];
               const combined = [...new Set([...existingIds, ...ids])];
+              if (combined.length > COLLECTION_LIMITS.mapsPerCollection) {
+                throw new Error(`Collection "${name}" would exceed ${COLLECTION_LIMITS.mapsPerCollection} beatmaps`);
+              }
               if (combined.length !== existingIds.length) merged++;
-              collections[existingId].ids = combined;
+              collections[existingId] = createCollectionRecord(collections[existingId].name, combined, collections[existingId].created);
               continue;
             }
 
@@ -5664,33 +6007,29 @@ function makeDropdown(options, initial, onChange) {
             while (!id || collections[id] || ["__proto__", "constructor", "prototype"].includes(id)) {
               id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
             }
-            collections[id] = {
-              name,
-              created: typeof source.created === "string" ? source.created : new Date().toISOString(),
-              ids,
-            };
+            collections[id] = record;
             byName.set(nameKey, id);
             added++;
           }
-          const favorites = getFavorites();
+          const favorites = { ...getFavorites() };
           const idsToEnrich = [];
           for (const id of importedMapIds) {
             const existing = favorites[id];
             if (!existing) {
-              favorites[id] = {
+              favorites[id] = createFavoriteRecord({
                 id,
                 url: "https://osu.ppy.sh/beatmapsets/" + id,
                 favourited_at: new Date().toISOString(),
                 metadata_enriched: false,
-              };
+              });
               idsToEnrich.push(id);
             } else if (!existing.metadata_enriched) {
               idsToEnrich.push(id);
             }
           }
           if (idsToEnrich.length) {
-            addManyToEnrichQueue(idsToEnrich);
             setFavorites(favorites);
+            addManyToEnrichQueue(idsToEnrich);
             updateFloatingHeart();
             scheduleAutoBackup();
             ensureEnrichDrainerRunning();
@@ -5772,7 +6111,7 @@ function makeDropdown(options, initial, onChange) {
         apiHint.innerHTML =
           "Connect the official osu! API v2 for reliable metadata enrichment. Create an " +
           '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
-          " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/home</code>, then paste its Client ID and Secret below.";
+          " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/</code>, then paste its Client ID and Secret below. If you already registered the old /home callback, update it to this exact URL.";
         wrap.appendChild(apiHint);
       } else {
         const apiUsername = GM_getValue(OSU_API_USERNAME_KEY, "");
@@ -6696,77 +7035,10 @@ function makeDropdown(options, initial, onChange) {
         "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);" +
         "display:flex;align-items:center;justify-content:center;padding:20px";
 
-      const card = document.createElement("div");
-      card.style.cssText =
-        "width:100%;max-width:280px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);" +
-        "border-radius:4px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.7);" +
-        "animation:osuFavSlideUp 0.2s ease-out";
-
-      const accent = document.createElement("div");
-      accent.style.cssText =
-        "background:var(--osu-fav-accent);padding:10px 14px;display:flex;align-items:center;" +
-        "justify-content:space-between;gap:8px";
-
-      const accentTitle = document.createElement("span");
-      accentTitle.style.cssText = "font-size:12px;font-weight:700;color:#fff";
-      accentTitle.innerHTML = `Update available - <b>v${latestVersion}</b>`;
-
-      const accentClose = document.createElement("button");
-      accentClose.textContent = "✕";
-      accentClose.style.cssText =
-        "background:none;border:none;color:#fff;cursor:pointer;font-size:13px;" +
-        "font-weight:bold;padding:0 2px;opacity:0.8;flex-shrink:0";
-      hover.props(accentClose, { opacity: "1" }, { opacity: "0.8" });
-      accentClose.addEventListener("click", () => {
-        backdrop.remove();
-        GM_setValue("osu_dismissed_version", latestVersion);
-      });
-
-      accent.append(accentTitle, accentClose);
-
-      const body = document.createElement("div");
-      body.style.cssText = "padding:14px;font-size:12px;color:var(--osu-fav-secondary-bright);line-height:1.5";
-      body.innerHTML =
-        `<b style="color:var(--osu-fav-text)">osu! Local Favorites</b> has a new version ready.<br>` +
-        `Install it to get the latest fixes and features.`;
-
-      const foot = document.createElement("div");
-      foot.style.cssText =
-        "display:flex;justify-content:flex-end;gap:6px;padding:10px 14px;" +
-        "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
-
-      const laterBtn = document.createElement("button");
-      laterBtn.textContent = "Later";
-      laterBtn.style.cssText =
-        "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
-        "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
-      hover.props(
-        laterBtn,
-        { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
-        { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
-      );
-      laterBtn.addEventListener("click", () => {
-        backdrop.remove();
-        GM_setValue("osu_dismissed_version", latestVersion);
-      });
-
-      const updateBtn = document.createElement("button");
-      updateBtn.textContent = "Update Now";
-      updateBtn.style.cssText =
-        "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
-        "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600";
-      hover.props(updateBtn, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
-      updateBtn.addEventListener("click", () => {
-        window.open(
-          "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-          "_blank",
-        );
-        backdrop.remove();
-      });
-
-      foot.append(laterBtn, updateBtn);
-      card.append(accent, body, foot);
-      backdrop.appendChild(card);
+      backdrop.appendChild(createUpdateCard(latestVersion, {
+        onDismiss: () => backdrop.remove(),
+        onUpdate: () => backdrop.remove(),
+      }));
       panel.appendChild(backdrop);
     }
 
@@ -8515,30 +8787,35 @@ function makeDropdown(options, initial, onChange) {
   }
   // ━━━━━━━━━━ src/core/toast.js ━━━━━━━━━━
 
-  function showOsuFavToast(msg, rightOffset = "20px") {
+  function showOsuFavToast(msg, rightOffset = "20px", options = {}) {
+    if (!document.body) return;
+    const isError = options.variant === "error";
+    const duration = Number.isFinite(options.duration) ? options.duration : (isError ? 4000 : 2500);
     const t = document.createElement("div");
     Object.assign(t.style, {
       position: "fixed",
       bottom: "20px",
       right: rightOffset,
-      zIndex: "100001",
-      background: "var(--osu-fav-divider)",
-      border: "1px solid var(--osu-fav-border-strong)",
+      zIndex: isError ? "100002" : "100001",
+      maxWidth: isError ? "320px" : "none",
+      background: isError ? "#2a1414" : "var(--osu-fav-divider)",
+      border: isError ? "1px solid #6b2222" : "1px solid var(--osu-fav-border-strong)",
       borderRadius: "4px",
-      padding: "7px 14px",
+      padding: isError ? "8px 14px" : "7px 14px",
       fontSize: "12px",
-      color: "var(--osu-fav-text)",
+      lineHeight: isError ? "1.4" : "normal",
+      color: isError ? "#f5b8b8" : "var(--osu-fav-text)",
       boxShadow: "0 2px 8px rgba(0,0,0,.5)",
       pointerEvents: "none",
       transition: "opacity 0.2s ease",
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     });
-    t.textContent = msg;
+    t.textContent = isError ? "⚠ Error: " + msg : msg;
     document.body.appendChild(t);
     setTimeout(() => {
       t.style.opacity = "0";
       setTimeout(() => t.remove(), 200);
-    }, 2500);
+    }, duration);
   }
   // ━━━━━━━━━━ src/data/version-check.js ━━━━━━━━━━
 
@@ -8656,71 +8933,11 @@ function makeDropdown(options, initial, onChange) {
       animation: "osuFavSlideUp 0.25s ease-out",
     });
 
-    const accentBar = document.createElement("div");
-    accentBar.style.cssText =
-      "background: var(--osu-fav-accent);padding:8px 14px;" +
-      "display:flex;align-items:center;justify-content:space-between;" +
-      "font-weight:600;font-size:12px;color:#fff;gap:8px;border-bottom:1px solid rgba(0,0,0,0.15)";
-
-    const accentLabel = document.createElement("span");
-    accentLabel.innerHTML = `New version <b>v${latestVersion}</b> available!`;
-
-    const accentClose = document.createElement("button");
-    accentClose.textContent = "✕";
-    accentClose.title = "Dismiss";
-    accentClose.style.cssText =
-      "background:none;border:none;color:#fff;cursor:pointer;font-size:12px;" +
-      "opacity:0.8;font-weight:bold;padding:0 2px;flex-shrink:0";
-    hover.props(accentClose, { opacity: "1" }, { opacity: "0.8" });
-    accentClose.addEventListener("click", () => {
-      modal.remove();
-      GM_setValue("osu_dismissed_version", latestVersion);
-    });
-
-    accentBar.append(accentLabel, accentClose);
-
-    const body = document.createElement("div");
-    body.style.cssText = "padding:12px 14px;line-height:1.5;font-size:12px;color:var(--osu-fav-secondary-bright)";
-    body.innerHTML =
-      `<b style="color:var(--osu-fav-text)">osu! Local Favorites</b> has an update ready.<br>` +
-      `Install it now to get the latest fixes and features.`;
-
-    const footer = document.createElement("div");
-    footer.style.cssText =
-      "display:flex;justify-content:flex-end;gap:6px;padding:8px 14px;" +
-      "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
-
-    const laterBtn = document.createElement("button");
-    laterBtn.textContent = "Later";
-    laterBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
-      "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
-    hover.props(
-      laterBtn,
-      { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
-      { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
-    );
-    laterBtn.addEventListener("click", () => {
-      modal.remove();
-      GM_setValue("osu_dismissed_version", latestVersion);
-    });
-
-    const updateBtn = document.createElement("button");
-    updateBtn.textContent = "Update Now";
-    updateBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
-      "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600;transition:background 0.2s";
-    hover.props(updateBtn, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
-    updateBtn.addEventListener("click", () => {
-      window.open(
-        "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-        "_blank",
-      );
-      modal.remove();
-    });
-
-    footer.append(laterBtn, updateBtn);
-    modal.append(accentBar, body, footer);
+    modal.appendChild(createUpdateCard(latestVersion, {
+      compact: true,
+      onDismiss: () => modal.remove(),
+      onUpdate: () => modal.remove(),
+    }));
     document.body.appendChild(modal);
   }
   // ━━━━━━━━━━ src/core/init.js ━━━━━━━━━━
@@ -8750,8 +8967,6 @@ function makeDropdown(options, initial, onChange) {
     });
 
     injectInterceptor();
-    osuApiHandleOAuthCallback();
-
     const migrateEnrichmentQueue = () => {
       try {
         const favs = getFavorites();
@@ -8852,10 +9067,10 @@ function makeDropdown(options, initial, onChange) {
     function collectionsSnapshot() {
       try {
         const cols = getCollections();
-        return Object.keys(cols)
-          .sort()
-          .map((id) => id + ":" + (cols[id] && Array.isArray(cols[id].ids) ? cols[id].ids.length : 0) + ":" + ((cols[id] && cols[id].name) || ""))
-          .join("|");
+        return JSON.stringify(Object.keys(cols).sort().map((id) => {
+          const collection = cols[id] || {};
+          return [id, collection.name || "", Array.isArray(collection.ids) ? collection.ids : []];
+        }));
       } catch (e) {
         return null;
       }

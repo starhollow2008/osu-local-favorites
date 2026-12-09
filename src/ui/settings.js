@@ -4,13 +4,14 @@ import { PREVIEW_FULLSONG_KEY, fullSongPreviewsEnabled } from "../api/previews.j
 import { reportError } from "../core/errors.js";
 import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
 import { showOsuFavToast } from "../core/toast.js";
-import { getCollections, setCollections } from "../data/collections.js";
+import { COLLECTION_LIMITS, createCollectionRecord, getCollections, parseImportedCollections, setCollections } from "../data/collections.js";
 import { addManyToEnrichQueue, ensureEnrichDrainerRunning, getEnrichQueue } from "../data/enrichment.js";
 import { CACHE_CUSTOM_MINUTES_KEY, CACHE_DURATION_KEY, CACHE_SIZE_CUSTOM_MB_KEY, CACHE_SIZE_KEY, cacheClearAll, cacheCustomMinutes, cacheDurationMode, cacheSizeCustomMb, cacheSizeMode, cacheStats, formatCacheBytes, pruneMediaCache } from "../data/media-cache-db.js";
 import { DL_DEFAULT_MIRROR_KEY, DL_SOURCE_PREF_KEY, DL_VIDEO_PREF_KEY, MIRRORS, getAllDownloadDestinations, isMirrorEnabled } from "../data/mirrors.js";
 import { MUSIC_AUTONEXT_KEY, MUSIC_LOOP_KEY, MUSIC_SHUFFLE_KEY, MUSIC_VOLUME_KEY, musicAutoNextEnabled, musicLoopEnabled, musicShuffleEnabled, musicVolumePct } from "../data/playback-settings.js";
 import { cancelGlobalReenrichment, isReenrichRunning, runGlobalReenrichment, updateReenrichmentUI } from "../data/reenrichment.js";
 import { getFavorites, parseImportedFavorites, serializeFavorites, setFavorites } from "../data/storage.js";
+import { createFavoriteRecord, isValidBeatmapsetId, MAX_FAVORITE_IMPORT_BYTES } from "../data/favorite-schema.js";
 import { AUTO_UPDATE_CHECK_KEY, autoUpdateChecksEnabled, checkVersionUpdate, getCurrentVersion } from "../data/version-check.js";
 import { updateFloatingHeart } from "./floating-heart.js";
 import { THEME_PALETTES, THEME_ACCENT_KEY, THEME_ACTIVE_OPACITY_KEY, THEME_DEFAULTS, THEME_HEART_KEY, THEME_STYLE_KEY, THEME_HOVER_DIM_KEY, THEME_IDLE_DIM_KEY, THEME_IDLE_OPACITY_KEY, applyTheme, getThemeSettings } from "./theme.js";
@@ -19,6 +20,7 @@ import { hover } from "./hover.js";
 // Gist ids whose real visibility was already checked against GitHub this page
 // load (see the Gist visibility row) - keeps the autodetect to one request.
 const _visibilityChecked = new Set();
+let _settingsLabelSequence = 0;
 
 // ═══ Settings view (⚙ in the panel header) ═══
 // Everything the ⚙ pane is made of: the scroll container, the control
@@ -55,8 +57,12 @@ function settingsRow(labelText, controlEl, subtitleText) {
   const left = document.createElement("div");
   left.style.cssText = "flex:1;min-width:0";
   const lbl = document.createElement("div");
+  lbl.id = `osu-fav-setting-label-${++_settingsLabelSequence}`;
   lbl.style.cssText = "font-size:11px;color:var(--osu-fav-text);font-weight:500";
   lbl.textContent = labelText;
+  if (controlEl && typeof controlEl.setAttribute === "function") {
+    controlEl.setAttribute("aria-labelledby", lbl.id);
+  }
   left.appendChild(lbl);
   if (subtitleText) {
     const sub = document.createElement("div");
@@ -75,13 +81,16 @@ function settingsRow(labelText, controlEl, subtitleText) {
 function makeToggleSwitch(initialOn, onChange) {
   const wrap = document.createElement("button");
   wrap.type = "button";
+  wrap.setAttribute("role", "switch");
   let on = initialOn;
+  wrap.setAttribute("aria-checked", on ? "true" : "false");
   wrap.style.cssText = `position:relative;width:34px;height:18px;border-radius:9px;flex-shrink:0;padding:0;cursor:pointer;border:1px solid ${on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)"};background:${on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)"};transition:background .15s,border-color .15s`;
   const knob = document.createElement("span");
   knob.style.cssText = `position:absolute;top:1px;left:${on ? "17px" : "1px"};width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s`;
   wrap.appendChild(knob);
   wrap.addEventListener("click", () => {
     on = !on;
+    wrap.setAttribute("aria-checked", on ? "true" : "false");
     wrap.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-divider)";
     wrap.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     knob.style.left = on ? "17px" : "1px";
@@ -93,13 +102,16 @@ function makeToggleSwitch(initialOn, onChange) {
 // Two/three-way segmented control - mirrors the sort-button pill style
 function makeSegmented(options, initial, onChange) {
   const wrap = document.createElement("div");
+  wrap.setAttribute("role", "group");
   wrap.style.cssText =
     "display:flex;gap:2px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;padding:2px;flex-shrink:0";
   let current = initial;
   const btns = {};
   options.forEach(({ value, label }) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.textContent = label;
+    btn.setAttribute("aria-pressed", value === current ? "true" : "false");
     btn.style.cssText = `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`;
     btn.addEventListener("click", () => {
       if (current === value) return;
@@ -107,6 +119,7 @@ function makeSegmented(options, initial, onChange) {
       options.forEach((o) => {
         btns[o.value].style.background = o.value === current ? "var(--osu-fav-accent)" : "transparent";
         btns[o.value].style.color = o.value === current ? "#fff" : "var(--osu-fav-muted)";
+        btns[o.value].setAttribute("aria-pressed", o.value === current ? "true" : "false");
       });
       onChange(current);
     });
@@ -618,7 +631,9 @@ export function createSettingsView(deps) {
     importFile.addEventListener("change", async (e) => {
       if (!e.target.files[0]) return;
       try {
-        const text = await e.target.files[0].text();
+        const file = e.target.files[0];
+        if (file.size > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Backup is too large (maximum 10 MB)");
+        const text = await file.text();
         const data = parseImportedFavorites(JSON.parse(text));
         const existing = getFavorites();
         let added = 0;
@@ -680,30 +695,33 @@ export function createSettingsView(deps) {
     importCollectionsFile.addEventListener("change", async (e) => {
       if (!e.target.files[0]) return;
       try {
-        const imported = JSON.parse(await e.target.files[0].text());
-        if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
-          throw new Error("Expected a collections JSON object");
-        }
+        const file = e.target.files[0];
+        if (file.size > MAX_FAVORITE_IMPORT_BYTES) throw new Error("Collections backup is too large (maximum 10 MB)");
+        const imported = parseImportedCollections(JSON.parse(await file.text()));
 
-        const collections = getCollections();
+        const collections = { ...getCollections() };
         const importedMapIds = new Set();
         const byName = new Map(
           Object.entries(collections).map(([id, col]) => [String((col && col.name) || "").trim().toLowerCase(), id]),
         );
         let added = 0;
         let merged = 0;
-        for (const [sourceId, source] of Object.entries(imported)) {
-          if (!source || typeof source !== "object" || Array.isArray(source)) continue;
-          const name = String(source.name || "Untitled").trim() || "Untitled";
-          const ids = Array.isArray(source.ids) ? [...new Set(source.ids.map(String).filter(Boolean))] : [];
+        for (const { id: sourceId, record } of imported) {
+          const name = record.name;
+          const ids = record.ids;
           ids.forEach((id) => importedMapIds.add(id));
           const nameKey = name.toLowerCase();
           const existingId = byName.get(nameKey);
           if (existingId && collections[existingId]) {
-            const existingIds = Array.isArray(collections[existingId].ids) ? collections[existingId].ids.map(String) : [];
+            const existingIds = Array.isArray(collections[existingId].ids)
+              ? collections[existingId].ids.map(String).filter(isValidBeatmapsetId)
+              : [];
             const combined = [...new Set([...existingIds, ...ids])];
+            if (combined.length > COLLECTION_LIMITS.mapsPerCollection) {
+              throw new Error(`Collection "${name}" would exceed ${COLLECTION_LIMITS.mapsPerCollection} beatmaps`);
+            }
             if (combined.length !== existingIds.length) merged++;
-            collections[existingId].ids = combined;
+            collections[existingId] = createCollectionRecord(collections[existingId].name, combined, collections[existingId].created);
             continue;
           }
 
@@ -711,11 +729,7 @@ export function createSettingsView(deps) {
           while (!id || collections[id] || ["__proto__", "constructor", "prototype"].includes(id)) {
             id = "col_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           }
-          collections[id] = {
-            name,
-            created: typeof source.created === "string" ? source.created : new Date().toISOString(),
-            ids,
-          };
+          collections[id] = record;
           byName.set(nameKey, id);
           added++;
         }
@@ -724,25 +738,25 @@ export function createSettingsView(deps) {
         // them for the existing background enrichment system. This keeps the
         // collection immediately usable while resolving title/artist/covers/
         // tags/genre/language/etc. in the background without a request burst.
-        const favorites = getFavorites();
+        const favorites = { ...getFavorites() };
         const idsToEnrich = [];
         for (const id of importedMapIds) {
           const existing = favorites[id];
           if (!existing) {
-            favorites[id] = {
+            favorites[id] = createFavoriteRecord({
               id,
               url: "https://osu.ppy.sh/beatmapsets/" + id,
               favourited_at: new Date().toISOString(),
               metadata_enriched: false,
-            };
+            });
             idsToEnrich.push(id);
           } else if (!existing.metadata_enriched) {
             idsToEnrich.push(id);
           }
         }
         if (idsToEnrich.length) {
-          addManyToEnrichQueue(idsToEnrich);
           setFavorites(favorites);
+          addManyToEnrichQueue(idsToEnrich);
           updateFloatingHeart();
           scheduleAutoBackup();
           ensureEnrichDrainerRunning();
@@ -831,7 +845,7 @@ export function createSettingsView(deps) {
       apiHint.innerHTML =
         "Connect the official osu! API v2 for reliable metadata enrichment. Create an " +
         '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
-        " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/home</code>, then paste its Client ID and Secret below.";
+        " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/</code>, then paste its Client ID and Secret below. If you already registered the old /home callback, update it to this exact URL.";
       wrap.appendChild(apiHint);
     } else {
       // Same status row as the Gist section below: coloured dot, ellipsised
@@ -887,7 +901,7 @@ export function createSettingsView(deps) {
         }
         GM_setValue(OSU_API_CLIENT_ID_KEY, id);
         GM_setValue(OSU_API_CLIENT_SECRET_KEY, secret);
-        // Redirects to osu!'s authorize page; we resume on /home?code=…
+        // Redirects to osu!'s authorize page; we resume on /?code=…
         osuApiStartAuth();
       });
     }

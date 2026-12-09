@@ -1,4 +1,3 @@
-import { osuApiHandleOAuthCallback } from "../api/osu-api.js";
 import { _GM_CROSS_TAB_CHANNEL, _GM_CROSS_TAB_SYNC_KEY } from "./gm-shim.js";
 import { injectInterceptor } from "./interceptor.js";
 import { COLLECTIONS_KEY, getCollections, invalidateCollectionsCache } from "../data/collections.js";
@@ -77,10 +76,6 @@ function init() {
   });
 
   injectInterceptor();
-  // OAuth callback must be handled as early as possible so the user never
-  // sees a flash of the raw ?code=…&state=… query string on /home.
-  osuApiHandleOAuthCallback();
-
   // One-time-per-favorite migration: back-fill the enrichment queue with
   // any favorite that has not completed metadata enrichment. Defer this potentially large
   // scan and persist it with one batched GM write after the page gets a
@@ -228,10 +223,10 @@ function init() {
   function collectionsSnapshot() {
     try {
       const cols = getCollections();
-      return Object.keys(cols)
-        .sort()
-        .map((id) => id + ":" + (cols[id] && Array.isArray(cols[id].ids) ? cols[id].ids.length : 0) + ":" + ((cols[id] && cols[id].name) || ""))
-        .join("|");
+      return JSON.stringify(Object.keys(cols).sort().map((id) => {
+        const collection = cols[id] || {};
+        return [id, collection.name || "", Array.isArray(collection.ids) ? collection.ids : []];
+      }));
     } catch (e) {
       return null;
     }

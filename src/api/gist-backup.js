@@ -1,5 +1,6 @@
 import { GM_setValue } from "../core/gm-shim.js";
 import { serializeFavorites } from "../data/storage.js";
+import { MAX_FAVORITE_IMPORT_BYTES } from "../data/favorite-schema.js";
 // ═══ GitHub Gist Backup ═══
 const GIST_FILENAME = "osu-local-favorites-backup.json";
 export const GH_TOKEN_KEY = "osu_github_token";
@@ -10,8 +11,8 @@ export const OSU_API_TOKEN_KEY = "osu_api_token"; // {access,refresh,expires_at}
 export const OSU_API_STATE_KEY = "osu_api_oauth_state";
 export const OSU_API_USERNAME_KEY = "osu_api_username";
 // The redirect URI users must register on their osu! OAuth application.
-// Must match EXACTLY (scheme/host/path, no trailing slash).
-export const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/home";
+// Must match EXACTLY, including the trailing slash.
+export const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/";
 export const GH_USERNAME_KEY = "osu_github_username";
 export const GH_GIST_ID_KEY = "osu_github_gist_id";
 export const GH_GIST_URL_KEY = "osu_github_gist_url";
@@ -121,7 +122,15 @@ export function ghGetGistContent(token, gistId) {
   return ghApiRequest("GET", "/gists/" + gistId, token).then((gist) => {
     const file = gist && gist.files && gist.files[GIST_FILENAME];
     if (!file) throw new Error("Backup file not found in gist");
-    if (!file.truncated) return JSON.parse(file.content);
+    if (Number(file.size) > MAX_FAVORITE_IMPORT_BYTES) {
+      throw new Error("Gist backup is too large (maximum 10 MB)");
+    }
+    if (!file.truncated) {
+      if (typeof file.content !== "string" || new Blob([file.content]).size > MAX_FAVORITE_IMPORT_BYTES) {
+        throw new Error("Gist backup is too large or missing its content");
+      }
+      return JSON.parse(file.content);
+    }
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: "GET",
@@ -129,6 +138,9 @@ export function ghGetGistContent(token, gistId) {
         timeout: 15000,
         onload: (r) => {
           try {
+            if (new Blob([r.responseText || ""]).size > MAX_FAVORITE_IMPORT_BYTES) {
+              throw new Error("Gist backup is too large (maximum 10 MB)");
+            }
             resolve(JSON.parse(r.responseText));
           } catch (e) {
             reject(new Error("Failed to parse backup data"));

@@ -15,6 +15,7 @@ import { showAddToCollectionMenu, showCollectionsMenu } from "./collections-menu
 import { buildDownloadOptions, showDownloadMenu } from "./download-menu.js";
 import { closeFilterMenu, showFilterMenu } from "./filter-menu.js";
 import { hover } from "./hover.js";
+import { createUpdateCard } from "./update-card.js";
 import { clearFavoritesPanelAudio, updateFloatingHeart } from "./floating-heart.js";
 import { FILTER_CATEGORIES, buildFilterPlan, collectSectionsFor, countActiveFilterTerms, favMatchesPlan, makeEmptyFilterState } from "./filters.js";
 import { loopSVG, nextSVG, pauseSVG, playSVG, prevSVG, shuffleSVG } from "./theme.js";
@@ -162,81 +163,10 @@ export function showFavoritesPanel() {
       "position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.55);" +
       "display:flex;align-items:center;justify-content:center;padding:20px";
 
-    // Card
-    const card = document.createElement("div");
-    card.style.cssText =
-      "width:100%;max-width:280px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);" +
-      "border-radius:4px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.7);" +
-      "animation:osuFavSlideUp 0.2s ease-out";
-
-    // Accent header
-    const accent = document.createElement("div");
-    accent.style.cssText =
-      "background:var(--osu-fav-accent);padding:10px 14px;display:flex;align-items:center;" +
-      "justify-content:space-between;gap:8px";
-
-    const accentTitle = document.createElement("span");
-    accentTitle.style.cssText = "font-size:12px;font-weight:700;color:#fff";
-    accentTitle.innerHTML = `Update available - <b>v${latestVersion}</b>`;
-
-    const accentClose = document.createElement("button");
-    accentClose.textContent = "✕";
-    accentClose.style.cssText =
-      "background:none;border:none;color:#fff;cursor:pointer;font-size:13px;" +
-      "font-weight:bold;padding:0 2px;opacity:0.8;flex-shrink:0";
-    hover.props(accentClose, { opacity: "1" }, { opacity: "0.8" });
-    accentClose.addEventListener("click", () => {
-      backdrop.remove();
-      GM_setValue("osu_dismissed_version", latestVersion);
-    });
-
-    accent.append(accentTitle, accentClose);
-
-    // Body
-    const body = document.createElement("div");
-    body.style.cssText = "padding:14px;font-size:12px;color:var(--osu-fav-secondary-bright);line-height:1.5";
-    body.innerHTML =
-      `<b style="color:var(--osu-fav-text)">osu! Local Favorites</b> has a new version ready.<br>` +
-      `Install it to get the latest fixes and features.`;
-
-    // Footer
-    const foot = document.createElement("div");
-    foot.style.cssText =
-      "display:flex;justify-content:flex-end;gap:6px;padding:10px 14px;" +
-      "border-top:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface)";
-
-    const laterBtn = document.createElement("button");
-    laterBtn.textContent = "Later";
-    laterBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:1px solid var(--osu-fav-border);border-radius:3px;" +
-      "background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;font-weight:500";
-    hover.props(
-      laterBtn,
-      { borderColor: "var(--osu-fav-accent)", color: "var(--osu-fav-accent)" },
-      { borderColor: "var(--osu-fav-border)", color: "var(--osu-fav-muted-soft)" },
-    );
-    laterBtn.addEventListener("click", () => {
-      backdrop.remove();
-      GM_setValue("osu_dismissed_version", latestVersion);
-    });
-
-    const updateBtn = document.createElement("button");
-    updateBtn.textContent = "Update Now";
-    updateBtn.style.cssText =
-      "font-size:10px;padding:4px 10px;border:none;border-radius:3px;" +
-      "background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600";
-    hover.props(updateBtn, { background: "var(--osu-fav-accent-dark)" }, { background: "var(--osu-fav-accent)" });
-    updateBtn.addEventListener("click", () => {
-      window.open(
-        "https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js",
-        "_blank",
-      );
-      backdrop.remove();
-    });
-
-    foot.append(laterBtn, updateBtn);
-    card.append(accent, body, foot);
-    backdrop.appendChild(card);
+    backdrop.appendChild(createUpdateCard(latestVersion, {
+      onDismiss: () => backdrop.remove(),
+      onUpdate: () => backdrop.remove(),
+    }));
     panel.appendChild(backdrop);
   }
 

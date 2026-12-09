@@ -1,6 +1,7 @@
 import { osuApiFetchBeatmapset, osuApiIsConfigured, osuApiIsConnected, scheduleAutoBackup } from "../api/osu-api.js";
 import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
-import { isReenrichRunning } from "./reenrichment.js";
+import { isReenrichRunning } from "./enrichment-state.js";
+import { mergeFavoriteRecord } from "./beatmap-extraction.js";
 import { getFavorites, setFavorites } from "./storage.js";
 
 // ═══ Background enrichment ═══
@@ -26,6 +27,7 @@ export const ENRICH_RATE_LIMIT_MS = 1000;
 // ensureEnrichDrainerRunning) resumes it automatically wherever the user
 // happens to be browsing, at the same gentle pace, until it's empty.
 const ENRICH_QUEUE_KEY = "osu_enrich_queue";
+const _enrichmentRequests = new Map();
 
 export function getEnrichQueue() {
   const q = GM_getValue(ENRICH_QUEUE_KEY, []);
@@ -75,32 +77,29 @@ export function removeFromEnrichQueue(id) {
 // fields (tags/source/genre/language/etc.) that may be stale or were saved
 // in an older, differently-normalized format.
 export function enrichBeatmapData(beatmapId) {
-  // Prefer the osu! API v2 when connected (clean JSON, no HTML parsing,
-  // no reliance on the embedded #json-beatmapset element). Falls back to
-  // scraping the beatmapset page's embedded JSON when the API isn't set up.
-  const useApi = osuApiIsConnected() && osuApiIsConfigured();
-  const fetchNormalized = useApi
-    ? osuApiFetchBeatmapset(beatmapId)
-    : fetch("https://osu.ppy.sh/beatmapsets/" + beatmapId, {
-      credentials: "include",
-    })
-      .then((r) => (r.ok ? r.text() : null))
-      .then((html) => {
-        if (!html) return null;
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-        const el = doc.getElementById("json-beatmapset");
-        if (!el) return null;
-        try {
-          const raw = JSON.parse(el.textContent);
-          const bm = raw.beatmapset || raw;
-          return bm && bm.id ? bm : null;
-        } catch (e) {
-          return null;
-        }
-      });
+  const id = String(beatmapId);
+  if (_enrichmentRequests.has(id)) return _enrichmentRequests.get(id);
 
-  return Promise.resolve(fetchNormalized)
+  const request = Promise.resolve()
+    .then(() => {
+      // Prefer API v2 when connected; otherwise parse osu!'s embedded JSON.
+      if (osuApiIsConnected() && osuApiIsConfigured()) return osuApiFetchBeatmapset(id);
+      return fetch("https://osu.ppy.sh/beatmapsets/" + id, { credentials: "include" })
+        .then((r) => (r.ok ? r.text() : null))
+        .then((html) => {
+          if (!html) return null;
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const el = doc.getElementById("json-beatmapset");
+          if (!el) return null;
+          try {
+            const raw = JSON.parse(el.textContent);
+            const beatmapset = raw.beatmapset || raw;
+            return beatmapset && beatmapset.id ? beatmapset : null;
+          } catch (_) {
+            return null;
+          }
+        });
+    })
     .then((bm) => {
       if (!bm) return false;
       const favs = getFavorites();
@@ -111,43 +110,7 @@ export function enrichBeatmapData(beatmapId) {
         removeFromEnrichQueue(sid);
         return false;
       }
-      const existing = favs[sid];
-      const apiFeatured = typeof bm.is_artist_featured === "boolean"
-        ? bm.is_artist_featured
-        : (bm.track_id != null ? !!bm.track_id : null);
-      // Re-enrichment must not replace the whole record with a lossy API
-      // projection. In particular, API v2 beatmapset responses can omit the
-      // featured-artist marker (and other fields introduced by the page/card
-      // payload). Keep existing values whenever the response does not provide
-      // a value, while still allowing an explicit API false to clear stale
-      // metadata.
-      favs[sid] = {
-        ...existing,
-        id: sid,
-        artist: bm.artist || existing.artist || "",
-        artist_unicode: bm.artist_unicode || bm.artist || existing.artist_unicode || existing.artist || "",
-        title: bm.title || existing.title || "",
-        title_unicode: bm.title_unicode || bm.title || existing.title_unicode || existing.title || "",
-        creator: bm.creator || existing.creator || "",
-        user_id: String(bm.user_id || existing.user_id || ""),
-        covers: Object.keys(bm.covers || {}).length ? bm.covers : (existing.covers || {}),
-        status: bm.status || existing.status || "",
-        favourite_count: bm.favourite_count ?? existing.favourite_count ?? 0,
-        play_count: bm.play_count ?? existing.play_count ?? 0,
-        bpm: bm.bpm || existing.bpm || 0,
-        source: bm.source || existing.source || "",
-        tags: bm.tags || existing.tags || "",
-        // API v2 returns objects here, while the normalized API helper and
-        // older page payloads may already provide plain strings.
-        genre: typeof bm.genre === "string" ? bm.genre : ((bm.genre && bm.genre.name) || existing.genre || ""),
-        language: typeof bm.language === "string" ? bm.language : ((bm.language && bm.language.name) || existing.language || ""),
-        url: "https://osu.ppy.sh/beatmapsets/" + sid,
-        favourited_at: existing.favourited_at || new Date().toISOString(),
-        is_artist_featured: apiFeatured === null ? !!existing.is_artist_featured : apiFeatured,
-        nsfw: typeof bm.nsfw === "boolean" ? bm.nsfw : !!existing.nsfw,
-        preview: existing.preview || "https://b.ppy.sh/preview/" + sid + ".mp3",
-        metadata_enriched: true,
-      };
+      favs[sid] = mergeFavoriteRecord(favs[sid], bm);
       setFavorites(favs);
       scheduleAutoBackup();
       removeFromEnrichQueue(sid);
@@ -156,6 +119,11 @@ export function enrichBeatmapData(beatmapId) {
       return true;
     })
     .catch(() => false); // left in the queue - a later drain pass retries it
+
+  _enrichmentRequests.set(id, request);
+  return request.finally(() => {
+    if (_enrichmentRequests.get(id) === request) _enrichmentRequests.delete(id);
+  });
 }
 
 // Sequentially enriches a list of IDs with a delay between requests

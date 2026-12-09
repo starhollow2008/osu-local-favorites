@@ -1,6 +1,6 @@
 # Stripped comments
 
-689 comments were removed from [`osu-local-favorites.user.js`](./osu-local-favorites.user.js) by `npm run build` - the built script ships without them.
+687 comments were removed from [`osu-local-favorites.user.js`](./osu-local-favorites.user.js) by `npm run build` - the built script ships without them.
 
 Each entry links to the **line of the built userscript** the comment was attached to: the
 line it documented, or the first code line after it when the comment sat on its own. The
@@ -14,54 +14,57 @@ Not listed here, because they stay in the built file:
 
 ## Contents
 
-1. [`src/core/gm-shim.js`](#core-gm-shim-js) - 13 comments, [first](./osu-local-favorites.user.js#L79)
-2. [`src/core/interceptor.js`](#core-interceptor-js) - 8 comments, [first](./osu-local-favorites.user.js#L183)
-3. [`src/core/errors.js`](#core-errors-js) - 6 comments, [first](./osu-local-favorites.user.js#L292)
-4. [`src/data/storage.js`](#data-storage-js) - 18 comments, [first](./osu-local-favorites.user.js#L367)
-5. [`src/data/collections.js`](#data-collections-js) - 5 comments, [first](./osu-local-favorites.user.js#L532)
-6. [`src/ui/theme.js`](#ui-theme-js) - 7 comments, [first](./osu-local-favorites.user.js#L604)
-7. [`src/ui/hover.js`](#ui-hover-js) - 3 comments, [first](./osu-local-favorites.user.js#L681)
-8. [`src/data/mirrors.js`](#data-mirrors-js) - 9 comments, [first](./osu-local-favorites.user.js#L706)
-9. [`src/api/previews.js`](#api-previews-js) - 6 comments, [first](./osu-local-favorites.user.js#L817)
-10. [`src/data/playback-settings.js`](#data-playback-settings-js) - 2 comments, [first](./osu-local-favorites.user.js#L888)
-11. [`src/data/media-cache-db.js`](#data-media-cache-db-js) - 69 comments, [first](./osu-local-favorites.user.js#L907)
-12. [`src/data/session-state.js`](#data-session-state-js) - 10 comments, [first](./osu-local-favorites.user.js#L1619)
-13. [`src/ui/media-session.js`](#ui-media-session-js) - 13 comments, [first](./osu-local-favorites.user.js#L1683)
-14. [`src/ui/audio-player.js`](#ui-audio-player-js) - 43 comments, [first](./osu-local-favorites.user.js#L1862)
-15. [`src/ui/popup-menu.js`](#ui-popup-menu-js) - 3 comments, [first](./osu-local-favorites.user.js#L2279)
-16. [`src/ui/download-menu.js`](#ui-download-menu-js) - 2 comments, [first](./osu-local-favorites.user.js#L2349)
-17. [`src/ui/genre-filter.js`](#ui-genre-filter-js) - 4 comments, [first](./osu-local-favorites.user.js#L2385)
-18. [`src/ui/filter-menu.js`](#ui-filter-menu-js) - 6 comments, [first](./osu-local-favorites.user.js#L2427)
-19. [`src/ui/filters.js`](#ui-filters-js) - 7 comments, [first](./osu-local-favorites.user.js#L2617)
-20. [`src/ui/collections-menu.js`](#ui-collections-menu-js) - 1 comments, [first](./osu-local-favorites.user.js#L3003)
-21. [`src/api/gist-backup.js`](#api-gist-backup-js) - 11 comments, [first](./osu-local-favorites.user.js#L3087)
-22. [`src/api/rate-pool.js`](#api-rate-pool-js) - 28 comments, [first](./osu-local-favorites.user.js#L3218)
-23. [`src/api/osu-api.js`](#api-osu-api-js) - 61 comments, [first](./osu-local-favorites.user.js#L3372)
-24. [`src/data/beatmap-extraction.js`](#data-beatmap-extraction-js) - 15 comments, [first](./osu-local-favorites.user.js#L3775)
-25. [`src/data/favorite-detection.js`](#data-favorite-detection-js) - 7 comments, [first](./osu-local-favorites.user.js#L4031)
-26. [`src/ui/heart-visual.js`](#ui-heart-visual-js) - 4 comments, [first](./osu-local-favorites.user.js#L4131)
-27. [`src/data/enrichment.js`](#data-enrichment-js) - 15 comments, [first](./osu-local-favorites.user.js#L4164)
-28. [`src/data/reenrichment.js`](#data-reenrichment-js) - 3 comments, [first](./osu-local-favorites.user.js#L4323)
-29. [`src/data/toggle-favorite.js`](#data-toggle-favorite-js) - 4 comments, [first](./osu-local-favorites.user.js#L4395)
-30. [`src/ui/copy-all-button.js`](#ui-copy-all-button-js) - 13 comments, [first](./osu-local-favorites.user.js#L4431)
-31. [`src/ui/floating-heart.js`](#ui-floating-heart-js) - 26 comments, [first](./osu-local-favorites.user.js#L4572)
-32. [`src/ui/settings.js`](#ui-settings-js) - 51 comments, [first](./osu-local-favorites.user.js#L4816)
-33. [`src/ui/main-panel.js`](#ui-main-panel-js) - 137 comments, [first](./osu-local-favorites.user.js#L6176)
-34. [`src/ui/menu-commands.js`](#ui-menu-commands-js) - 1 comments, [first](./osu-local-favorites.user.js#L7852)
-35. [`src/ui/guest-fallback.js`](#ui-guest-fallback-js) - 10 comments, [first](./osu-local-favorites.user.js#L7887)
-36. [`src/ui/guest-downloads.js`](#ui-guest-downloads-js) - 16 comments, [first](./osu-local-favorites.user.js#L7959)
-37. [`src/core/toast.js`](#core-toast-js) - 1 comments, [first](./osu-local-favorites.user.js#L8111)
-38. [`src/data/version-check.js`](#data-version-check-js) - 7 comments, [first](./osu-local-favorites.user.js#L8138)
-39. [`src/ui/update-prompt.js`](#ui-update-prompt-js) - 7 comments, [first](./osu-local-favorites.user.js#L8216)
-40. [`src/core/init.js`](#core-init-js) - 37 comments, [first](./osu-local-favorites.user.js#L8321)
+1. [`src/core/gm-shim.js`](#core-gm-shim-js) - 13 comments, [first](./osu-local-favorites.user.js#L82)
+2. [`src/core/interceptor.js`](#core-interceptor-js) - 8 comments, [first](./osu-local-favorites.user.js#L186)
+3. [`src/core/errors.js`](#core-errors-js) - 5 comments, [first](./osu-local-favorites.user.js#L348)
+4. [`src/data/favorite-schema.js`](#data-favorite-schema-js) - 1 comments, [first](./osu-local-favorites.user.js#L395)
+5. [`src/data/enrichment-state.js`](#data-enrichment-state-js) - 0 comments, [first](./osu-local-favorites.user.js#L506)
+6. [`src/data/storage.js`](#data-storage-js) - 18 comments, [first](./osu-local-favorites.user.js#L519)
+7. [`src/data/collections.js`](#data-collections-js) - 5 comments, [first](./osu-local-favorites.user.js#L674)
+8. [`src/ui/theme.js`](#ui-theme-js) - 8 comments, [first](./osu-local-favorites.user.js#L810)
+9. [`src/ui/hover.js`](#ui-hover-js) - 3 comments, [first](./osu-local-favorites.user.js#L943)
+10. [`src/ui/update-card.js`](#ui-update-card-js) - 1 comments, [first](./osu-local-favorites.user.js#L970)
+11. [`src/data/mirrors.js`](#data-mirrors-js) - 9 comments, [first](./osu-local-favorites.user.js#L1051)
+12. [`src/api/previews.js`](#api-previews-js) - 6 comments, [first](./osu-local-favorites.user.js#L1162)
+13. [`src/data/playback-settings.js`](#data-playback-settings-js) - 2 comments, [first](./osu-local-favorites.user.js#L1233)
+14. [`src/data/media-cache-db.js`](#data-media-cache-db-js) - 69 comments, [first](./osu-local-favorites.user.js#L1252)
+15. [`src/data/session-state.js`](#data-session-state-js) - 10 comments, [first](./osu-local-favorites.user.js#L1964)
+16. [`src/ui/media-session.js`](#ui-media-session-js) - 13 comments, [first](./osu-local-favorites.user.js#L2028)
+17. [`src/ui/audio-player.js`](#ui-audio-player-js) - 47 comments, [first](./osu-local-favorites.user.js#L2207)
+18. [`src/ui/popup-menu.js`](#ui-popup-menu-js) - 3 comments, [first](./osu-local-favorites.user.js#L2751)
+19. [`src/ui/download-menu.js`](#ui-download-menu-js) - 2 comments, [first](./osu-local-favorites.user.js#L2821)
+20. [`src/ui/genre-filter.js`](#ui-genre-filter-js) - 4 comments, [first](./osu-local-favorites.user.js#L2857)
+21. [`src/ui/filter-menu.js`](#ui-filter-menu-js) - 6 comments, [first](./osu-local-favorites.user.js#L2899)
+22. [`src/ui/filters.js`](#ui-filters-js) - 7 comments, [first](./osu-local-favorites.user.js#L3089)
+23. [`src/ui/collections-menu.js`](#ui-collections-menu-js) - 1 comments, [first](./osu-local-favorites.user.js#L3475)
+24. [`src/api/gist-backup.js`](#api-gist-backup-js) - 11 comments, [first](./osu-local-favorites.user.js#L3559)
+25. [`src/api/rate-pool.js`](#api-rate-pool-js) - 28 comments, [first](./osu-local-favorites.user.js#L3701)
+26. [`src/api/osu-api.js`](#api-osu-api-js) - 61 comments, [first](./osu-local-favorites.user.js#L3855)
+27. [`src/data/beatmap-extraction.js`](#data-beatmap-extraction-js) - 16 comments, [first](./osu-local-favorites.user.js#L4311)
+28. [`src/data/favorite-detection.js`](#data-favorite-detection-js) - 7 comments, [first](./osu-local-favorites.user.js#L4597)
+29. [`src/ui/heart-visual.js`](#ui-heart-visual-js) - 4 comments, [first](./osu-local-favorites.user.js#L4697)
+30. [`src/data/enrichment.js`](#data-enrichment-js) - 13 comments, [first](./osu-local-favorites.user.js#L4730)
+31. [`src/data/reenrichment.js`](#data-reenrichment-js) - 3 comments, [first](./osu-local-favorites.user.js#L4866)
+32. [`src/data/toggle-favorite.js`](#data-toggle-favorite-js) - 4 comments, [first](./osu-local-favorites.user.js#L4940)
+33. [`src/ui/copy-all-button.js`](#ui-copy-all-button-js) - 13 comments, [first](./osu-local-favorites.user.js#L4976)
+34. [`src/ui/floating-heart.js`](#ui-floating-heart-js) - 26 comments, [first](./osu-local-favorites.user.js#L5125)
+35. [`src/ui/settings.js`](#ui-settings-js) - 53 comments, [first](./osu-local-favorites.user.js#L5371)
+36. [`src/ui/main-panel.js`](#ui-main-panel-js) - 133 comments, [first](./osu-local-favorites.user.js#L6922)
+37. [`src/ui/menu-commands.js`](#ui-menu-commands-js) - 1 comments, [first](./osu-local-favorites.user.js#L8531)
+38. [`src/ui/guest-fallback.js`](#ui-guest-fallback-js) - 10 comments, [first](./osu-local-favorites.user.js#L8566)
+39. [`src/ui/guest-downloads.js`](#ui-guest-downloads-js) - 16 comments, [first](./osu-local-favorites.user.js#L8638)
+40. [`src/core/toast.js`](#core-toast-js) - 1 comments, [first](./osu-local-favorites.user.js#L8790)
+41. [`src/data/version-check.js`](#data-version-check-js) - 7 comments, [first](./osu-local-favorites.user.js#L8822)
+42. [`src/ui/update-prompt.js`](#ui-update-prompt-js) - 3 comments, [first](./osu-local-favorites.user.js#L8900)
+43. [`src/core/init.js`](#core-init-js) - 36 comments, [first](./osu-local-favorites.user.js#L8945)
 
 ---
 
 ## `src/core/gm-shim.js`
 
-13 comments · userscript [L79](./osu-local-favorites.user.js#L79) - [L173](./osu-local-favorites.user.js#L173)
+13 comments · userscript [L82](./osu-local-favorites.user.js#L82) - [L176](./osu-local-favorites.user.js#L176)
 
-**[L79](./osu-local-favorites.user.js#L79)** · src L1
+**[L82](./osu-local-favorites.user.js#L82)** · src L1
 
 ```js
 // ═══ GM storage compatibility shim ═══
@@ -93,7 +96,7 @@ Not listed here, because they stay in the built file:
 // exports shadow a bare lookup the same way.
 ```
 
-**[L82](./osu-local-favorites.user.js#L82)** · src L31
+**[L85](./osu-local-favorites.user.js#L85)** · src L31
 
 ```js
 // Cross-tab notification channel used when native GM storage works but the
@@ -103,20 +106,20 @@ Not listed here, because they stay in the built file:
 // localStorage object, so this extra signal is unnecessary.
 ```
 
-**[L89](./osu-local-favorites.user.js#L89)** · src L43
+**[L92](./osu-local-favorites.user.js#L92)** · src L43
 
 ```js
 // Node exposes BroadcastChannel too; unref keeps the build checker from
 // waiting forever for this browser-only communication channel.
 ```
 
-**[L108](./osu-local-favorites.user.js#L108)** · src L64
+**[L111](./osu-local-favorites.user.js#L111)** · src L64
 
 ```js
 // Nothing more we can do if localStorage is also unavailable/full.
 ```
 
-**[L111](./osu-local-favorites.user.js#L111)** · src L68
+**[L114](./osu-local-favorites.user.js#L114)** · src L68
 
 ```js
 // In-memory write-through cache over the localStorage fallback.
@@ -128,13 +131,13 @@ Not listed here, because they stay in the built file:
 // but only one stringify per mutation instead of read+parse+stringify).
 ```
 
-**[L111](./osu-local-favorites.user.js#L111)** · src L75
+**[L114](./osu-local-favorites.user.js#L114)** · src L75
 
 ```js
 // null = not loaded yet
 ```
 
-**[L113](./osu-local-favorites.user.js#L113)** · src L77
+**[L116](./osu-local-favorites.user.js#L116)** · src L77
 
 ```js
 // A fallback-store write in another tab updates localStorage, but this tab's
@@ -143,7 +146,7 @@ Not listed here, because they stay in the built file:
 // signal; the data layer will separately notify the UI to re-render.
 ```
 
-**[L136](./osu-local-favorites.user.js#L136)** · src L104
+**[L139](./osu-local-favorites.user.js#L139)** · src L104
 
 ```js
 // True when GM storage is the real userscript-manager store: asynchronous,
@@ -153,13 +156,13 @@ Not listed here, because they stay in the built file:
 // already dominates that budget).
 ```
 
-**[L157](./osu-local-favorites.user.js#L157)** · src L130
+**[L160](./osu-local-favorites.user.js#L160)** · src L130
 
 ```js
 // Persist the mutated object directly - no re-parse needed.
 ```
 
-**[L160](./osu-local-favorites.user.js#L160)** · src L134
+**[L163](./osu-local-favorites.user.js#L163)** · src L134
 
 ```js
 // Broadcast a scalar storage-event notification without duplicating the
@@ -168,20 +171,20 @@ Not listed here, because they stay in the built file:
 // distinct storage event.
 ```
 
-**[L163](./osu-local-favorites.user.js#L163)** · src L141
+**[L166](./osu-local-favorites.user.js#L166)** · src L141
 
 ```js
 // BroadcastChannel is the primary notification path because it is not
 // dependent on storage-event delivery from the userscript sandbox.
 ```
 
-**[L166](./osu-local-favorites.user.js#L166)** · src L146
+**[L169](./osu-local-favorites.user.js#L169)** · src L146
 
 ```js
 // localStorage notification below is the compatibility fallback.
 ```
 
-**[L173](./osu-local-favorites.user.js#L173)** · src L154
+**[L176](./osu-local-favorites.user.js#L176)** · src L154
 
 ```js
 // Native GM storage remains authoritative; a localStorage failure only
@@ -191,16 +194,16 @@ Not listed here, because they stay in the built file:
 
 ## `src/core/interceptor.js`
 
-8 comments · userscript [L183](./osu-local-favorites.user.js#L183) - [L278](./osu-local-favorites.user.js#L278)
+8 comments · userscript [L186](./osu-local-favorites.user.js#L186) - [L334](./osu-local-favorites.user.js#L334)
 
-**[L183](./osu-local-favorites.user.js#L183)** · src L1
+**[L186](./osu-local-favorites.user.js#L186)** · src L1
 
 ```js
 // ═══ Page-world XHR/fetch interceptor ═══
 // Also blocks login redirects triggered by unauthenticated favourite actions.
 ```
 
-**[L186](./osu-local-favorites.user.js#L186)** · src L6
+**[L237](./osu-local-favorites.user.js#L237)** · src L54
 
 ```js
 // ── XHR intercept: block /favourites write requests ──
@@ -210,40 +213,40 @@ Not listed here, because they stay in the built file:
 // instead of real JSON.
 ```
 
-**[L227](./osu-local-favorites.user.js#L227)** · src L52
+**[L284](./osu-local-favorites.user.js#L284)** · src L106
 
 ```js
 // ── Fetch intercept: block /favourites write requests ──
 ```
 
-**[L242](./osu-local-favorites.user.js#L242)** · src L68
+**[L298](./osu-local-favorites.user.js#L298)** · src L121
 
 ```js
 // ── Navigation intercept: block login redirects from favourite clicks ──
 // osu! SPA navigates via history.pushState when not logged in for some actions.
-// We trap pushState/replaceState and location.href assignments that redirect to /login.
+// We trap history and anchor navigation that redirect to /login.
 // Only redirects that originate within 500ms of a favourite-click are blocked.
 ```
 
-**[L246](./osu-local-favorites.user.js#L246)** · src L76
+**[L302](./osu-local-favorites.user.js#L302)** · src L129
 
 ```js
 // Check if this looks like a favourite button
 ```
 
-**[L265](./osu-local-favorites.user.js#L265)** · src L96
+**[L321](./osu-local-favorites.user.js#L321)** · src L149
 
 ```js
 // block login redirect
 ```
 
-**[L273](./osu-local-favorites.user.js#L273)** · src L104
+**[L329](./osu-local-favorites.user.js#L329)** · src L157
 
 ```js
 // block login redirect
 ```
 
-**[L278](./osu-local-favorites.user.js#L278)** · src L109
+**[L334](./osu-local-favorites.user.js#L334)** · src L162
 
 ```js
 // Intercept anchor navigation to /login triggered by favourite actions
@@ -252,9 +255,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/core/errors.js`
 
-6 comments · userscript [L292](./osu-local-favorites.user.js#L292) - [L347](./osu-local-favorites.user.js#L347)
+5 comments · userscript [L348](./osu-local-favorites.user.js#L348) - [L377](./osu-local-favorites.user.js#L377)
 
-**[L292](./osu-local-favorites.user.js#L292)** · src L1
+**[L348](./osu-local-favorites.user.js#L348)** · src L3
 
 ```js
 // ═══ Error reporting ═══
@@ -267,19 +270,13 @@ Not listed here, because they stay in the built file:
 // console detail for free without changing what appears on screen.
 ```
 
-**[L292](./osu-local-favorites.user.js#L292)** · src L9
+**[L348](./osu-local-favorites.user.js#L348)** · src L11
 
 ```js
 // don't flood the screen if something fails repeatedly
 ```
 
-**[L296](./osu-local-favorites.user.js#L296)** · src L13
-
-```js
-// page not ready - the console line already has the detail
-```
-
-**[L324](./osu-local-favorites.user.js#L324)** · src L41
+**[L351](./osu-local-favorites.user.js#L351)** · src L14
 
 ```js
 // context: short human label for where this happened, shown in both the
@@ -291,13 +288,13 @@ Not listed here, because they stay in the built file:
 // rarely needed).
 ```
 
-**[L342](./osu-local-favorites.user.js#L342)** · src L66
+**[L369](./osu-local-favorites.user.js#L369)** · src L39
 
 ```js
 // already told the user something just failed
 ```
 
-**[L347](./osu-local-favorites.user.js#L347)** · src L71
+**[L377](./osu-local-favorites.user.js#L377)** · src L47
 
 ```js
 // Last-resort safety net for bugs that slip past every try/catch above.
@@ -310,11 +307,28 @@ Not listed here, because they stay in the built file:
 ```
 
 
+## `src/data/favorite-schema.js`
+
+1 comments · userscript [L395](./osu-local-favorites.user.js#L395) - [L395](./osu-local-favorites.user.js#L395)
+
+**[L395](./osu-local-favorites.user.js#L395)** · src L1
+
+```js
+// Canonical shape shared by beatmap extraction and untrusted import handling.
+// Keep new persisted favorite fields here so every creation and import path
+// agrees on the same field names and primitive types.
+```
+
+
+## `src/data/enrichment-state.js`
+
+*No comments.*
+
 ## `src/data/storage.js`
 
-18 comments · userscript [L367](./osu-local-favorites.user.js#L367) - [L521](./osu-local-favorites.user.js#L521)
+18 comments · userscript [L519](./osu-local-favorites.user.js#L519) - [L663](./osu-local-favorites.user.js#L663)
 
-**[L367](./osu-local-favorites.user.js#L367)** · src L6
+**[L519](./osu-local-favorites.user.js#L519)** · src L7
 
 ```js
 // ═══ Storage ═══
@@ -333,7 +347,7 @@ Not listed here, because they stay in the built file:
 // DOM "storage" event here for the localStorage fallback) invalidate it.
 ```
 
-**[L379](./osu-local-favorites.user.js#L379)** · src L32
+**[L531](./osu-local-favorites.user.js#L531)** · src L33
 
 ```js
 // ── Change notification ───────────────────────────────────────────────
@@ -351,7 +365,7 @@ Not listed here, because they stay in the built file:
 // be lost when Turbolinks swaps out <body>.
 ```
 
-**[L387](./osu-local-favorites.user.js#L387)** · src L53
+**[L539](./osu-local-favorites.user.js#L539)** · src L54
 
 ```js
 // A cheap signature over *which ids are favorited*, deliberately ignoring
@@ -365,7 +379,7 @@ Not listed here, because they stay in the built file:
 // work over keys that were about to be serialized by GM_setValue anyway.
 ```
 
-**[L406](./osu-local-favorites.user.js#L406)** · src L81
+**[L552](./osu-local-favorites.user.js#L552)** · src L76
 
 ```js
 // Listeners always run; the detail tells them how much actually changed.
@@ -382,14 +396,14 @@ Not listed here, because they stay in the built file:
 //                              than rebuilding the list once per second.
 ```
 
-**[L411](./osu-local-favorites.user.js#L411)** · src L98
+**[L557](./osu-local-favorites.user.js#L557)** · src L93
 
 ```js
 // One bad listener must not stop the others, and must never take
 // down the write that triggered it.
 ```
 
-**[L416](./osu-local-favorites.user.js#L416)** · src L105
+**[L562](./osu-local-favorites.user.js#L562)** · src L100
 
 ```js
 // Drops the in-memory cache so the next getFavorites() re-reads persisted
@@ -399,7 +413,7 @@ Not listed here, because they stay in the built file:
 // this module's private state.
 ```
 
-**[L417](./osu-local-favorites.user.js#L417)** · src L111
+**[L563](./osu-local-favorites.user.js#L563)** · src L106
 
 ```js
 // GM_addValueChangeListener supplies the new value directly. Prefer it when
@@ -408,7 +422,7 @@ Not listed here, because they stay in the built file:
 // against its old cache after page B changed a favorite.
 ```
 
-**[L418](./osu-local-favorites.user.js#L418)** · src L116
+**[L564](./osu-local-favorites.user.js#L564)** · src L111
 
 ```js
 // Another tab (or a restore) replaced the store wholesale, so this tab's
@@ -416,7 +430,7 @@ Not listed here, because they stay in the built file:
 // than comparing against a signature computed from the old contents.
 ```
 
-**[L422](./osu-local-favorites.user.js#L422)** · src L123
+**[L568](./osu-local-favorites.user.js#L568)** · src L118
 
 ```js
 // Drops the cache and re-reads persisted state WITHOUT notifying listeners.
@@ -428,7 +442,7 @@ Not listed here, because they stay in the built file:
 // The caller compares favoritesFingerprint() before and after and decides.
 ```
 
-**[L429](./osu-local-favorites.user.js#L429)** · src L137
+**[L575](./osu-local-favorites.user.js#L575)** · src L132
 
 ```js
 // A cheap content fingerprint: which ids are present, plus enough of each
@@ -437,7 +451,7 @@ Not listed here, because they stay in the built file:
 // and this runs every time the tab regains focus. O(n) integer work.
 ```
 
-**[L444](./osu-local-favorites.user.js#L444)** · src L156
+**[L590](./osu-local-favorites.user.js#L590)** · src L151
 
 ```js
 // Invalidate on cross-tab writes in the localStorage-fallback mode. (In
@@ -445,7 +459,7 @@ Not listed here, because they stay in the built file:
 // GM_addValueChangeListener handler covers that path instead.)
 ```
 
-**[L455](./osu-local-favorites.user.js#L455)** · src L170
+**[L601](./osu-local-favorites.user.js#L601)** · src L165
 
 ```js
 // ── Import sanitization ──
@@ -457,11 +471,11 @@ Not listed here, because they stay in the built file:
 // fields the UI consumes verbatim (f.url -> <a href>, f.preview -> <audio>,
 // f.covers -> <img>/cache fetch), or (c) merge an unbounded payload that then
 // taxes every render and backup forever. Records are therefore rebuilt
-// field-by-field from a whitelist, ids must be numeric strings, and a raw
-// size cap rejects absurd payloads before parsing cost.
+// field-by-field from a whitelist, ids must be numeric strings, and file/Gist
+// readers enforce a raw 10 MB cap before parsing.
 ```
 
-**[L467](./osu-local-favorites.user.js#L467)** · src L193
+**[L607](./osu-local-favorites.user.js#L607)** · src L182
 
 ```js
 // Rebuilds one favorite record from whitelisted fields only. Returns null
@@ -473,7 +487,7 @@ Not listed here, because they stay in the built file:
 // lookalike URL.
 ```
 
-**[L490](./osu-local-favorites.user.js#L490)** · src L223
+**[L637](./osu-local-favorites.user.js#L637)** · src L219
 
 ```js
 // Validates and sanitizes an import payload. Returns a fresh
@@ -482,20 +496,20 @@ Not listed here, because they stay in the built file:
 // carry over. Throws with a readable message on structurally invalid data.
 ```
 
-**[L496](./osu-local-favorites.user.js#L496)** · src L233
+**[L644](./osu-local-favorites.user.js#L644)** · src L230
 
 ```js
 // numeric beatmap ids only
 ```
 
-**[L499](./osu-local-favorites.user.js#L499)** · src L236
+**[L647](./osu-local-favorites.user.js#L647)** · src L233
 
 ```js
 // Canonical identity fields come from the numeric key, never from the
 // imported record (see sanitizeFavoriteRecord above).
 ```
 
-**[L508](./osu-local-favorites.user.js#L508)** · src L247
+**[L656](./osu-local-favorites.user.js#L656)** · src L244
 
 ```js
 // Cover art is resolved from the id when a record carries no `covers`, so
@@ -506,7 +520,7 @@ Not listed here, because they stay in the built file:
 // attacker-chosen URLs.
 ```
 
-**[L521](./osu-local-favorites.user.js#L521)** · src L266
+**[L663](./osu-local-favorites.user.js#L663)** · src L257
 
 ```js
 // The JSON written by Export and the Gist backup: same records as storage
@@ -516,9 +530,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/collections.js`
 
-5 comments · userscript [L532](./osu-local-favorites.user.js#L532) - [L593](./osu-local-favorites.user.js#L593)
+5 comments · userscript [L674](./osu-local-favorites.user.js#L674) - [L799](./osu-local-favorites.user.js#L799)
 
-**[L532](./osu-local-favorites.user.js#L532)** · src L3
+**[L674](./osu-local-favorites.user.js#L674)** · src L4
 
 ```js
 // ═══ Collections (playlists) ═══
@@ -526,7 +540,7 @@ Not listed here, because they stay in the built file:
 // collections. Stored as { [collectionId]: { name, created, ids: [beatmapId,...] } }.
 ```
 
-**[L534](./osu-local-favorites.user.js#L534)** · src L8
+**[L742](./osu-local-favorites.user.js#L742)** · src L75
 
 ```js
 // In-memory write-through cache, mirroring the favorites store above.
@@ -538,20 +552,20 @@ Not listed here, because they stay in the built file:
 // GM_addValueChangeListener in init()).
 ```
 
-**[L545](./osu-local-favorites.user.js#L545)** · src L26
+**[L753](./osu-local-favorites.user.js#L753)** · src L93
 
 ```js
 // See invalidateFavoritesCache() in data/storage.js for why this is a
 // function rather than an exported mutable binding.
 ```
 
-**[L568](./osu-local-favorites.user.js#L568)** · src L51
+**[L774](./osu-local-favorites.user.js#L774)** · src L116
 
 ```js
 // Adds/removes a beatmap from a collection; returns the new membership state.
 ```
 
-**[L593](./osu-local-favorites.user.js#L593)** · src L77
+**[L799](./osu-local-favorites.user.js#L799)** · src L142
 
 ```js
 // Per-render membership index: one pass over every collection's id list,
@@ -565,9 +579,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/theme.js`
 
-7 comments · userscript [L604](./osu-local-favorites.user.js#L604) - [L667](./osu-local-favorites.user.js#L667)
+8 comments · userscript [L810](./osu-local-favorites.user.js#L810) - [L929](./osu-local-favorites.user.js#L929)
 
-**[L604](./osu-local-favorites.user.js#L604)** · src L3
+**[L810](./osu-local-favorites.user.js#L810)** · src L3
 
 ```js
 // ═══ Theme ═══
@@ -579,7 +593,7 @@ Not listed here, because they stay in the built file:
 // to touch each individual style string.
 ```
 
-**[L612](./osu-local-favorites.user.js#L612)** · src L18
+**[L820](./osu-local-favorites.user.js#L820)** · src L20
 
 ```js
 // v6 palette: softer sakura accent and a deeper heart fill so favorited
@@ -588,7 +602,7 @@ Not listed here, because they stay in the built file:
 // stored theme settings keep whatever the user picked.
 ```
 
-**[L620](./osu-local-favorites.user.js#L620)** · src L30
+**[L872](./osu-local-favorites.user.js#L872)** · src L76
 
 ```js
 // Simple hex darken for the accent's hover/pressed shade - keeps the same
@@ -596,7 +610,14 @@ Not listed here, because they stay in the built file:
 // was #ff66aa → #ff3377; the v6 default darkens equivalently).
 ```
 
-**[L639](./osu-local-favorites.user.js#L639)** · src L52
+**[L887](./osu-local-favorites.user.js#L887)** · src L94
+
+```js
+// Accent and heart fill are independent user settings, not part of a
+// style preset. Switching palettes must never rewrite or substitute them.
+```
+
+**[L896](./osu-local-favorites.user.js#L896)** · src L105
 
 ```js
 // Applies the current theme settings to :root as CSS custom properties.
@@ -604,7 +625,7 @@ Not listed here, because they stay in the built file:
 // overwrites the same handful of variables.
 ```
 
-**[L651](./osu-local-favorites.user.js#L651)** · src L67
+**[L913](./osu-local-favorites.user.js#L913)** · src L125
 
 ```js
 // Minimal heart glyph as real SVG (not emoji) - emoji hearts render from the
@@ -613,7 +634,7 @@ Not listed here, because they stay in the built file:
 // --osu-fav-heart-color actually takes effect.
 ```
 
-**[L659](./osu-local-favorites.user.js#L659)** · src L79
+**[L921](./osu-local-favorites.user.js#L921)** · src L137
 
 ```js
 // Play/pause icons as inline SVGs - the old U+25B6/U+23F8 text glyphs get
@@ -621,7 +642,7 @@ Not listed here, because they stay in the built file:
 // theming. SVGs render identically everywhere and inherit currentColor.
 ```
 
-**[L667](./osu-local-favorites.user.js#L667)** · src L90
+**[L929](./osu-local-favorites.user.js#L929)** · src L148
 
 ```js
 // Player-bar icons - previous/next/shuffle/loop, same inline-SVG approach
@@ -631,9 +652,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/hover.js`
 
-3 comments · userscript [L681](./osu-local-favorites.user.js#L681) - [L697](./osu-local-favorites.user.js#L697)
+3 comments · userscript [L943](./osu-local-favorites.user.js#L943) - [L959](./osu-local-favorites.user.js#L959)
 
-**[L681](./osu-local-favorites.user.js#L681)** · src L1
+**[L943](./osu-local-favorites.user.js#L943)** · src L1
 
 ```js
 // ═══ Hover styling helper ═══
@@ -648,7 +669,7 @@ Not listed here, because they stay in the built file:
 //                                   diffs keys of both, so `out` only needs
 //                                   the properties `over` touches)
 //   hover.accent(el, opts)        - the panel's standard button hover
-//                                   (accent border+text, #333/#999 resting)
+//                                   (accent border+text, var(--osu-fav-border)/var(--osu-fav-secondary) resting)
 //
 // Everything returns the element, so it composes at construction sites:
 //   hover.accent(makeBtn("Clear")).addEventListener("click", ...)
@@ -658,14 +679,14 @@ Not listed here, because they stay in the built file:
 // stay drop-in compatible with that, without a structural change.
 ```
 
-**[L687](./osu-local-favorites.user.js#L687)** · src L28
+**[L949](./osu-local-favorites.user.js#L949)** · src L28
 
 ```js
 // Style-object form: `over` is applied on enter; every key it touches is
 // reset to the value from `out` (or "" when not given) on leave.
 ```
 
-**[L697](./osu-local-favorites.user.js#L697)** · src L40
+**[L959](./osu-local-favorites.user.js#L959)** · src L40
 
 ```js
 // The panel-standard button hover: border and text go accent while resting
@@ -675,11 +696,23 @@ Not listed here, because they stay in the built file:
 ```
 
 
+## `src/ui/update-card.js`
+
+1 comments · userscript [L970](./osu-local-favorites.user.js#L970) - [L970](./osu-local-favorites.user.js#L970)
+
+**[L970](./osu-local-favorites.user.js#L970)** · src L6
+
+```js
+// Shared content for the page-level prompt and the panel overlay. Containers
+// own placement and dismissal; this builder owns the card's content and UI.
+```
+
+
 ## `src/data/mirrors.js`
 
-9 comments · userscript [L706](./osu-local-favorites.user.js#L706) - [L793](./osu-local-favorites.user.js#L793)
+9 comments · userscript [L1051](./osu-local-favorites.user.js#L1051) - [L1138](./osu-local-favorites.user.js#L1138)
 
-**[L706](./osu-local-favorites.user.js#L706)** · src L3
+**[L1051](./osu-local-favorites.user.js#L1051)** · src L3
 
 ```js
 // ═══ Download Mirrors ═══
@@ -690,7 +723,7 @@ Not listed here, because they stay in the built file:
 // after the mirror list in limjeck/osuplus.
 ```
 
-**[L749](./osu-local-favorites.user.js#L749)** · src L52
+**[L1094](./osu-local-favorites.user.js#L1094)** · src L52
 
 ```js
 // Detects a real logged-in osu! session via the page's own current-user
@@ -706,7 +739,7 @@ Not listed here, because they stay in the built file:
 // keeps it correct if Turbolinks swaps in a different user blob.
 ```
 
-**[L768](./osu-local-favorites.user.js#L768)** · src L82
+**[L1113](./osu-local-favorites.user.js#L1113)** · src L82
 
 ```js
 // Exported invalidator (see invalidateFavoritesCache() in data/storage.js
@@ -715,7 +748,7 @@ Not listed here, because they stay in the built file:
 // login state may have changed.
 ```
 
-**[L773](./osu-local-favorites.user.js#L773)** · src L91
+**[L1118](./osu-local-favorites.user.js#L1118)** · src L91
 
 ```js
 // Which video variant to prefer, and whether Official or Mirrors should be
@@ -724,25 +757,25 @@ Not listed here, because they stay in the built file:
 // set of options is always one click away in the dropdown.
 ```
 
-**[L773](./osu-local-favorites.user.js#L773)** · src L95
+**[L1118](./osu-local-favorites.user.js#L1118)** · src L95
 
 ```js
 // "video" | "novideo"
 ```
 
-**[L774](./osu-local-favorites.user.js#L774)** · src L96
+**[L1119](./osu-local-favorites.user.js#L1119)** · src L96
 
 ```js
 // "official" | "mirrors"
 ```
 
-**[L775](./osu-local-favorites.user.js#L775)** · src L97
+**[L1120](./osu-local-favorites.user.js#L1120)** · src L97
 
 ```js
 // "" | "official" | "official_novideo" | "<mirror.key>" | "<mirror.key>_novideo"
 ```
 
-**[L777](./osu-local-favorites.user.js#L777)** · src L99
+**[L1122](./osu-local-favorites.user.js#L1122)** · src L99
 
 ```js
 // Flat, order-independent registry of every possible download destination
@@ -753,7 +786,7 @@ Not listed here, because they stay in the built file:
 // stored default back into a real URL.
 ```
 
-**[L793](./osu-local-favorites.user.js#L793)** · src L121
+**[L1138](./osu-local-favorites.user.js#L1138)** · src L121
 
 ```js
 // Resolves the stored default-mirror key into an actual {label, url} for
@@ -767,9 +800,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/api/previews.js`
 
-6 comments · userscript [L817](./osu-local-favorites.user.js#L817) - [L875](./osu-local-favorites.user.js#L875)
+6 comments · userscript [L1162](./osu-local-favorites.user.js#L1162) - [L1220](./osu-local-favorites.user.js#L1220)
 
-**[L817](./osu-local-favorites.user.js#L817)** · src L5
+**[L1162](./osu-local-favorites.user.js#L1162)** · src L5
 
 ```js
 // ═══ Full-length previews (Hinamizawa music mirror) ═══
@@ -782,7 +815,7 @@ Not listed here, because they stay in the built file:
 // than what we already show. No auth, open CORS, HTTP Range for seeking.
 ```
 
-**[L819](./osu-local-favorites.user.js#L819)** · src L15
+**[L1164](./osu-local-favorites.user.js#L1164)** · src L15
 
 ```js
 // The mirror asks integrations to identify themselves so traffic can be
@@ -791,13 +824,13 @@ Not listed here, because they stay in the built file:
 // while the metadata request below is made through GM_xmlhttpRequest.
 ```
 
-**[L821](./osu-local-favorites.user.js#L821)** · src L21
+**[L1166](./osu-local-favorites.user.js#L1166)** · src L21
 
 ```js
 // beatmapset id -> Promise<Song|null>
 ```
 
-**[L823](./osu-local-favorites.user.js#L823)** · src L23
+**[L1168](./osu-local-favorites.user.js#L1168)** · src L23
 
 ```js
 // Firefox for Android on some devices (including Redmi models) is much
@@ -808,7 +841,7 @@ Not listed here, because they stay in the built file:
 // player falls back to osu!'s direct preview below.
 ```
 
-**[L836](./osu-local-favorites.user.js#L836)** · src L42
+**[L1181](./osu-local-favorites.user.js#L1181)** · src L42
 
 ```js
 // Fetch only when a user starts a track, never once per visible card. The
@@ -817,7 +850,7 @@ Not listed here, because they stay in the built file:
 // click that starts playback.
 ```
 
-**[L875](./osu-local-favorites.user.js#L875)** · src L85
+**[L1220](./osu-local-favorites.user.js#L1220)** · src L85
 
 ```js
 // Preserve the useful metadata across panel re-renders and future plays.
@@ -827,15 +860,15 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/playback-settings.js`
 
-2 comments · userscript [L888](./osu-local-favorites.user.js#L888) - [L891](./osu-local-favorites.user.js#L891)
+2 comments · userscript [L1233](./osu-local-favorites.user.js#L1233) - [L1236](./osu-local-favorites.user.js#L1236)
 
-**[L888](./osu-local-favorites.user.js#L888)** · src L3
+**[L1233](./osu-local-favorites.user.js#L1233)** · src L3
 
 ```js
 // ═══ Music Playback settings (loop / auto next / shuffle / volume) ═══
 ```
 
-**[L891](./osu-local-favorites.user.js#L891)** · src L7
+**[L1236](./osu-local-favorites.user.js#L1236)** · src L7
 
 ```js
 // 0-100, applied as audio.volume/100
@@ -844,9 +877,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/media-cache-db.js`
 
-69 comments · userscript [L907](./osu-local-favorites.user.js#L907) - [L1616](./osu-local-favorites.user.js#L1616)
+69 comments · userscript [L1252](./osu-local-favorites.user.js#L1252) - [L1961](./osu-local-favorites.user.js#L1961)
 
-**[L907](./osu-local-favorites.user.js#L907)** · src L3
+**[L1252](./osu-local-favorites.user.js#L1252)** · src L3
 
 ```js
 // ═══ Media Cache (background covers + audio previews) ═══
@@ -864,20 +897,20 @@ Not listed here, because they stay in the built file:
 // the same way on every platform, including Firefox Android.
 ```
 
-**[L907](./osu-local-favorites.user.js#L907)** · src L16
+**[L1252](./osu-local-favorites.user.js#L1252)** · src L16
 
 ```js
 // "custom"|"30min"|"1h"|"6h"|"12h"|"24h"|"1week"|"1month"|"always"|"never"
 ```
 
-**[L925](./osu-local-favorites.user.js#L925)** · src L34
+**[L1270](./osu-local-favorites.user.js#L1270)** · src L34
 
 ```js
 // TTL in ms, or Infinity for "always" - "never" is handled by callers
 // before this is ever reached (they skip the cache store outright).
 ```
 
-**[L939](./osu-local-favorites.user.js#L939)** · src L50
+**[L1284](./osu-local-favorites.user.js#L1284)** · src L50
 
 ```js
 // Partial ("while streaming") downloads live in their own store until the
@@ -886,7 +919,7 @@ Not listed here, because they stay in the built file:
 // store and everything already cached in it are left untouched.
 ```
 
-**[L941](./osu-local-favorites.user.js#L941)** · src L56
+**[L1286](./osu-local-favorites.user.js#L1286)** · src L56
 
 ```js
 // Housekeeping limits. Without them the store only ever grew: entries past
@@ -898,31 +931,31 @@ Not listed here, because they stay in the built file:
 // limit): oldest entries are dropped past it.
 ```
 
-**[L941](./osu-local-favorites.user.js#L941)** · src L63
+**[L1286](./osu-local-favorites.user.js#L1286)** · src L63
 
 ```js
 // "custom"|"100mb"|"250mb"|"512mb"|"1gb"|"2gb"|"5gb"|"unlimited"
 ```
 
-**[L959](./osu-local-favorites.user.js#L959)** · src L81
+**[L1304](./osu-local-favorites.user.js#L1304)** · src L81
 
 ```js
 // Ceiling in bytes, or Infinity for "unlimited".
 ```
 
-**[L965](./osu-local-favorites.user.js#L965)** · src L88
+**[L1310](./osu-local-favorites.user.js#L1310)** · src L88
 
 ```js
 // ...down to this fraction, so it is not re-triggered every write
 ```
 
-**[L966](./osu-local-favorites.user.js#L966)** · src L89
+**[L1311](./osu-local-favorites.user.js#L1311)** · src L89
 
 ```js
 // abandoned half-downloads
 ```
 
-**[L969](./osu-local-favorites.user.js#L969)** · src L92
+**[L1314](./osu-local-favorites.user.js#L1314)** · src L92
 
 ```js
 // URLs whose stored copy was discarded as unusable (see forgetCachedMedia).
@@ -931,14 +964,14 @@ Not listed here, because they stay in the built file:
 // pick the broken copy again.
 ```
 
-**[L986](./osu-local-favorites.user.js#L986)** · src L113
+**[L1331](./osu-local-favorites.user.js#L1331)** · src L113
 
 ```js
 // One sweep shortly after the first open of a page load, out of the
 // way of startup work.
 ```
 
-**[L988](./osu-local-favorites.user.js#L988)** · src L117
+**[L1333](./osu-local-favorites.user.js#L1333)** · src L117
 
 ```js
 // Fail soft - callers treat a null db exactly like "cache
@@ -946,7 +979,7 @@ Not listed here, because they stay in the built file:
 // caching were switched off.
 ```
 
-**[L1010](./osu-local-favorites.user.js#L1010)** · src L142
+**[L1355](./osu-local-favorites.user.js#L1355)** · src L142
 
 ```js
 // One write, resolved when the transaction has actually committed. It used
@@ -955,7 +988,7 @@ Not listed here, because they stay in the built file:
 // and remembered the blob as cached even though nothing had been stored.
 ```
 
-**[L1023](./osu-local-favorites.user.js#L1023)** · src L159
+**[L1368](./osu-local-favorites.user.js#L1368)** · src L159
 
 ```js
 // Resolves true only when the entry is really stored. A failed first attempt
@@ -963,13 +996,13 @@ Not listed here, because they stay in the built file:
 // write is retried once.
 ```
 
-**[L1026](./osu-local-favorites.user.js#L1026)** · src L165
+**[L1371](./osu-local-favorites.user.js#L1371)** · src L165
 
 ```js
 // Fresh bytes are being written, so this URL is trustworthy again.
 ```
 
-**[L1034](./osu-local-favorites.user.js#L1034)** · src L174
+**[L1379](./osu-local-favorites.user.js#L1379)** · src L174
 
 ```js
 // Revoke every blob URL handed out from the cache - otherwise clearing
@@ -979,7 +1012,7 @@ Not listed here, because they stay in the built file:
 // underlying cache entry no longer existing.
 ```
 
-**[L1041](./osu-local-favorites.user.js#L1041)** · src L186
+**[L1386](./osu-local-favorites.user.js#L1386)** · src L186
 
 ```js
 // Half-downloaded tracks go too - otherwise "Clear cache" would
@@ -987,7 +1020,7 @@ Not listed here, because they stay in the built file:
 // audio that nothing can ever play.
 ```
 
-**[L1076](./osu-local-favorites.user.js#L1076)** · src L224
+**[L1421](./osu-local-favorites.user.js#L1421)** · src L224
 
 ```js
 // Oldest-cached first, until `bytesToFree` is covered. An entry that still has
@@ -995,14 +1028,14 @@ Not listed here, because they stay in the built file:
 // skipped, so making room never pulls media out from under the UI.
 ```
 
-**[L1089](./osu-local-favorites.user.js#L1089)** · src L240
+**[L1434](./osu-local-favorites.user.js#L1434)** · src L240
 
 ```js
 // Frees at least `bytes` by dropping the oldest entries. Resolves the number
 // of bytes actually freed (0 = nothing could be dropped).
 ```
 
-**[L1097](./osu-local-favorites.user.js#L1097)** · src L250
+**[L1442](./osu-local-favorites.user.js#L1442)** · src L250
 
 ```js
 // Housekeeping sweep: drops entries past their TTL, abandoned half-downloads
@@ -1011,20 +1044,20 @@ Not listed here, because they stay in the built file:
 // after the first open).
 ```
 
-**[L1099](./osu-local-favorites.user.js#L1099)** · src L256
+**[L1444](./osu-local-favorites.user.js#L1444)** · src L256
 
 ```js
 // `force` skips the throttle - used when the user changes the size limit and
 // expects the store to shrink right away.
 ```
 
-**[L1111](./osu-local-favorites.user.js#L1111)** · src L270
+**[L1456](./osu-local-favorites.user.js#L1456)** · src L270
 
 ```js
 // 1. Entries past their TTL can never be served again.
 ```
 
-**[L1115](./osu-local-favorites.user.js#L1115)** · src L275
+**[L1460](./osu-local-favorites.user.js#L1460)** · src L275
 
 ```js
 // 2. Half-downloads: abandoned (nothing written for a day), or left
@@ -1032,19 +1065,19 @@ Not listed here, because they stay in the built file:
 // before chunks were timestamped count as abandoned.
 ```
 
-**[L1131](./osu-local-favorites.user.js#L1131)** · src L294
+**[L1476](./osu-local-favorites.user.js#L1476)** · src L294
 
 ```js
 // 3. Size cap over what is left.
 ```
 
-**[L1152](./osu-local-favorites.user.js#L1152)** · src L316
+**[L1497](./osu-local-favorites.user.js#L1497)** · src L316
 
 ```js
 // Used by the Settings panel to show how much is currently stored.
 ```
 
-**[L1157](./osu-local-favorites.user.js#L1157)** · src L322
+**[L1502](./osu-local-favorites.user.js#L1502)** · src L322
 
 ```js
 // Partial chunks count toward the reported size: they occupy the
@@ -1052,7 +1085,7 @@ Not listed here, because they stay in the built file:
 // freed less than it actually did.
 ```
 
-**[L1175](./osu-local-favorites.user.js#L1175)** · src L343
+**[L1520](./osu-local-favorites.user.js#L1520)** · src L343
 
 ```js
 // Fetches a URL's raw bytes as a Blob for caching, via GM_xmlhttpRequest
@@ -1068,7 +1101,7 @@ Not listed here, because they stay in the built file:
 // userscript manager doesn't support GM_xmlhttpRequest at all.
 ```
 
-**[L1204](./osu-local-favorites.user.js#L1204)** · src L383
+**[L1549](./osu-local-favorites.user.js#L1549)** · src L383
 
 ```js
 // Reuses one blob: URL per cached source URL for the whole tab's
@@ -1089,19 +1122,19 @@ Not listed here, because they stay in the built file:
 // hints; the next resolve() re-mints from the still-cached Blob).
 ```
 
-**[L1204](./osu-local-favorites.user.js#L1204)** · src L399
+**[L1549](./osu-local-favorites.user.js#L1549)** · src L399
 
 ```js
 // sourceUrl -> objectURL
 ```
 
-**[L1209](./osu-local-favorites.user.js#L1209)** · src L404
+**[L1554](./osu-local-favorites.user.js#L1554)** · src L404
 
 ```js
 // re-mint for changed bytes
 ```
 
-**[L1220](./osu-local-favorites.user.js#L1220)** · src L415
+**[L1565](./osu-local-favorites.user.js#L1565)** · src L415
 
 ```js
 // One definition of "this cache entry is usable right now", shared by the
@@ -1110,7 +1143,7 @@ Not listed here, because they stay in the built file:
 // to the TTL rules could silently make one of them disagree with the others.
 ```
 
-**[L1226](./osu-local-favorites.user.js#L1226)** · src L425
+**[L1571](./osu-local-favorites.user.js#L1571)** · src L425
 
 ```js
 // A tiny in-memory LRU of fully cached songs. IndexedDB reads are async and
@@ -1121,26 +1154,26 @@ Not listed here, because they stay in the built file:
 // local copy with no request at all.
 ```
 
-**[L1227](./osu-local-favorites.user.js#L1227)** · src L432
+**[L1572](./osu-local-favorites.user.js#L1572)** · src L432
 
 ```js
 // sourceUrl -> { blob, cachedAt }
 ```
 
-**[L1231](./osu-local-favorites.user.js#L1231)** · src L436
+**[L1576](./osu-local-favorites.user.js#L1576)** · src L436
 
 ```js
 // Explicitly rejected bytes (a local copy that failed to decode) must not
 // come back through a late lookup; only a new cachePut clears this.
 ```
 
-**[L1235](./osu-local-favorites.user.js#L1235)** · src L442
+**[L1580](./osu-local-favorites.user.js#L1580)** · src L442
 
 ```js
 // oldest first
 ```
 
-**[L1239](./osu-local-favorites.user.js#L1239)** · src L446
+**[L1584](./osu-local-favorites.user.js#L1584)** · src L446
 
 ```js
 // Synchronous: the Blob for url when this session has already seen a fresh
@@ -1148,20 +1181,20 @@ Not listed here, because they stay in the built file:
 // the middle of a click/pointer handler.
 ```
 
-**[L1246](./osu-local-favorites.user.js#L1246)** · src L456
+**[L1591](./osu-local-favorites.user.js#L1591)** · src L456
 
 ```js
 // LRU touch
 ```
 
-**[L1251](./osu-local-favorites.user.js#L1251)** · src L461
+**[L1596](./osu-local-favorites.user.js#L1596)** · src L461
 
 ```js
 // Async boolean form of the same question - "is a request for this URL
 // pointless?" - for callers that only need to decide whether to fetch.
 ```
 
-**[L1263](./osu-local-favorites.user.js#L1263)** · src L475
+**[L1608](./osu-local-favorites.user.js#L1608)** · src L475
 
 ```js
 // Background fill for covers (and anything else resolved through
@@ -1172,13 +1205,13 @@ Not listed here, because they stay in the built file:
 // userscript manager with a request per card.
 ```
 
-**[L1264](./osu-local-favorites.user.js#L1264)** · src L482
+**[L1609](./osu-local-favorites.user.js#L1609)** · src L482
 
 ```js
 // url -> Promise<boolean stored>
 ```
 
-**[L1291](./osu-local-favorites.user.js#L1291)** · src L509
+**[L1636](./osu-local-favorites.user.js#L1636)** · src L509
 
 ```js
 // Resolves to a URL safe to hand straight to <img src> / <audio src>: a
@@ -1190,7 +1223,7 @@ Not listed here, because they stay in the built file:
 // now - caching should behave the same across browsers/platforms.
 ```
 
-**[L1307](./osu-local-favorites.user.js#L1307)** · src L532
+**[L1652](./osu-local-favorites.user.js#L1652)** · src L532
 
 ```js
 // The blob just changed (first fetch, or a re-fetch after the old
@@ -1199,7 +1232,7 @@ Not listed here, because they stay in the built file:
 // stale content forever.
 ```
 
-**[L1317](./osu-local-favorites.user.js#L1317)** · src L546
+**[L1662](./osu-local-favorites.user.js#L1662)** · src L546
 
 ```js
 // Returns the cached Blob for url when a fresh copy exists (per the current
@@ -1209,14 +1242,14 @@ Not listed here, because they stay in the built file:
 // to assign to an <img>/<audio> src.
 ```
 
-**[L1322](./osu-local-favorites.user.js#L1322)** · src L556
+**[L1667](./osu-local-favorites.user.js#L1667)** · src L556
 
 ```js
 // Remember it so the next play of this song can pick the local copy
 // synchronously, without even this lookup.
 ```
 
-**[L1327](./osu-local-favorites.user.js#L1327)** · src L563
+**[L1672](./osu-local-favorites.user.js#L1672)** · src L563
 
 ```js
 // ── Cache-first source selection ────────────────────────────────────
@@ -1237,13 +1270,13 @@ Not listed here, because they stay in the built file:
 //     so the play() that follows is still a gesture-driven call.
 ```
 
-**[L1328](./osu-local-favorites.user.js#L1328)** · src L580
+**[L1673](./osu-local-favorites.user.js#L1673)** · src L580
 
 ```js
 // url -> in-flight lookup promise
 ```
 
-**[L1330](./osu-local-favorites.user.js#L1330)** · src L582
+**[L1675](./osu-local-favorites.user.js#L1675)** · src L582
 
 ```js
 // One shared read per URL: a prewarm that is still running when the user
@@ -1251,7 +1284,7 @@ Not listed here, because they stay in the built file:
 // stack duplicate IndexedDB reads.
 ```
 
-**[L1343](./osu-local-favorites.user.js#L1343)** · src L598
+**[L1688](./osu-local-favorites.user.js#L1688)** · src L598
 
 ```js
 // Fire-and-forget hydration. Safe to call as often as the UI likes: a URL
@@ -1260,7 +1293,7 @@ Not listed here, because they stay in the built file:
 // prewarming tracks the user has not played holds no Blob alive).
 ```
 
-**[L1350](./osu-local-favorites.user.js#L1350)** · src L609
+**[L1695](./osu-local-favorites.user.js#L1695)** · src L609
 
 ```js
 // Cache-first decision for playback. Resolves to the cached Blob when this
@@ -1268,14 +1301,14 @@ Not listed here, because they stay in the built file:
 // the network source". Synchronous fast path when already hydrated.
 ```
 
-**[L1365](./osu-local-favorites.user.js#L1365)** · src L627
+**[L1710](./osu-local-favorites.user.js#L1710)** · src L627
 
 ```js
 // A timed-out lookup still populates the LRU when it eventually
 // resolves, so the next play of this song decides synchronously.
 ```
 
-**[L1372](./osu-local-favorites.user.js#L1372)** · src L636
+**[L1717](./osu-local-favorites.user.js#L1717)** · src L636
 
 ```js
 // Drops a cached copy entirely - used when the stored bytes turned out to
@@ -1283,7 +1316,7 @@ Not listed here, because they stay in the built file:
 // from the network and caches a fresh copy.
 ```
 
-**[L1387](./osu-local-favorites.user.js#L1387)** · src L654
+**[L1732](./osu-local-favorites.user.js#L1732)** · src L654
 
 ```js
 // ── Progressive ("while streaming") cache writes ────────────────────
@@ -1311,19 +1344,19 @@ Not listed here, because they stay in the built file:
 // one runs outside the page's CORS sandbox).
 ```
 
-**[L1387](./osu-local-favorites.user.js#L1387)** · src L677
+**[L1732](./osu-local-favorites.user.js#L1732)** · src L677
 
 ```js
 // batch partial writes instead of one per network packet
 ```
 
-**[L1388](./osu-local-favorites.user.js#L1388)** · src L678
+**[L1733](./osu-local-favorites.user.js#L1733)** · src L678
 
 ```js
 // url -> { promise, cancel }
 ```
 
-**[L1460](./osu-local-favorites.user.js#L1460)** · src L750
+**[L1805](./osu-local-favorites.user.js#L1805)** · src L750
 
 ```js
 // The GM_ path: one whole-file request, written in a single go. Used when
@@ -1331,21 +1364,21 @@ Not listed here, because they stay in the built file:
 // landed. Any partial chunks are discarded once the full copy is in.
 ```
 
-**[L1464](./osu-local-favorites.user.js#L1464)** · src L757
+**[L1809](./osu-local-favorites.user.js#L1809)** · src L757
 
 ```js
 // Only a committed write may retire the partial chunks or count as
 // cached; on a failed write they are still the best copy there is.
 ```
 
-**[L1477](./osu-local-favorites.user.js#L1477)** · src L772
+**[L1822](./osu-local-favorites.user.js#L1822)** · src L772
 
 ```js
 // Chunks with no validator cannot be trusted to belong to the bytes the
 // server would send now, so start over rather than resume onto them.
 ```
 
-**[L1493](./osu-local-favorites.user.js#L1493)** · src L790
+**[L1838](./osu-local-favorites.user.js#L1838)** · src L790
 
 ```js
 // A 200 while we asked for a range means If-Range failed (the file
@@ -1353,7 +1386,7 @@ Not listed here, because they stay in the built file:
 // so the chunks on disk no longer line up with it.
 ```
 
-**[L1503](./osu-local-favorites.user.js#L1503)** · src L803
+**[L1848](./osu-local-favorites.user.js#L1848)** · src L803
 
 ```js
 // One stored row per flush (~1 MB), not one per network packet: a
@@ -1361,7 +1394,7 @@ Not listed here, because they stay in the built file:
 // and stitched together at the end.
 ```
 
-**[L1524](./osu-local-favorites.user.js#L1524)** · src L827
+**[L1869](./osu-local-favorites.user.js#L1869)** · src L827
 
 ```js
 // A failed batch leaves a hole, and everything after a hole would be
@@ -1369,13 +1402,13 @@ Not listed here, because they stay in the built file:
 // once after making room, and otherwise stop with a clean prefix.
 ```
 
-**[L1535](./osu-local-favorites.user.js#L1535)** · src L841
+**[L1880](./osu-local-favorites.user.js#L1880)** · src L841
 
 ```js
 // keep what already arrived, for a resume later
 ```
 
-**[L1549](./osu-local-favorites.user.js#L1549)** · src L855
+**[L1894](./osu-local-favorites.user.js#L1894)** · src L855
 
 ```js
 // A connection that dies mid-body can end the stream without an error,
@@ -1385,33 +1418,33 @@ Not listed here, because they stay in the built file:
 // received must match it; otherwise the chunks stay for a resume.
 ```
 
-**[L1555](./osu-local-favorites.user.js#L1555)** · src L866
+**[L1900](./osu-local-favorites.user.js#L1900)** · src L866
 
 ```js
 // Chunks are only retired once the assembled copy is really stored.
 ```
 
-**[L1562](./osu-local-favorites.user.js#L1562)** · src L874
+**[L1907](./osu-local-favorites.user.js#L1907)** · src L874
 
 ```js
 // Nothing usable arrived (CORS-blocked, offline, mirror error) and no
 // bytes were persisted - let the caller try the GM_ whole-file path.
 ```
 
-**[L1572](./osu-local-favorites.user.js#L1572)** · src L886
+**[L1917](./osu-local-favorites.user.js#L1917)** · src L886
 
 ```js
 // Already fully cached (this is the track that is playing from the cache):
 // nothing to download, just make sure no half-file chunks are left behind.
 ```
 
-**[L1576](./osu-local-favorites.user.js#L1576)** · src L892
+**[L1921](./osu-local-favorites.user.js#L1921)** · src L892
 
 ```js
 // A stale/expired entry cannot be resumed onto - drop it with its chunks.
 ```
 
-**[L1588](./osu-local-favorites.user.js#L1588)** · src L905
+**[L1933](./osu-local-favorites.user.js#L1933)** · src L905
 
 ```js
 // Starts caching `url` while it is being streamed by the media element.
@@ -1423,13 +1456,13 @@ Not listed here, because they stay in the built file:
 // packet.
 ```
 
-**[L1610](./osu-local-favorites.user.js#L1610)** · src L934
+**[L1955](./osu-local-favorites.user.js#L1955)** · src L934
 
 ```js
 /* already settled */
 ```
 
-**[L1616](./osu-local-favorites.user.js#L1616)** · src L941
+**[L1961](./osu-local-favorites.user.js#L1961)** · src L941
 
 ```js
 // Used only when the Song metadata could not be read. The mirror's
@@ -1440,9 +1473,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/session-state.js`
 
-10 comments · userscript [L1619](./osu-local-favorites.user.js#L1619) - [L1678](./osu-local-favorites.user.js#L1678)
+10 comments · userscript [L1964](./osu-local-favorites.user.js#L1964) - [L2023](./osu-local-favorites.user.js#L2023)
 
-**[L1619](./osu-local-favorites.user.js#L1619)** · src L3
+**[L1964](./osu-local-favorites.user.js#L1964)** · src L3
 
 ```js
 // ═══ Session state: what survives an osu.ppy.sh navigation ═══
@@ -1466,14 +1499,14 @@ Not listed here, because they stay in the built file:
 // favorites payload they cost nothing to persist through the shim.
 ```
 
-**[L1622](./osu-local-favorites.user.js#L1622)** · src L26
+**[L1967](./osu-local-favorites.user.js#L1967)** · src L26
 
 ```js
 // Anything older than this is a different browsing session - reopening a
 // tab hours later should not resurrect stale UI state.
 ```
 
-**[L1625](./osu-local-favorites.user.js#L1625)** · src L31
+**[L1970](./osu-local-favorites.user.js#L1970)** · src L31
 
 ```js
 // ── Panel view state ────────────────────────────────────────────────
@@ -1488,13 +1521,13 @@ Not listed here, because they stay in the built file:
 // panel automatically; the panel itself maintains every other field.
 ```
 
-**[L1639](./osu-local-favorites.user.js#L1639)** · src L56
+**[L1984](./osu-local-favorites.user.js#L1984)** · src L56
 
 ```js
 /* session restore is a nicety, never a requirement */
 ```
 
-**[L1642](./osu-local-favorites.user.js#L1642)** · src L59
+**[L1987](./osu-local-favorites.user.js#L1987)** · src L59
 
 ```js
 // Whether the panel was open when the last osu! page went away. Kept in
@@ -1502,26 +1535,26 @@ Not listed here, because they stay in the built file:
 // stale "open" from hours ago expires together with the rest of the view.
 ```
 
-**[L1647](./osu-local-favorites.user.js#L1647)** · src L67
+**[L1992](./osu-local-favorites.user.js#L1992)** · src L67
 
 ```js
 // ── Playback state ──────────────────────────────────────────────────
 // Shape: { v: 1, at: savedAt, id: "12345", position: 83.2, playing: true }
 ```
 
-**[L1666](./osu-local-favorites.user.js#L1666)** · src L89
+**[L2011](./osu-local-favorites.user.js#L2011)** · src L89
 
 ```js
 /* same nicety rule as above */
 ```
 
-**[L1672](./osu-local-favorites.user.js#L1672)** · src L95
+**[L2017](./osu-local-favorites.user.js#L2017)** · src L95
 
 ```js
 /* ignore */
 ```
 
-**[L1675](./osu-local-favorites.user.js#L1675)** · src L98
+**[L2020](./osu-local-favorites.user.js#L2020)** · src L98
 
 ```js
 // ── pagehide flush ──────────────────────────────────────────────────
@@ -1531,7 +1564,7 @@ Not listed here, because they stay in the built file:
 // synchronous pass guarantees the freshest value is on disk.
 ```
 
-**[L1678](./osu-local-favorites.user.js#L1678)** · src L106
+**[L2023](./osu-local-favorites.user.js#L2023)** · src L106
 
 ```js
 /* never block unload */
@@ -1540,9 +1573,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/media-session.js`
 
-13 comments · userscript [L1683](./osu-local-favorites.user.js#L1683) - [L1834](./osu-local-favorites.user.js#L1834)
+13 comments · userscript [L2028](./osu-local-favorites.user.js#L2028) - [L2179](./osu-local-favorites.user.js#L2179)
 
-**[L1683](./osu-local-favorites.user.js#L1683)** · src L4
+**[L2028](./osu-local-favorites.user.js#L2028)** · src L4
 
 ```js
 // ═══ Media Session ═══
@@ -1559,7 +1592,7 @@ Not listed here, because they stay in the built file:
 // playback control that has nothing to do with the OS widget.
 ```
 
-**[L1688](./osu-local-favorites.user.js#L1688)** · src L22
+**[L2033](./osu-local-favorites.user.js#L2033)** · src L22
 
 ```js
 // osu!'s canonical cover renditions and their real pixel dimensions.
@@ -1570,7 +1603,7 @@ Not listed here, because they stay in the built file:
 // cached URL is still offered, just without a size hint.
 ```
 
-**[L1707](./osu-local-favorites.user.js#L1707)** · src L47
+**[L2052](./osu-local-favorites.user.js#L2052)** · src L47
 
 ```js
 // Returns several renditions rather than one. The previous single-entry
@@ -1578,14 +1611,14 @@ Not listed here, because they stay in the built file:
 // which some devices simply refused to decode and rendered as a blank tile.
 ```
 
-**[L1721](./osu-local-favorites.user.js#L1721)** · src L64
+**[L2066](./osu-local-favorites.user.js#L2066)** · src L64
 
 ```js
 // Host pinning: covers can arrive from an untrusted import (shared
 // Gists); only osu!/ppy.sh artwork is handed to MediaSession.
 ```
 
-**[L1729](./osu-local-favorites.user.js#L1729)** · src L74
+**[L2074](./osu-local-favorites.user.js#L2074)** · src L74
 
 ```js
 // Set metadata only when the track actually changed. The old code rebuilt
@@ -1594,14 +1627,14 @@ Not listed here, because they stay in the built file:
 // artwork and, on some builds, resets the OS widget's seek bar.
 ```
 
-**[L1747](./osu-local-favorites.user.js#L1747)** · src L96
+**[L2092](./osu-local-favorites.user.js#L2092)** · src L96
 
 ```js
 // A rejected MediaMetadata (bad artwork URL, unsupported field) must
 // not leave a stale signature behind, or the next attempt is skipped.
 ```
 
-**[L1759](./osu-local-favorites.user.js#L1759)** · src L110
+**[L2104](./osu-local-favorites.user.js#L2104)** · src L110
 
 ```js
 // Firefox for Android can expose a live/cross-origin stream to the media
@@ -1610,7 +1643,7 @@ Not listed here, because they stay in the built file:
 // in rather than publishing the 00:00-00:00 range shown by some devices.
 ```
 
-**[L1771](./osu-local-favorites.user.js#L1771)** · src L126
+**[L2116](./osu-local-favorites.user.js#L2116)** · src L126
 
 ```js
 // playbackRate must be > 0: the spec rejects 0, which is exactly what a
@@ -1619,14 +1652,14 @@ Not listed here, because they stay in the built file:
 // previous track's position for the rest of the session.
 ```
 
-**[L1776](./osu-local-favorites.user.js#L1776)** · src L135
+**[L2121](./osu-local-favorites.user.js#L2121)** · src L135
 
 ```js
 // Some builds reject position updates while media is transitioning
 // between sources; playback itself is unaffected.
 ```
 
-**[L1783](./osu-local-favorites.user.js#L1783)** · src L144
+**[L2128](./osu-local-favorites.user.js#L2128)** · src L144
 
 ```js
 // Called with no argument, this resets the state. The old code never
@@ -1634,13 +1667,13 @@ Not listed here, because they stay in the built file:
 // last track's elapsed time against its full duration.
 ```
 
-**[L1792](./osu-local-favorites.user.js#L1792)** · src L156
+**[L2137](./osu-local-favorites.user.js#L2137)** · src L156
 
 ```js
 // Unsupported action - the browser tells us by throwing.
 ```
 
-**[L1796](./osu-local-favorites.user.js#L1796)** · src L161
+**[L2141](./osu-local-favorites.user.js#L2141)** · src L161
 
 ```js
 // Previous/next are registered separately from the transport controls
@@ -1649,7 +1682,7 @@ Not listed here, because they stay in the built file:
 // silently do nothing whenever playback was started outside the panel.
 ```
 
-**[L1834](./osu-local-favorites.user.js#L1834)** · src L203
+**[L2179](./osu-local-favorites.user.js#L2179)** · src L203
 
 ```js
 // fastSeek is what the spec asks us to honour for scrub gestures; it
@@ -1659,9 +1692,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/audio-player.js`
 
-43 comments · userscript [L1862](./osu-local-favorites.user.js#L1862) - [L2276](./osu-local-favorites.user.js#L2276)
+47 comments · userscript [L2207](./osu-local-favorites.user.js#L2207) - [L2748](./osu-local-favorites.user.js#L2748)
 
-**[L1862](./osu-local-favorites.user.js#L1862)** · src L16
+**[L2207](./osu-local-favorites.user.js#L2207)** · src L16
 
 ```js
 // ── Cross-page playback session state ──────────────────────────────
@@ -1672,7 +1705,7 @@ Not listed here, because they stay in the built file:
 // on purpose: one throttle window per page, not per audio element.
 ```
 
-**[L1877](./osu-local-favorites.user.js#L1877)** · src L37
+**[L2222](./osu-local-favorites.user.js#L2222)** · src L37
 
 ```js
 // Singleton <audio> element, shared across every card's preview button
@@ -1683,7 +1716,7 @@ Not listed here, because they stay in the built file:
 // stale the moment that panel is closed and reopened.
 ```
 
-**[L1880](./osu-local-favorites.user.js#L1880)** · src L46
+**[L2225](./osu-local-favorites.user.js#L2225)** · src L46
 
 ```js
 // Keep a real media element alive for the lifetime of the page. Using a
@@ -1696,14 +1729,14 @@ Not listed here, because they stay in the built file:
 // below still starts the request immediately from the user gesture.
 ```
 
-**[L1888](./osu-local-favorites.user.js#L1888)** · src L62
+**[L2233](./osu-local-favorites.user.js#L2233)** · src L62
 
 ```js
 // Navigation is the one moment this state actually matters: the next
 // osu! page rebuilds its player from whatever this flush saved.
 ```
 
-**[L1910](./osu-local-favorites.user.js#L1910)** · src L86
+**[L2255](./osu-local-favorites.user.js#L2255)** · src L86
 
 ```js
 // Source URL this track's bytes are cached under (the network URL, not
@@ -1713,7 +1746,7 @@ Not listed here, because they stay in the built file:
 // has the properties before any track is chosen.
 ```
 
-**[L1912](./osu-local-favorites.user.js#L1912)** · src L93
+**[L2257](./osu-local-favorites.user.js#L2257)** · src L93
 
 ```js
 // Cache-first source selection bookkeeping, owned by
@@ -1723,7 +1756,7 @@ Not listed here, because they stay in the built file:
 // button does not act on the previous track's still-assigned src).
 ```
 
-**[L1924](./osu-local-favorites.user.js#L1924)** · src L110
+**[L2269](./osu-local-favorites.user.js#L2269)** · src L110
 
 ```js
 // Kept as a property so the panel (which owns the Now Playing bar) can
@@ -1731,7 +1764,7 @@ Not listed here, because they stay in the built file:
 // importing the media-session module itself.
 ```
 
-**[L1930](./osu-local-favorites.user.js#L1930)** · src L119
+**[L2275](./osu-local-favorites.user.js#L2275)** · src L119
 
 ```js
 // Queue availability can change between tracks (a preview started from
@@ -1740,14 +1773,14 @@ Not listed here, because they stay in the built file:
 // element creation.
 ```
 
-**[L1938](./osu-local-favorites.user.js#L1938)** · src L131
+**[L2283](./osu-local-favorites.user.js#L2283)** · src L131
 
 ```js
 // Freeze the OS widget at the exact paused position rather than
 // whatever it last extrapolated to.
 ```
 
-**[L1941](./osu-local-favorites.user.js#L1941)** · src L136
+**[L2286](./osu-local-favorites.user.js#L2286)** · src L136
 
 ```js
 // Deliberately NOT bound to "timeupdate": that event fires every ~250ms
@@ -1762,7 +1795,7 @@ Not listed here, because they stay in the built file:
 // updates; we only need to call it on real discontinuities.
 ```
 
-**[L1961](./osu-local-favorites.user.js#L1961)** · src L166
+**[L2306](./osu-local-favorites.user.js#L2306)** · src L166
 
 ```js
 // The source has moved off the mirror URL; stop treating a local copy of
@@ -1770,7 +1803,7 @@ Not listed here, because they stay in the built file:
 // the fallback URL from here on.
 ```
 
-**[L1964](./osu-local-favorites.user.js#L1964)** · src L172
+**[L2309](./osu-local-favorites.user.js#L2309)** · src L172
 
 ```js
 // Cache-first for the official preview too: when a fresh local copy
@@ -1783,7 +1816,7 @@ Not listed here, because they stay in the built file:
 // retries from the network once.
 ```
 
-**[L1981](./osu-local-favorites.user.js#L1981)** · src L197
+**[L2326](./osu-local-favorites.user.js#L2326)** · src L197
 
 ```js
 // Source replacement can make Firefox briefly report the failed mirror
@@ -1792,7 +1825,7 @@ Not listed here, because they stay in the built file:
 // selected track can still remove it normally.
 ```
 
-**[L2000](./osu-local-favorites.user.js#L2000)** · src L220
+**[L2345](./osu-local-favorites.user.js#L2345)** · src L220
 
 ```js
 // The fallback can be selected from an asynchronous media error,
@@ -1808,7 +1841,7 @@ Not listed here, because they stay in the built file:
 // makes the same decision, from state that is actually reachable.
 ```
 
-**[L2011](./osu-local-favorites.user.js#L2011)** · src L242
+**[L2356](./osu-local-favorites.user.js#L2356)** · src L242
 
 ```js
 // Container/MP3 duration rounding is normally sub-second. Permit a
@@ -1816,14 +1849,14 @@ Not listed here, because they stay in the built file:
 // mistaken for a full track.
 ```
 
-**[L2017](./osu-local-favorites.user.js#L2017)** · src L251
+**[L2362](./osu-local-favorites.user.js#L2362)** · src L251
 
 ```js
 // Returns true when it has swapped the source, so callers know the
 // metadata they are looking at belongs to a clip being discarded.
 ```
 
-**[L2024](./osu-local-favorites.user.js#L2024)** · src L260
+**[L2369](./osu-local-favorites.user.js#L2369)** · src L260
 
 ```js
 // One handler for everything that has to happen when metadata arrives.
@@ -1834,7 +1867,7 @@ Not listed here, because they stay in the built file:
 // throw away.
 ```
 
-**[L2025](./osu-local-favorites.user.js#L2025)** · src L267
+**[L2370](./osu-local-favorites.user.js#L2370)** · src L267
 
 ```js
 // The mirror endpoint uses a short osu! clip when it has no full
@@ -1842,7 +1875,7 @@ Not listed here, because they stay in the built file:
 // short full song as that fallback.
 ```
 
-**[L2030](./osu-local-favorites.user.js#L2030)** · src L275
+**[L2375](./osu-local-favorites.user.js#L2375)** · src L275
 
 ```js
 // A mirror can be cold, unavailable, or return a response Firefox cannot
@@ -1851,7 +1884,7 @@ Not listed here, because they stay in the built file:
 // newly selected one.
 ```
 
-**[L2033](./osu-local-favorites.user.js#L2033)** · src L282
+**[L2378](./osu-local-favorites.user.js#L2378)** · src L282
 
 ```js
 // A local copy that will not decode (an interrupted write, storage
@@ -1862,14 +1895,14 @@ Not listed here, because they stay in the built file:
 // official preview by the branch below.
 ```
 
-**[L2044](./osu-local-favorites.user.js#L2044)** · src L299
+**[L2389](./osu-local-favorites.user.js#L2389)** · src L299
 
 ```js
 // Not seekable until metadata for the retry is in - fine, it starts
 // from the top.
 ```
 
-**[L2057](./osu-local-favorites.user.js#L2057)** · src L314
+**[L2402](./osu-local-favorites.user.js#L2402)** · src L314
 
 ```js
 // The fallback is normally the raw official URL, but it is a blob: URL
@@ -1877,7 +1910,16 @@ Not listed here, because they stay in the built file:
 // whichever source it actually selected.
 ```
 
-**[L2064](./osu-local-favorites.user.js#L2064)** · src L324
+**[L2409](./osu-local-favorites.user.js#L2409)** · src L324
+
+```js
+// This singleton can dispatch an ended event that was queued by the
+// previous network resource after load() has already installed the
+// cached Blob. The event target is still this element, so verify its
+// current resource really ended before advancing the queue.
+```
+
+**[L2411](./osu-local-favorites.user.js#L2411)** · src L330
 
 ```js
 // Do NOT clearMediaSession() before a loop/auto-next: nulling the
@@ -1890,7 +1932,7 @@ Not listed here, because they stay in the built file:
 // session on the branch below where playback is actually stopping.
 ```
 
-**[L2066](./osu-local-favorites.user.js#L2066)** · src L334
+**[L2413](./osu-local-favorites.user.js#L2413)** · src L340
 
 ```js
 // A rejected play() here (autoplay policy after a long lock-screen
@@ -1898,7 +1940,7 @@ Not listed here, because they stay in the built file:
 // OS widget advertising "playing" for audio that had stopped.
 ```
 
-**[L2085](./osu-local-favorites.user.js#L2085)** · src L356
+**[L2432](./osu-local-favorites.user.js#L2432)** · src L362
 
 ```js
 // Single teardown for "playback has stopped for good" - end of queue, or
@@ -1912,14 +1954,14 @@ Not listed here, because they stay in the built file:
 // guard, which throws if the row was re-rendered while the clip loaded.
 ```
 
-**[L2108](./osu-local-favorites.user.js#L2108)** · src L388
+**[L2455](./osu-local-favorites.user.js#L2455)** · src L394
 
 ```js
 // Drop the now-dead skip handlers too, so the OS widget stops offering
 // next/previous for a queue that no longer exists.
 ```
 
-**[L2110](./osu-local-favorites.user.js#L2110)** · src L392
+**[L2457](./osu-local-favorites.user.js#L2457)** · src L398
 
 ```js
 // Playback ended for good (queue exhausted, or every source failed):
@@ -1927,13 +1969,13 @@ Not listed here, because they stay in the built file:
 // a stale "resume" bar either.
 ```
 
-**[L2113](./osu-local-favorites.user.js#L2113)** · src L398
+**[L2460](./osu-local-favorites.user.js#L2460)** · src L404
 
 ```js
 // Called by the panel when a source fails before any card binding exists.
 ```
 
-**[L2117](./osu-local-favorites.user.js#L2117)** · src L403
+**[L2464](./osu-local-favorites.user.js#L2464)** · src L409
 
 ```js
 // ── Cache-overtake source swap (gapless) ─────────────────────────────
@@ -1960,27 +2002,33 @@ Not listed here, because they stay in the built file:
 // throwaway with no bindings of its own.
 ```
 
-**[L2132](./osu-local-favorites.user.js#L2132)** · src L440
+**[L2468](./osu-local-favorites.user.js#L2468)** · src L435
+
+```js
+// Bind the handoff to this exact playback request. A late cache completion
+// must never replace a track selected after the writer started.
+```
+
+**[L2487](./osu-local-favorites.user.js#L2487)** · src L456
 
 ```js
 // Paused (or ended mid-swap): no sound to bridge. The paused position
 // survives via the seek below; a paused element reloads silently.
 ```
 
-**[L2134](./osu-local-favorites.user.js#L2134)** · src L444
+**[L2491](./osu-local-favorites.user.js#L2491)** · src L462
 
 ```js
-// Ensure metadata can load without requiring play() (Firefox Android
-// creates the element with preload="none").
+// Attach before load so the metadata event cannot race the listener.
 ```
 
-**[L2143](./osu-local-favorites.user.js#L2143)** · src L455
+**[L2500](./osu-local-favorites.user.js#L2500)** · src L472
 
 ```js
 /* unseekable blob - restart from the top */
 ```
 
-**[L2148](./osu-local-favorites.user.js#L2148)** · src L460
+**[L2508](./osu-local-favorites.user.js#L2508)** · src L480
 
 ```js
 // Playing: bridge with a shadow element so the re-src gap is inaudible.
@@ -1990,7 +2038,7 @@ Not listed here, because they stay in the built file:
 // correct position with the blob source, so one tap resumes.
 ```
 
-**[L2154](./osu-local-favorites.user.js#L2154)** · src L471
+**[L2514](./osu-local-favorites.user.js#L2514)** · src L491
 
 ```js
 // The track may change while the swap is in flight. Before the handoff
@@ -2000,21 +2048,35 @@ Not listed here, because they stay in the built file:
 // would otherwise seek the new song to the old song's position).
 ```
 
-**[L2185](./osu-local-favorites.user.js#L2185)** · src L507
+**[L2545](./osu-local-favorites.user.js#L2545)** · src L527
+
+```js
+// load() can suppress the network element's ended event during handoff.
+```
+
+**[L2567](./osu-local-favorites.user.js#L2567)** · src L550
+
+```js
+// Watch the bridge explicitly: load() can cancel the network source's
+// natural ended event while the main element is being replaced.
+```
+
+**[L2568](./osu-local-favorites.user.js#L2568)** · src L553
 
 ```js
 // A shadow error only aborts BEFORE the handoff; afterwards the main
 // element owns playback and the shadow is just a bridge.
 ```
 
-**[L2193](./osu-local-favorites.user.js#L2193)** · src L517
+**[L2581](./osu-local-favorites.user.js#L2581)** · src L568
 
 ```js
-// The watchdog (or a track change) may have aborted while play()
-// was pending: never start the handoff for a settled operation.
+// The requested seek is not complete until "seeked". Starting
+// early can make the bridge play from 0 and roll the main track
+// backwards by the time elapsed since playback began.
 ```
 
-**[L2212](./osu-local-favorites.user.js#L2212)** · src L538
+**[L2621](./osu-local-favorites.user.js#L2621)** · src L611
 
 ```js
 // Shadow is now audible and covering at the live position.
@@ -2023,45 +2085,41 @@ Not listed here, because they stay in the built file:
 // (reading audio.currentTime there restarted the song).
 ```
 
-**[L2232](./osu-local-favorites.user.js#L2232)** · src L562
+**[L2631](./osu-local-favorites.user.js#L2631)** · src L625
 
 ```js
-// Register the "playing" listener BEFORE play(): the event can fire
-// before the promise's fulfillment handler runs, and a listener
-// added there would miss it and leave both players sounding until
-// the fallback timer.
+// Ignore metadata from the old network resource, and never treat the
+// watchdog as proof that the new Blob has metadata ready.
 ```
 
-**[L2250](./osu-local-favorites.user.js#L2250)** · src L584
+**[L2659](./osu-local-favorites.user.js#L2659)** · src L655
 
 ```js
-// play() resolving means the element is sounding: cut the
-// shadow now instead of waiting on the event or a timer.
+// Do not sync to shadow.currentTime here: it can already be
+// behind the main player's clock and cause a second rollback.
 ```
 
-**[L2252](./osu-local-favorites.user.js#L2252)** · src L588
+**[L2668](./osu-local-favorites.user.js#L2668)** · src L666
 
 ```js
-// Play rejected (autoplay stale). The blob source is already
-// staged at the correct position but paused. Pause the cover
-// shadow too so UI (paused) matches reality and one tap resumes.
-// This is strictly better than the old directSwap which left
-// the element paused at 0 with no position restore.
+// Keep the bridge alive if the replacement play() is denied;
+// its ended handler still performs the normal loop/auto-next.
 ```
 
-**[L2258](./osu-local-favorites.user.js#L2258)** · src L599
+**[L2688](./osu-local-favorites.user.js#L2688)** · src L688
 
 ```js
-// Safety net if neither the promise nor the event settles.
+// Never seek backwards to follow a lagging shadow clock.
 ```
 
-**[L2260](./osu-local-favorites.user.js#L2260)** · src L602
+**[L2727](./osu-local-favorites.user.js#L2727)** · src L728
 
 ```js
-// No promise (older browser) - the event or a short timer ends it
+// Leave the shadow running if the main decoder fails to confirm
+// its seek, rather than cutting off the track.
 ```
 
-**[L2276](./osu-local-favorites.user.js#L2276)** · src L620
+**[L2748](./osu-local-favorites.user.js#L2748)** · src L752
 
 ```js
 // Builds the ordered list of download options for a beatmapset. Official
@@ -2074,9 +2132,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/popup-menu.js`
 
-3 comments · userscript [L2279](./osu-local-favorites.user.js#L2279) - [L2313](./osu-local-favorites.user.js#L2313)
+3 comments · userscript [L2751](./osu-local-favorites.user.js#L2751) - [L2785](./osu-local-favorites.user.js#L2785)
 
-**[L2279](./osu-local-favorites.user.js#L2279)** · src L1
+**[L2751](./osu-local-favorites.user.js#L2751)** · src L1
 
 ```js
 // Shared shell for the small floating popovers (download, collections,
@@ -2089,14 +2147,14 @@ Not listed here, because they stay in the built file:
 // anchor. Otherwise { menu, cleanup, show }: fill `menu`, then call show().
 ```
 
-**[L2294](./osu-local-favorites.user.js#L2294)** · src L24
+**[L2766](./osu-local-favorites.user.js#L2766)** · src L24
 
 ```js
 // A scroll *inside* the menu (long genre/tag or collections list) must not
 // close it; only page/panel scrolls that move the anchor away do.
 ```
 
-**[L2313](./osu-local-favorites.user.js#L2313)** · src L45
+**[L2785](./osu-local-favorites.user.js#L2785)** · src L45
 
 ```js
 // Deferred so the click that opened the menu doesn't immediately close it.
@@ -2105,9 +2163,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/download-menu.js`
 
-2 comments · userscript [L2349](./osu-local-favorites.user.js#L2349) - [L2382](./osu-local-favorites.user.js#L2382)
+2 comments · userscript [L2821](./osu-local-favorites.user.js#L2821) - [L2854](./osu-local-favorites.user.js#L2854)
 
-**[L2349](./osu-local-favorites.user.js#L2349)** · src L34
+**[L2821](./osu-local-favorites.user.js#L2821)** · src L34
 
 ```js
 // Shows a small popover of download options (official + enabled mirrors)
@@ -2117,7 +2175,7 @@ Not listed here, because they stay in the built file:
 // scrolls out from under it.
 ```
 
-**[L2382](./osu-local-favorites.user.js#L2382)** · src L73
+**[L2854](./osu-local-favorites.user.js#L2854)** · src L73
 
 ```js
 // ── Genre + Tags term collection ──
@@ -2141,9 +2199,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/genre-filter.js`
 
-4 comments · userscript [L2385](./osu-local-favorites.user.js#L2385) - [L2417](./osu-local-favorites.user.js#L2417)
+4 comments · userscript [L2857](./osu-local-favorites.user.js#L2857) - [L2889](./osu-local-favorites.user.js#L2889)
 
-**[L2385](./osu-local-favorites.user.js#L2385)** · src L1
+**[L2857](./osu-local-favorites.user.js#L2857)** · src L1
 
 ```js
 // ── Genre + tag term extraction ──
@@ -2152,19 +2210,19 @@ Not listed here, because they stay in the built file:
 // what counts as a genre, what counts as a tag, and how a tag is spelled.
 ```
 
-**[L2392](./osu-local-favorites.user.js#L2392)** · src L12
+**[L2864](./osu-local-favorites.user.js#L2864)** · src L12
 
 ```js
 // lowercase key -> { display, count }
 ```
 
-**[L2413](./osu-local-favorites.user.js#L2413)** · src L33
+**[L2885](./osu-local-favorites.user.js#L2885)** · src L33
 
 ```js
 // A term that's ever used as an actual genre value is a genre, not a tag.
 ```
 
-**[L2417](./osu-local-favorites.user.js#L2417)** · src L38
+**[L2889](./osu-local-favorites.user.js#L2889)** · src L38
 
 ```js
 // Whether a favorite matches a given genre/tag filter key (both compared
@@ -2175,9 +2233,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/filter-menu.js`
 
-6 comments · userscript [L2427](./osu-local-favorites.user.js#L2427) - [L2611](./osu-local-favorites.user.js#L2611)
+6 comments · userscript [L2899](./osu-local-favorites.user.js#L2899) - [L3083](./osu-local-favorites.user.js#L3083)
 
-**[L2427](./osu-local-favorites.user.js#L2427)** · src L4
+**[L2899](./osu-local-favorites.user.js#L2899)** · src L4
 
 ```js
 // ── Generic filter popover ──
@@ -2214,7 +2272,7 @@ Not listed here, because they stay in the built file:
 //   onSortSelect(asc) -> called on a sort pick; omitted if sortOptions is
 ```
 
-**[L2429](./osu-local-favorites.user.js#L2429)** · src L39
+**[L2901](./osu-local-favorites.user.js#L2901)** · src L39
 
 ```js
 // Long lists (tags, artists) used to build a DOM row per term on open,
@@ -2222,7 +2280,7 @@ Not listed here, because they stay in the built file:
 // capped; the live filter box (with its own larger cap) reaches the rest.
 ```
 
-**[L2445](./osu-local-favorites.user.js#L2445)** · src L58
+**[L2917](./osu-local-favorites.user.js#L2917)** · src L58
 
 ```js
 // ── Sort row ──
@@ -2232,19 +2290,19 @@ Not listed here, because they stay in the built file:
 // so the two options just swap which one is highlighted.
 ```
 
-**[L2472](./osu-local-favorites.user.js#L2472)** · src L90
+**[L2944](./osu-local-favorites.user.js#L2944)** · src L90
 
 ```js
 // already active
 ```
 
-**[L2542](./osu-local-favorites.user.js#L2542)** · src L160
+**[L3014](./osu-local-favorites.user.js#L3014)** · src L160
 
 ```js
 // Build off-DOM, then attach once - avoids a forced layout per row.
 ```
 
-**[L2611](./osu-local-favorites.user.js#L2611)** · src L230
+**[L3083](./osu-local-favorites.user.js#L3083)** · src L230
 
 ```js
 // Closes whichever filter popover is open, if any. Used when the panel is
@@ -2255,9 +2313,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/filters.js`
 
-7 comments · userscript [L2617](./osu-local-favorites.user.js#L2617) - [L2886](./osu-local-favorites.user.js#L2886)
+7 comments · userscript [L3089](./osu-local-favorites.user.js#L3089) - [L3358](./osu-local-favorites.user.js#L3358)
 
-**[L2617](./osu-local-favorites.user.js#L2617)** · src L4
+**[L3089](./osu-local-favorites.user.js#L3089)** · src L4
 
 ```js
 // ── Toolbar filter categories ──
@@ -2275,7 +2333,7 @@ Not listed here, because they stay in the built file:
 // row in ui/main-panel.js.
 ```
 
-**[L2619](./osu-local-favorites.user.js#L2619)** · src L20
+**[L3091](./osu-local-favorites.user.js#L3091)** · src L20
 
 ```js
 // Date terms are deliberately cumulative ranges rather than disjoint
@@ -2283,7 +2341,7 @@ Not listed here, because they stay in the built file:
 // is how anyone reads a date filter. Counts follow the same rule.
 ```
 
-**[L2660](./osu-local-favorites.user.js#L2660)** · src L64
+**[L3132](./osu-local-favorites.user.js#L3132)** · src L64
 
 ```js
 // Title has no natural taxonomy, so it filters by first character - the
@@ -2291,7 +2349,7 @@ Not listed here, because they stay in the built file:
 // on osu!) collapse into one "Other" row rather than being dropped.
 ```
 
-**[L2723](./osu-local-favorites.user.js#L2723)** · src L130
+**[L3195](./osu-local-favorites.user.js#L3195)** · src L130
 
 ```js
 // osu!'s own ranking states, in the order the website presents them rather
@@ -2299,7 +2357,7 @@ Not listed here, because they stay in the built file:
 // is harder to use than a fixed one.
 ```
 
-**[L2778](./osu-local-favorites.user.js#L2778)** · src L188
+**[L3250](./osu-local-favorites.user.js#L3250)** · src L188
 
 ```js
 // A category with `sortField` set also drives the main list's ordering, and
@@ -2312,14 +2370,14 @@ Not listed here, because they stay in the built file:
 // stays filter-only.
 ```
 
-**[L2862](./osu-local-favorites.user.js#L2862)** · src L280
+**[L3334](./osu-local-favorites.user.js#L3334)** · src L280
 
 ```js
 // Flattening the state once per render, rather than per favorite, keeps a
 // 500-row rebuild from re-deriving the same include/exclude lists 500 times.
 ```
 
-**[L2886](./osu-local-favorites.user.js#L2886)** · src L306
+**[L3358](./osu-local-favorites.user.js#L3358)** · src L306
 
 ```js
 // Convenience wrapper for the popover: hands each category the current
@@ -2329,9 +2387,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/collections-menu.js`
 
-1 comments · userscript [L3003](./osu-local-favorites.user.js#L3003) - [L3003](./osu-local-favorites.user.js#L3003)
+1 comments · userscript [L3475](./osu-local-favorites.user.js#L3475) - [L3475](./osu-local-favorites.user.js#L3475)
 
-**[L3003](./osu-local-favorites.user.js#L3003)** · src L117
+**[L3475](./osu-local-favorites.user.js#L3475)** · src L117
 
 ```js
 // ── Per-card "add to collection" popover ──
@@ -2342,40 +2400,40 @@ Not listed here, because they stay in the built file:
 
 ## `src/api/gist-backup.js`
 
-11 comments · userscript [L3087](./osu-local-favorites.user.js#L3087) - [L3209](./osu-local-favorites.user.js#L3209)
+11 comments · userscript [L3559](./osu-local-favorites.user.js#L3559) - [L3692](./osu-local-favorites.user.js#L3692)
 
-**[L3087](./osu-local-favorites.user.js#L3087)** · src L3
+**[L3559](./osu-local-favorites.user.js#L3559)** · src L4
 
 ```js
 // ═══ GitHub Gist Backup ═══
 ```
 
-**[L3089](./osu-local-favorites.user.js#L3089)** · src L6
+**[L3561](./osu-local-favorites.user.js#L3561)** · src L7
 
 ```js
 // ── osu! API v2 (OAuth2 authorization-code) storage keys ──
 ```
 
-**[L3091](./osu-local-favorites.user.js#L3091)** · src L9
+**[L3563](./osu-local-favorites.user.js#L3563)** · src L10
 
 ```js
 // {access,refresh,expires_at}
 ```
 
-**[L3094](./osu-local-favorites.user.js#L3094)** · src L12
+**[L3566](./osu-local-favorites.user.js#L3566)** · src L13
 
 ```js
 // The redirect URI users must register on their osu! OAuth application.
-// Must match EXACTLY (scheme/host/path, no trailing slash).
+// Must match EXACTLY, including the trailing slash.
 ```
 
-**[L3099](./osu-local-favorites.user.js#L3099)** · src L19
+**[L3571](./osu-local-favorites.user.js#L3571)** · src L20
 
 ```js
 // "private" | "public"
 ```
 
-**[L3142](./osu-local-favorites.user.js#L3142)** · src L62
+**[L3614](./osu-local-favorites.user.js#L3614)** · src L63
 
 ```js
 // Looks for a gist already containing our backup filename - lets a
@@ -2383,7 +2441,7 @@ Not listed here, because they stay in the built file:
 // silently creating a duplicate.
 ```
 
-**[L3149](./osu-local-favorites.user.js#L3149)** · src L72
+**[L3621](./osu-local-favorites.user.js#L3621)** · src L73
 
 ```js
 // GitHub reports each gist's real visibility as a boolean `public` on the
@@ -2392,14 +2450,14 @@ Not listed here, because they stay in the built file:
 // for a linked gist, and only decides visibility for a gist not yet created.
 ```
 
-**[L3154](./osu-local-favorites.user.js#L3154)** · src L81
+**[L3626](./osu-local-favorites.user.js#L3626)** · src L82
 
 ```js
 // Links a gist as the backup target and adopts its real visibility, so the
 // Settings toggle shows what the gist actually is instead of a default.
 ```
 
-**[L3163](./osu-local-favorites.user.js#L3163)** · src L92
+**[L3635](./osu-local-favorites.user.js#L3635)** · src L93
 
 ```js
 // Asks GitHub what a linked gist really is, and syncs the stored setting to
@@ -2408,14 +2466,14 @@ Not listed here, because they stay in the built file:
 // the setting alone rather than guess.
 ```
 
-**[L3185](./osu-local-favorites.user.js#L3185)** · src L118
+**[L3657](./osu-local-favorites.user.js#L3657)** · src L119
 
 ```js
 // Fetches and parses the backup file from a gist. Falls back to raw_url
 // when GitHub truncates large file content in the API response.
 ```
 
-**[L3209](./osu-local-favorites.user.js#L3209)** · src L144
+**[L3692](./osu-local-favorites.user.js#L3692)** · src L156
 
 ```js
 // Pulls a gist id out of either a raw id or a pasted gist URL
@@ -2425,9 +2483,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/api/rate-pool.js`
 
-28 comments · userscript [L3218](./osu-local-favorites.user.js#L3218) - [L3369](./osu-local-favorites.user.js#L3369)
+28 comments · userscript [L3701](./osu-local-favorites.user.js#L3701) - [L3852](./osu-local-favorites.user.js#L3852)
 
-**[L3218](./osu-local-favorites.user.js#L3218)** · src L3
+**[L3701](./osu-local-favorites.user.js#L3701)** · src L3
 
 ```js
 // ═══ Cross-page request gate (leader-elected) ═══
@@ -2456,7 +2514,7 @@ Not listed here, because they stay in the built file:
 // deduplicated per-page already (osu-api.js _osuApiRefreshInFlight).
 ```
 
-**[L3220](./osu-local-favorites.user.js#L3220)** · src L30
+**[L3703](./osu-local-favorites.user.js#L3703)** · src L30
 
 ```js
 // A leader that navigated away mid-request never replies; the follower
@@ -2464,7 +2522,7 @@ Not listed here, because they stay in the built file:
 // may legitimately be waiting out a Retry-After of many seconds.
 ```
 
-**[L3222](./osu-local-favorites.user.js#L3222)** · src L35
+**[L3705](./osu-local-favorites.user.js#L3705)** · src L35
 
 ```js
 // Short fuse for a follower that has not yet heard any leader. It must
@@ -2474,25 +2532,25 @@ Not listed here, because they stay in the built file:
 // duplicating the request the leader is already pacing.
 ```
 
-**[L3226](./osu-local-favorites.user.js#L3226)** · src L44
+**[L3709](./osu-local-favorites.user.js#L3709)** · src L44
 
 ```js
 // request id -> { resolve, reject, timer } for follower-side calls in flight.
 ```
 
-**[L3227](./osu-local-favorites.user.js#L3227)** · src L46
+**[L3710](./osu-local-favorites.user.js#L3710)** · src L46
 
 ```js
 // Only one leader-side executor is needed; see registerLeaderExecutor().
 ```
 
-**[L3235](./osu-local-favorites.user.js#L3235)** · src L55
+**[L3718](./osu-local-favorites.user.js#L3718)** · src L55
 
 ```js
 // Node: don't hold the process open
 ```
 
-**[L3246](./osu-local-favorites.user.js#L3246)** · src L66
+**[L3729](./osu-local-favorites.user.js#L3729)** · src L66
 
 ```js
 // Follower request: only the leader answers. A stale page that lost the
@@ -2500,19 +2558,19 @@ Not listed here, because they stay in the built file:
 // which is only registered while actually holding the lock.
 ```
 
-**[L3255](./osu-local-favorites.user.js#L3255)** · src L78
+**[L3738](./osu-local-favorites.user.js#L3738)** · src L78
 
 ```js
 /* channel died - follower times out and retries locally */
 ```
 
-**[L3271](./osu-local-favorites.user.js#L3271)** · src L94
+**[L3754](./osu-local-favorites.user.js#L3754)** · src L94
 
 ```js
 // not ours
 ```
 
-**[L3283](./osu-local-favorites.user.js#L3283)** · src L106
+**[L3766](./osu-local-favorites.user.js#L3766)** · src L106
 
 ```js
 // A leader announced itself. Followers stop dispatching locally and
@@ -2521,14 +2579,14 @@ Not listed here, because they stay in the built file:
 // one RPC timeout before this page falls back to local dispatch.
 ```
 
-**[L3287](./osu-local-favorites.user.js#L3287)** · src L114
+**[L3770](./osu-local-favorites.user.js#L3770)** · src L114
 
 ```js
 // Stable per-page id so replies are routed to exactly the page that asked
 // and hello announcements can be attributed.
 ```
 
-**[L3290](./osu-local-favorites.user.js#L3290)** · src L119
+**[L3773](./osu-local-favorites.user.js#L3773)** · src L119
 
 ```js
 // ── Election ────────────────────────────────────────────────────────
@@ -2541,19 +2599,19 @@ Not listed here, because they stay in the built file:
 // timeout suggests the leader vanished.
 ```
 
-**[L3297](./osu-local-favorites.user.js#L3297)** · src L134
+**[L3780](./osu-local-favorites.user.js#L3780)** · src L134
 
 ```js
 // requestViaPool() must not attach a second copy
 ```
 
-**[L3303](./osu-local-favorites.user.js#L3303)** · src L140
+**[L3786](./osu-local-favorites.user.js#L3786)** · src L140
 
 ```js
 // someone else leads; stay a follower
 ```
 
-**[L3307](./osu-local-favorites.user.js#L3307)** · src L144
+**[L3790](./osu-local-favorites.user.js#L3790)** · src L144
 
 ```js
 // The callback's returned promise is what actually holds the lock;
@@ -2561,39 +2619,39 @@ Not listed here, because they stay in the built file:
 // close), at which point the browser auto-releases it.
 ```
 
-**[L3309](./osu-local-favorites.user.js#L3309)** · src L149
+**[L3792](./osu-local-favorites.user.js#L3792)** · src L149
 
 ```js
 /* lock manager hiccup: stay a follower, local dispatch still works */
 ```
 
-**[L3310](./osu-local-favorites.user.js#L3310)** · src L150
+**[L3793](./osu-local-favorites.user.js#L3793)** · src L150
 
 ```js
 /* same */
 ```
 
-**[L3313](./osu-local-favorites.user.js#L3313)** · src L153
+**[L3796](./osu-local-favorites.user.js#L3796)** · src L153
 
 ```js
 // A follower that gave up on the leader may retry the election: the old
 // leader's lock might have been released by now (its page navigated away).
 ```
 
-**[L3317](./osu-local-favorites.user.js#L3317)** · src L159
+**[L3800](./osu-local-favorites.user.js#L3800)** · src L159
 
 ```js
 // Re-arm the once-per-page election guard.
 ```
 
-**[L3318](./osu-local-favorites.user.js#L3318)** · src L161
+**[L3801](./osu-local-favorites.user.js#L3801)** · src L161
 
 ```js
 // If some other page already took over, its reply wins; ours is harmless
 // because ifAvailable makes us a no-op follower when the lock is held.
 ```
 
-**[L3323](./osu-local-favorites.user.js#L3323)** · src L168
+**[L3806](./osu-local-favorites.user.js#L3806)** · src L168
 
 ```js
 // ── Follower-side call ─────────────────────────────────────────────
@@ -2605,13 +2663,13 @@ Not listed here, because they stay in the built file:
 // instead of double-dispatching into a window the server just rejected.
 ```
 
-**[L3324](./osu-local-favorites.user.js#L3324)** · src L176
+**[L3807](./osu-local-favorites.user.js#L3807)** · src L176
 
 ```js
 // leaders serve themselves
 ```
 
-**[L3331](./osu-local-favorites.user.js#L3331)** · src L183
+**[L3814](./osu-local-favorites.user.js#L3814)** · src L183
 
 ```js
 // A page that just loaded has not heard the leader's last
@@ -2623,14 +2681,14 @@ Not listed here, because they stay in the built file:
 // leader from the first announce that does arrive.
 ```
 
-**[L3340](./osu-local-favorites.user.js#L3340)** · src L199
+**[L3823](./osu-local-favorites.user.js#L3823)** · src L199
 
 ```js
 // Leader died or hung: let this page dispatch locally, and try to
 // take the now-vacant leadership.
 ```
 
-**[L3359](./osu-local-favorites.user.js#L3359)** · src L220
+**[L3842](./osu-local-favorites.user.js#L3842)** · src L220
 
 ```js
 // Called by osu-api.js on every gate completion: tells followers who the
@@ -2639,13 +2697,13 @@ Not listed here, because they stay in the built file:
 // is - it just decides whether a follower tries RPC or dispatches locally.)
 ```
 
-**[L3364](./osu-local-favorites.user.js#L3364)** · src L229
+**[L3847](./osu-local-favorites.user.js#L3847)** · src L229
 
 ```js
 /* followers will dispatch locally until the next hello */
 ```
 
-**[L3367](./osu-local-favorites.user.js#L3367)** · src L232
+**[L3850](./osu-local-favorites.user.js#L3850)** · src L232
 
 ```js
 // ── osu-api.js integration seam ─────────────────────────────────────
@@ -2654,7 +2712,7 @@ Not listed here, because they stay in the built file:
 // wires the whole election; it is safe to call on every osu! page load.
 ```
 
-**[L3369](./osu-local-favorites.user.js#L3369)** · src L238
+**[L3852](./osu-local-favorites.user.js#L3852)** · src L238
 
 ```js
 // Followers learn the current leader from its next announceLeadership()
@@ -2665,35 +2723,35 @@ Not listed here, because they stay in the built file:
 
 ## `src/api/osu-api.js`
 
-61 comments · userscript [L3372](./osu-local-favorites.user.js#L3372) - [L3756](./osu-local-favorites.user.js#L3756)
+61 comments · userscript [L3855](./osu-local-favorites.user.js#L3855) - [L4292](./osu-local-favorites.user.js#L4292)
 
-**[L3372](./osu-local-favorites.user.js#L3372)** · src L9
+**[L3855](./osu-local-favorites.user.js#L3855)** · src L9
 
 ```js
 // ═══ osu! API v2 - OAuth2 authorization-code flow ═══
 // Same mechanism standard osu! extensions use: the user creates an OAuth
 // application on their osu! account settings (new OAuth app), enters its
 // Client ID + Client Secret in LOF's settings, and registers exactly
-// https://osu.ppy.sh/home as the callback URL. The script
+// https://osu.ppy.sh/ as the callback URL. The script
 // then drives the full flow itself:
 //   1. osuApiStartAuth()      → navigates to /oauth/authorize with a random state
-//   2. osu! redirects back to /home?code=…&state=…
+//   2. osu! redirects back to /?code=…&state=…
 //   3. osuApiHandleOAuthCallback() (runs at document-start) exchanges the
-//      code at /oauth/token, stores access+refresh tokens and wipes the
-//      query string so the user never sees osu!'s 404 page.
+//      code at /oauth/token, stores access+refresh tokens and removes the
+//      OAuth parameters before osu!'s page scripts run.
 //   4. osuApiGetToken() transparently refreshes via refresh_token grant.
 //
 // All token traffic is same-origin (https://osu.ppy.sh → itself), so plain
 // fetch() works - no GM_xmlhttpRequest / CORS involved.
 ```
 
-**[L3385](./osu-local-favorites.user.js#L3385)** · src L38
+**[L3869](./osu-local-favorites.user.js#L3869)** · src L39
 
 ```js
-// Random state guards against CSRF on the callback.
+// Use cryptographic randomness for the OAuth CSRF token.
 ```
 
-**[L3394](./osu-local-favorites.user.js#L3394)** · src L48
+**[L3884](./osu-local-favorites.user.js#L3884)** · src L55
 
 ```js
 // osu! answers /oauth/authorize with 401 (rendered as a plain browser
@@ -2703,14 +2761,14 @@ Not listed here, because they stay in the built file:
 // of leaving them on an opaque error page.
 ```
 
-**[L3412](./osu-local-favorites.user.js#L3412)** · src L71
+**[L3902](./osu-local-favorites.user.js#L3902)** · src L78
 
 ```js
 // Pre-flight itself failed (offline etc.) - still attempt the redirect,
 // the browser will surface its own error.
 ```
 
-**[L3417](./osu-local-favorites.user.js#L3417)** · src L78
+**[L3907](./osu-local-favorites.user.js#L3907)** · src L85
 
 ```js
 // osu! documents this endpoint as application/x-www-form-urlencoded. A
@@ -2718,13 +2776,20 @@ Not listed here, because they stay in the built file:
 // user successfully approves the app.
 ```
 
-**[L3446](./osu-local-favorites.user.js#L3446)** · src L110
+**[L3933](./osu-local-favorites.user.js#L3933)** · src L114
+
+```js
+// Verify the new bearer token against an uncached identity endpoint. A
+// successful token response alone does not prove that the API accepts it.
+```
+
+**[L3955](./osu-local-favorites.user.js#L3955)** · src L138
 
 ```js
 // refresh 1 min early
 ```
 
-**[L3450](./osu-local-favorites.user.js#L3450)** · src L114
+**[L3959](./osu-local-favorites.user.js#L3959)** · src L142
 
 ```js
 // Returns a Promise<string> with a valid access token. Refreshes (and
@@ -2732,13 +2797,13 @@ Not listed here, because they stay in the built file:
 // or when both access and refresh tokens are dead.
 ```
 
-**[L3457](./osu-local-favorites.user.js#L3457)** · src L124
+**[L3966](./osu-local-favorites.user.js#L3966)** · src L152
 
 ```js
 // Deduplicate concurrent refreshes
 ```
 
-**[L3458](./osu-local-favorites.user.js#L3458)** · src L126
+**[L3967](./osu-local-favorites.user.js#L3967)** · src L154
 
 ```js
 // Per osu! docs: the refresh grant is also form-urlencoded and re-states
@@ -2747,13 +2812,14 @@ Not listed here, because they stay in the built file:
 // normalization surprises.
 ```
 
-**[L3468](./osu-local-favorites.user.js#L3468)** · src L140
+**[L3977](./osu-local-favorites.user.js#L3977)** · src L168
 
 ```js
-// Refresh dead → force a clean reconnect
+// Discard credentials only when osu! rejects them. Network/server
+// failures are transient; keep the refresh token for the next try.
 ```
 
-**[L3476](./osu-local-favorites.user.js#L3476)** · src L149
+**[L3985](./osu-local-favorites.user.js#L3985)** · src L178
 
 ```js
 // ── Rate limiting / queuing (per https://osu.ppy.sh/docs/index.html) ──
@@ -2775,55 +2841,55 @@ Not listed here, because they stay in the built file:
 // are rare.
 ```
 
-**[L3476](./osu-local-favorites.user.js#L3476)** · src L166
+**[L3985](./osu-local-favorites.user.js#L3985)** · src L195
 
 ```js
 // ≥1s between requests
 ```
 
-**[L3477](./osu-local-favorites.user.js#L3477)** · src L167
+**[L3986](./osu-local-favorites.user.js#L3986)** · src L196
 
 ```js
 // serializes request pacing (per page)
 ```
 
-**[L3478](./osu-local-favorites.user.js#L3478)** · src L168
+**[L3987](./osu-local-favorites.user.js#L3987)** · src L197
 
 ```js
 // absolute ts while server says wait (this page)
 ```
 
-**[L3479](./osu-local-favorites.user.js#L3479)** · src L169
+**[L3988](./osu-local-favorites.user.js#L3988)** · src L198
 
 ```js
 // grows exponentially on repeat 429s (this page)
 ```
 
-**[L3480](./osu-local-favorites.user.js#L3480)** · src L170
+**[L3989](./osu-local-favorites.user.js#L3989)** · src L199
 
 ```js
 // { v:1, entries:{ path:{d,c} } }
 ```
 
-**[L3481](./osu-local-favorites.user.js#L3481)** · src L171
+**[L3990](./osu-local-favorites.user.js#L3990)** · src L200
 
 ```js
 // { until, backoff }
 ```
 
-**[L3482](./osu-local-favorites.user.js#L3482)** · src L172
+**[L3991](./osu-local-favorites.user.js#L3991)** · src L201
 
 ```js
 // entries persisted in GM storage
 ```
 
-**[L3483](./osu-local-favorites.user.js#L3483)** · src L173
+**[L3992](./osu-local-favorites.user.js#L3992)** · src L202
 
 ```js
 // manager storage safety valve
 ```
 
-**[L3485](./osu-local-favorites.user.js#L3485)** · src L175
+**[L3994](./osu-local-favorites.user.js#L3994)** · src L204
 
 ```js
 // In-memory mirror of the shared cache (read-through; no per-request GM read).
@@ -2831,13 +2897,13 @@ Not listed here, because they stay in the built file:
 // memory only; the store carries the newest shared entries up to its cap.
 ```
 
-**[L3485](./osu-local-favorites.user.js#L3485)** · src L178
+**[L3994](./osu-local-favorites.user.js#L3994)** · src L207
 
 ```js
 // path → { d, c }
 ```
 
-**[L3487](./osu-local-favorites.user.js#L3487)** · src L180
+**[L3996](./osu-local-favorites.user.js#L3996)** · src L209
 
 ```js
 // Pre-encoded copies of the entries destined for GM storage (path →
@@ -2845,20 +2911,20 @@ Not listed here, because they stay in the built file:
 // flush, so the throttled flush never re-serializes payloads.
 ```
 
-**[L3488](./osu-local-favorites.user.js#L3488)** · src L184
+**[L3997](./osu-local-favorites.user.js#L3997)** · src L213
 
 ```js
 // Throttle for persisting the shared cache: entries land in GM storage at
 // most once per second (flush coalesces everything since the last write).
 ```
 
-**[L3490](./osu-local-favorites.user.js#L3490)** · src L188
+**[L3999](./osu-local-favorites.user.js#L3999)** · src L217
 
 ```js
 // ── Shared 429 backoff state (read/write helpers) ──
 ```
 
-**[L3500](./osu-local-favorites.user.js#L3500)** · src L199
+**[L4009](./osu-local-favorites.user.js#L4009)** · src L228
 
 ```js
 // Writes are timestamp-compared so a late write from a tab that saw an
@@ -2868,19 +2934,19 @@ Not listed here, because they stay in the built file:
 // races a fresh 429 from another page costs at most one extra 429 there.
 ```
 
-**[L3503](./osu-local-favorites.user.js#L3503)** · src L207
+**[L4012](./osu-local-favorites.user.js#L4012)** · src L236
 
 ```js
 // stale writer - keep the newer state
 ```
 
-**[L3505](./osu-local-favorites.user.js#L3505)** · src L209
+**[L4014](./osu-local-favorites.user.js#L4014)** · src L238
 
 ```js
 /* pacing degrades to local-only, which is fine */
 ```
 
-**[L3508](./osu-local-favorites.user.js#L3508)** · src L212
+**[L4017](./osu-local-favorites.user.js#L4017)** · src L241
 
 ```js
 // Flush anything still pending when the page goes away - the 1s throttle
@@ -2890,7 +2956,7 @@ Not listed here, because they stay in the built file:
 // for this handler: it only runs after the module has fully evaluated.
 ```
 
-**[L3518](./osu-local-favorites.user.js#L3518)** · src L227
+**[L4027](./osu-local-favorites.user.js#L4027)** · src L256
 
 ```js
 // Serializes every API call through one queue with ≥OSU_API_MIN_GAP_MS
@@ -2900,14 +2966,14 @@ Not listed here, because they stay in the built file:
 // (see the Stage 1 note above).
 ```
 
-**[L3534](./osu-local-favorites.user.js#L3534)** · src L248
+**[L4043](./osu-local-favorites.user.js#L4043)** · src L277
 
 ```js
 // Exported for the cross-page smoke test; production callers go through
 // osuApiFetchBeatmapset and the enrichment paths.
 ```
 
-**[L3536](./osu-local-favorites.user.js#L3536)** · src L252
+**[L4045](./osu-local-favorites.user.js#L4045)** · src L281
 
 ```js
 // Docs good-practice #4: cache retrieved data and reuse it. Memory first,
@@ -2915,7 +2981,7 @@ Not listed here, because they stay in the built file:
 // page already fetched is served locally with no request at all.
 ```
 
-**[L3545](./osu-local-favorites.user.js#L3545)** · src L264
+**[L4054](./osu-local-favorites.user.js#L4054)** · src L293
 
 ```js
 // Honor the server's Retry-After, then apply exponential backoff
@@ -2923,13 +2989,13 @@ Not listed here, because they stay in the built file:
 // storage so every other osu.ppy.sh page throttles too.
 ```
 
-**[L3552](./osu-local-favorites.user.js#L3552)** · src L274
+**[L4061](./osu-local-favorites.user.js#L4061)** · src L303
 
 ```js
 // successful window - reset backoff
 ```
 
-**[L3553](./osu-local-favorites.user.js#L3553)** · src L275
+**[L4062](./osu-local-favorites.user.js#L4062)** · src L304
 
 ```js
 // A success after the shared backoff window has expired also clears
@@ -2938,14 +3004,14 @@ Not listed here, because they stay in the built file:
 // another page is never erased by this page's success.
 ```
 
-**[L3558](./osu-local-favorites.user.js#L3558)** · src L284
+**[L4067](./osu-local-favorites.user.js#L4067)** · src L313
 
 ```js
-// Access token died early (revoked/password change): drop cached
-// token so the next osuApiGetToken() refreshes, then retry once.
+// Access token died early: expire it while preserving the refresh
+// token, then let osuApiGetToken() exchange that refresh token.
 ```
 
-**[L3569](./osu-local-favorites.user.js#L3569)** · src L297
+**[L4083](./osu-local-favorites.user.js#L4083)** · src L331
 
 ```js
 // The full gated pipeline (shared-cache write, 429 backoff, retry) in
@@ -2955,19 +3021,19 @@ Not listed here, because they stay in the built file:
 // into one. See api/rate-pool.js for the election and failure rules.
 ```
 
-**[L3570](./osu-local-favorites.user.js#L3570)** · src L303
+**[L4084](./osu-local-favorites.user.js#L4084)** · src L337
 
 ```js
 // One transparent retry after a rate-limit wait has elapsed.
 ```
 
-**[L3579](./osu-local-favorites.user.js#L3579)** · src L313
+**[L4093](./osu-local-favorites.user.js#L4093)** · src L347
 
 ```js
 // followers learn who leads from every completion
 ```
 
-**[L3582](./osu-local-favorites.user.js#L3582)** · src L316
+**[L4096](./osu-local-favorites.user.js#L4096)** · src L350
 
 ```js
 // Last-resort: a network failure after a cache miss may still find a
@@ -2977,7 +3043,7 @@ Not listed here, because they stay in the built file:
 // beats a hard error; the next successful pass overwrites it.
 ```
 
-**[L3590](./osu-local-favorites.user.js#L3590)** · src L329
+**[L4104](./osu-local-favorites.user.js#L4104)** · src L363
 
 ```js
 // Follower first: when another page leads, route through it. Resolves
@@ -2986,14 +3052,14 @@ Not listed here, because they stay in the built file:
 // with a silent duplicate dispatch.
 ```
 
-**[L3592](./osu-local-favorites.user.js#L3592)** · src L335
+**[L4106](./osu-local-favorites.user.js#L4106)** · src L369
 
 ```js
 // The leader's window is in the shared store; the same retry-after
 // wait applies locally.
 ```
 
-**[L3602](./osu-local-favorites.user.js#L3602)** · src L347
+**[L4116](./osu-local-favorites.user.js#L4116)** · src L381
 
 ```js
 // One pool registration per page: this page offers itself as the leader
@@ -3002,7 +3068,7 @@ Not listed here, because they stay in the built file:
 // environment because every primitive degrades to local dispatch.
 ```
 
-**[L3604](./osu-local-favorites.user.js#L3604)** · src L353
+**[L4118](./osu-local-favorites.user.js#L4118)** · src L387
 
 ```js
 // A past-TTL copy straight from the shared store, bypassing freshness
@@ -3010,13 +3076,13 @@ Not listed here, because they stay in the built file:
 // data beats an error for read-only lookups.
 ```
 
-**[L3619](./osu-local-favorites.user.js#L3619)** · src L371
+**[L4133](./osu-local-favorites.user.js#L4133)** · src L405
 
 ```js
 // Evict oldest inserted entry
 ```
 
-**[L3623](./osu-local-favorites.user.js#L3623)** · src L376
+**[L4137](./osu-local-favorites.user.js#L4137)** · src L410
 
 ```js
 // Shared-cache side: encode once (the stringified payload is what GM
@@ -3025,19 +3091,19 @@ Not listed here, because they stay in the built file:
 // are stored as strings, so flushes never re-serialize the whole store.
 ```
 
-**[L3627](./osu-local-favorites.user.js#L3627)** · src L384
+**[L4141](./osu-local-favorites.user.js#L4141)** · src L418
 
 ```js
 // Drop the oldest-encoded entry; it remains in the in-memory cache.
 ```
 
-**[L3632](./osu-local-favorites.user.js#L3632)** · src L390
+**[L4146](./osu-local-favorites.user.js#L4146)** · src L424
 
 ```js
 /* unencodable response - memory-only caching for it */
 ```
 
-**[L3635](./osu-local-favorites.user.js#L3635)** · src L393
+**[L4149](./osu-local-favorites.user.js#L4149)** · src L427
 
 ```js
 // ── Shared response cache storage ──
@@ -3050,26 +3116,26 @@ Not listed here, because they stay in the built file:
 // entries is always benign - the worst case is one duplicate request.
 ```
 
-**[L3635](./osu-local-favorites.user.js#L3635)** · src L401
+**[L4149](./osu-local-favorites.user.js#L4149)** · src L435
 
 ```js
 // { raw, at } - parsed store, short TTL
 ```
 
-**[L3658](./osu-local-favorites.user.js#L3658)** · src L424
+**[L4172](./osu-local-favorites.user.js#L4172)** · src L458
 
 ```js
 // Merge with what this page last knew from the store so entries written
 // by another page (and not superseded locally) survive the rewrite.
 ```
 
-**[L3668](./osu-local-favorites.user.js#L3668)** · src L436
+**[L4182](./osu-local-favorites.user.js#L4182)** · src L470
 
 ```js
 /* a failed shared write only costs cross-tab hits */
 ```
 
-**[L3671](./osu-local-favorites.user.js#L3671)** · src L439
+**[L4185](./osu-local-favorites.user.js#L4185)** · src L473
 
 ```js
 // Synchronous read path for osuApiGet: memory first, then one hydrate from
@@ -3077,33 +3143,28 @@ Not listed here, because they stay in the built file:
 // misses costs at most one GM read per 2s, not one per miss).
 ```
 
-**[L3685](./osu-local-favorites.user.js#L3685)** · src L456
+**[L4199](./osu-local-favorites.user.js#L4199)** · src L490
 
 ```js
 // corrupt entry - treat as a miss, network refetches
 ```
 
-**[L3695](./osu-local-favorites.user.js#L3695)** · src L466
+**[L4209](./osu-local-favorites.user.js#L4209)** · src L500
 
 ```js
-// Runs once at document-start. If we're back on osu.ppy.sh with ?code= &
-// ?state= from our own authorize redirect, exchange the code before osu!
-// renders its 404 page, then rewrite the URL clean.
+// Runs at document-start on the registered homepage callback. Exchange the
+// code before osu!'s application scripts can inspect or rewrite the query.
 ```
 
-**[L3703](./osu-local-favorites.user.js#L3703)** · src L477
+**[L4252](./osu-local-favorites.user.js#L4252)** · src L545
 
 ```js
-// hide ?code=… immediately
+// @run-at document-start is intentional here: capture the authorization code
+// before osu!'s page scripts can route or rewrite the callback URL. The
+// callback URI is the real osu! homepage so this never depends on a 404 page.
 ```
 
-**[L3715](./osu-local-favorites.user.js#L3715)** · src L489
-
-```js
-/* never break page load over this */
-```
-
-**[L3718](./osu-local-favorites.user.js#L3718)** · src L492
+**[L4254](./osu-local-favorites.user.js#L4254)** · src L550
 
 ```js
 // Fetches a beatmapset through the API v2 and normalizes it into LOF's
@@ -3111,7 +3172,7 @@ Not listed here, because they stay in the built file:
 // website's embedded JSON is basically the same object as the API payload).
 ```
 
-**[L3721](./osu-local-favorites.user.js#L3721)** · src L498
+**[L4257](./osu-local-favorites.user.js#L4257)** · src L556
 
 ```js
 // The API does not always include the featured-artist marker. `null`
@@ -3119,7 +3180,7 @@ Not listed here, because they stay in the built file:
 // the existing favorite instead of turning it off during re-enrichment.
 ```
 
-**[L3725](./osu-local-favorites.user.js#L3725)** · src L505
+**[L4261](./osu-local-favorites.user.js#L4261)** · src L563
 
 ```js
 // Creates the backup gist on first run, otherwise updates the linked one.
@@ -3131,7 +3192,7 @@ Not listed here, because they stay in the built file:
 // equal to what the linked gist actually is.
 ```
 
-**[L3743](./osu-local-favorites.user.js#L3743)** · src L530
+**[L4279](./osu-local-favorites.user.js#L4279)** · src L588
 
 ```js
 // A user can delete the linked gist directly on GitHub. Treat its 404
@@ -3139,7 +3200,7 @@ Not listed here, because they stay in the built file:
 // manual and automatic backups recover on the same attempt.
 ```
 
-**[L3756](./osu-local-favorites.user.js#L3756)** · src L546
+**[L4292](./osu-local-favorites.user.js#L4292)** · src L604
 
 ```js
 // Debounced auto-backup - call this after every favorites mutation.
@@ -3151,9 +3212,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/beatmap-extraction.js`
 
-15 comments · userscript [L3775](./osu-local-favorites.user.js#L3775) - [L4008](./osu-local-favorites.user.js#L4008)
+16 comments · userscript [L4311](./osu-local-favorites.user.js#L4311) - [L4574](./osu-local-favorites.user.js#L4574)
 
-**[L3775](./osu-local-favorites.user.js#L3775)** · src L1
+**[L4311](./osu-local-favorites.user.js#L4311)** · src L3
 
 ```js
 // ═══ Beatmap data extraction ═══
@@ -3163,13 +3224,21 @@ Not listed here, because they stay in the built file:
 // passes false, the API path passes null so enrichment can keep a known value.
 ```
 
-**[L3819](./osu-local-favorites.user.js#L3819)** · src L50
+**[L4342](./osu-local-favorites.user.js#L4342)** · src L39
+
+```js
+// Merge a fresh osu! payload into an existing favorite without losing fields
+// omitted by API v2 or older page payloads. Keep this beside normalization so
+// every enrichment path follows the same persisted-record schema.
+```
+
+**[L4385](./osu-local-favorites.user.js#L4385)** · src L85
 
 ```js
 // Skip cards inside pinned scores section
 ```
 
-**[L3832](./osu-local-favorites.user.js#L3832)** · src L64
+**[L4398](./osu-local-favorites.user.js#L4398)** · src L99
 
 ```js
 // ── Title ────────────────────────────────────────────────────
@@ -3179,7 +3248,7 @@ Not listed here, because they stay in the built file:
 // since we're favouriting the *set*, not one specific diff.
 ```
 
-**[L3850](./osu-local-favorites.user.js#L3850)** · src L87
+**[L4416](./osu-local-favorites.user.js#L4416)** · src L122
 
 ```js
 // ── Artist ───────────────────────────────────────────────────
@@ -3188,68 +3257,68 @@ Not listed here, because they stay in the built file:
 // play counts / fav counts / dates to bleed into the artist field.
 ```
 
-**[L3856](./osu-local-favorites.user.js#L3856)** · src L97
+**[L4422](./osu-local-favorites.user.js#L4422)** · src L132
 
 ```js
 // Most Played rows - text is "by Artist", stripped below
 ```
 
-**[L3886](./osu-local-favorites.user.js#L3886)** · src L127
+**[L4452](./osu-local-favorites.user.js#L4452)** · src L162
 
 ```js
 // ── Creator (mapper) ─────────────────────────────────────────
 ```
 
-**[L3892](./osu-local-favorites.user.js#L3892)** · src L134
+**[L4458](./osu-local-favorites.user.js#L4458)** · src L169
 
 ```js
 // Most Played rows - username only, no "mapped by " text to strip
 ```
 
-**[L3925](./osu-local-favorites.user.js#L3925)** · src L167
+**[L4491](./osu-local-favorites.user.js#L4491)** · src L202
 
 ```js
 // source is not present in listing card DOM - leave blank rather than
 // accidentally capturing stats / date text from info-row nodes
 ```
 
-**[L3927](./osu-local-favorites.user.js#L3927)** · src L171
+**[L4493](./osu-local-favorites.user.js#L4493)** · src L206
 
 ```js
 // Extract cover URL - try multiple methods
 ```
 
-**[L3929](./osu-local-favorites.user.js#L3929)** · src L174
+**[L4495](./osu-local-favorites.user.js#L4495)** · src L209
 
 ```js
 // Method 1: computed style --bg custom property on cover element
 ```
 
-**[L3938](./osu-local-favorites.user.js#L3938)** · src L184
+**[L4504](./osu-local-favorites.user.js#L4504)** · src L219
 
 ```js
 // Method 2: img inside cover
 ```
 
-**[L3946](./osu-local-favorites.user.js#L3946)** · src L193
+**[L4512](./osu-local-favorites.user.js#L4512)** · src L228
 
 ```js
 // Method 3: any img in card that looks like a cover
 ```
 
-**[L3956](./osu-local-favorites.user.js#L3956)** · src L204
+**[L4522](./osu-local-favorites.user.js#L4522)** · src L239
 
 ```js
 // First image that's not an icon
 ```
 
-**[L3965](./osu-local-favorites.user.js#L3965)** · src L214
+**[L4531](./osu-local-favorites.user.js#L4531)** · src L249
 
 ```js
 // Normalize URL
 ```
 
-**[L4008](./osu-local-favorites.user.js#L4008)** · src L258
+**[L4574](./osu-local-favorites.user.js#L4574)** · src L293
 
 ```js
 // Walk up from the button and find the smallest ancestor that contains
@@ -3267,22 +3336,22 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/favorite-detection.js`
 
-7 comments · userscript [L4031](./osu-local-favorites.user.js#L4031) - [L4097](./osu-local-favorites.user.js#L4097)
+7 comments · userscript [L4597](./osu-local-favorites.user.js#L4597) - [L4663](./osu-local-favorites.user.js#L4663)
 
-**[L4031](./osu-local-favorites.user.js#L4031)** · src L3
+**[L4597](./osu-local-favorites.user.js#L4597)** · src L3
 
 ```js
 // ═══ Favorite button detection ═══
 // Accepts BUTTON, A, and SPAN elements (the guest-disabled span on listing pages).
 ```
 
-**[L4046](./osu-local-favorites.user.js#L4046)** · src L20
+**[L4612](./osu-local-favorites.user.js#L4612)** · src L20
 
 ```js
 // Reject download buttons immediately - never treat them as fav buttons
 ```
 
-**[L4053](./osu-local-favorites.user.js#L4053)** · src L28
+**[L4619](./osu-local-favorites.user.js#L4619)** · src L28
 
 ```js
 // ── Fast path: the guest-disabled span osu! renders when not signed in ──
@@ -3292,19 +3361,19 @@ Not listed here, because they stay in the built file:
 // </span>
 ```
 
-**[L4060](./osu-local-favorites.user.js#L4060)** · src L40
+**[L4626](./osu-local-favorites.user.js#L4626)** · src L40
 
 ```js
 // For SPANs that aren't the specific menu-item, require them to look like a fav button
 ```
 
-**[L4062](./osu-local-favorites.user.js#L4062)** · src L43
+**[L4628](./osu-local-favorites.user.js#L4628)** · src L43
 
 ```js
 // Only match spans that contain a heart icon and are inside a beatmap panel
 ```
 
-**[L4070](./osu-local-favorites.user.js#L4070)** · src L52
+**[L4636](./osu-local-favorites.user.js#L4636)** · src L52
 
 ```js
 // BUTTON / A checks below
@@ -3315,7 +3384,7 @@ Not listed here, because they stay in the built file:
 // spurious "couldn't resolve a beatmap id" errors.
 ```
 
-**[L4097](./osu-local-favorites.user.js#L4097)** · src L85
+**[L4663](./osu-local-favorites.user.js#L4663)** · src L85
 
 ```js
 // title and text are already declared at top of function - reuse them
@@ -3324,21 +3393,21 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/heart-visual.js`
 
-4 comments · userscript [L4131](./osu-local-favorites.user.js#L4131) - [L4147](./osu-local-favorites.user.js#L4147)
+4 comments · userscript [L4697](./osu-local-favorites.user.js#L4697) - [L4713](./osu-local-favorites.user.js#L4713)
 
-**[L4131](./osu-local-favorites.user.js#L4131)** · src L1
+**[L4697](./osu-local-favorites.user.js#L4697)** · src L1
 
 ```js
 // ═══ Visual helpers ═══
 ```
 
-**[L4132](./osu-local-favorites.user.js#L4132)** · src L3
+**[L4698](./osu-local-favorites.user.js#L4698)** · src L3
 
 ```js
 // Update FontAwesome heart solid/outline.
 ```
 
-**[L4138](./osu-local-favorites.user.js#L4138)** · src L10
+**[L4704](./osu-local-favorites.user.js#L4704)** · src L10
 
 ```js
 // osu! uses SVG heart icons in some layouts. Those buttons are detected by
@@ -3346,7 +3415,7 @@ Not listed here, because they stay in the built file:
 // markup, so the click was persisted while the page heart stayed unchanged.
 ```
 
-**[L4147](./osu-local-favorites.user.js#L4147)** · src L22
+**[L4713](./osu-local-favorites.user.js#L4713)** · src L22
 
 ```js
 // Also update the container span's disabled/active look
@@ -3355,9 +3424,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/enrichment.js`
 
-15 comments · userscript [L4164](./osu-local-favorites.user.js#L4164) - [L4308](./osu-local-favorites.user.js#L4308)
+13 comments · userscript [L4730](./osu-local-favorites.user.js#L4730) - [L4851](./osu-local-favorites.user.js#L4851)
 
-**[L4164](./osu-local-favorites.user.js#L4164)** · src L6
+**[L4730](./osu-local-favorites.user.js#L4730)** · src L7
 
 ```js
 // ═══ Background enrichment ═══
@@ -3366,7 +3435,7 @@ Not listed here, because they stay in the built file:
 // (bulk "Favorite all" import or a full-library re-enrichment) is driving it.
 ```
 
-**[L4166](./osu-local-favorites.user.js#L4166)** · src L12
+**[L4732](./osu-local-favorites.user.js#L4732)** · src L13
 
 ```js
 // Persistent queue of beatmapset IDs still missing full metadata (genre/
@@ -3387,7 +3456,7 @@ Not listed here, because they stay in the built file:
 // happens to be browsing, at the same gentle pace, until it's empty.
 ```
 
-**[L4183](./osu-local-favorites.user.js#L4183)** · src L45
+**[L4750](./osu-local-favorites.user.js#L4750)** · src L47
 
 ```js
 // Batch queue migration/import writes. Calling addToEnrichQueue once per
@@ -3396,7 +3465,7 @@ Not listed here, because they stay in the built file:
 // for a large existing library.
 ```
 
-**[L4206](./osu-local-favorites.user.js#L4206)** · src L72
+**[L4773](./osu-local-favorites.user.js#L4773)** · src L74
 
 ```js
 // Fetches the beatmapset detail page and merges full JSON data into storage.
@@ -3406,52 +3475,32 @@ Not listed here, because they stay in the built file:
 // in an older, differently-normalized format.
 ```
 
-**[L4207](./osu-local-favorites.user.js#L4207)** · src L78
+**[L4779](./osu-local-favorites.user.js#L4779)** · src L85
 
 ```js
-// Prefer the osu! API v2 when connected (clean JSON, no HTML parsing,
-// no reliance on the embedded #json-beatmapset element). Falls back to
-// scraping the beatmapset page's embedded JSON when the API isn't set up.
+// Prefer API v2 when connected; otherwise parse osu!'s embedded JSON.
 ```
 
-**[L4235](./osu-local-favorites.user.js#L4235)** · src L109
+**[L4801](./osu-local-favorites.user.js#L4801)** · src L108
 
 ```js
 // Removed before enrichment finished - nothing to fill in, but it's
 // also not "still needing enrichment" anymore, so stop retrying it.
 ```
 
-**[L4242](./osu-local-favorites.user.js#L4242)** · src L118
-
-```js
-// Re-enrichment must not replace the whole record with a lossy API
-// projection. In particular, API v2 beatmapset responses can omit the
-// featured-artist marker (and other fields introduced by the page/card
-// payload). Keep existing values whenever the response does not provide
-// a value, while still allowing an explicit API false to clear stale
-// metadata.
-```
-
-**[L4258](./osu-local-favorites.user.js#L4258)** · src L140
-
-```js
-// API v2 returns objects here, while the normalized API helper and
-// older page payloads may already provide plain strings.
-```
-
-**[L4274](./osu-local-favorites.user.js#L4274)** · src L158
+**[L4812](./osu-local-favorites.user.js#L4812)** · src L121
 
 ```js
 // left in the queue - a later drain pass retries it
 ```
 
-**[L4277](./osu-local-favorites.user.js#L4277)** · src L161
+**[L4820](./osu-local-favorites.user.js#L4820)** · src L129
 
 ```js
 // Sequentially enriches a list of IDs with a delay between requests
 ```
 
-**[L4286](./osu-local-favorites.user.js#L4286)** · src L171
+**[L4829](./osu-local-favorites.user.js#L4829)** · src L139
 
 ```js
 // Quietly works through the persistent enrichment queue (see
@@ -3464,26 +3513,26 @@ Not listed here, because they stay in the built file:
 // itself once the queue is empty or every favorite it names is gone.
 ```
 
-**[L4293](./osu-local-favorites.user.js#L4293)** · src L186
+**[L4836](./osu-local-favorites.user.js#L4836)** · src L154
 
 ```js
 // Manual re-enrichment took over - back off and let it finish;
 // it removes IDs from this same queue as it goes.
 ```
 
-**[L4299](./osu-local-favorites.user.js#L4299)** · src L194
+**[L4842](./osu-local-favorites.user.js#L4842)** · src L162
 
 ```js
 // drop removed or already-enriched IDs
 ```
 
-**[L4302](./osu-local-favorites.user.js#L4302)** · src L197
+**[L4845](./osu-local-favorites.user.js#L4845)** · src L165
 
 ```js
 // queue empty - stop until something re-queues it
 ```
 
-**[L4308](./osu-local-favorites.user.js#L4308)** · src L203
+**[L4851](./osu-local-favorites.user.js#L4851)** · src L171
 
 ```js
 // Left in the queue by enrichBeatmapData on failure, but rotate it
@@ -3498,9 +3547,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/reenrichment.js`
 
-3 comments · userscript [L4323](./osu-local-favorites.user.js#L4323) - [L4332](./osu-local-favorites.user.js#L4332)
+3 comments · userscript [L4866](./osu-local-favorites.user.js#L4866) - [L4875](./osu-local-favorites.user.js#L4875)
 
-**[L4323](./osu-local-favorites.user.js#L4323)** · src L6
+**[L4866](./osu-local-favorites.user.js#L4866)** · src L7
 
 ```js
 // ═══ Global re-enrichment (Settings → Library Maintenance) ═══
@@ -3511,7 +3560,7 @@ Not listed here, because they stay in the built file:
 // rebuilt (e.g. re.render on unrelated state changes) while a run is live.
 ```
 
-**[L4328](./osu-local-favorites.user.js#L4328)** · src L17
+**[L4871](./osu-local-favorites.user.js#L4871)** · src L18
 
 ```js
 // Read-only accessor for other modules (data/enrichment.js,
@@ -3520,7 +3569,7 @@ Not listed here, because they stay in the built file:
 // into this module's private state.
 ```
 
-**[L4332](./osu-local-favorites.user.js#L4332)** · src L25
+**[L4875](./osu-local-favorites.user.js#L4875)** · src L26
 
 ```js
 // Pushes current progress into the Settings panel's progress bar, if it's
@@ -3531,21 +3580,21 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/toggle-favorite.js`
 
-4 comments · userscript [L4395](./osu-local-favorites.user.js#L4395) - [L4423](./osu-local-favorites.user.js#L4423)
+4 comments · userscript [L4940](./osu-local-favorites.user.js#L4940) - [L4968](./osu-local-favorites.user.js#L4968)
 
-**[L4395](./osu-local-favorites.user.js#L4395)** · src L7
+**[L4940](./osu-local-favorites.user.js#L4940)** · src L7
 
 ```js
 // ═══ Toggle favorite ═══
 ```
 
-**[L4403](./osu-local-favorites.user.js#L4403)** · src L16
+**[L4948](./osu-local-favorites.user.js#L4948)** · src L16
 
 ```js
 // no longer favorited - stop trying to enrich it
 ```
 
-**[L4419](./osu-local-favorites.user.js#L4419)** · src L32
+**[L4964](./osu-local-favorites.user.js#L4964)** · src L32
 
 ```js
 // setFavorites() announces the membership change; the subscriber wired up
@@ -3558,7 +3607,7 @@ Not listed here, because they stay in the built file:
 // bar mid-preview - every time any heart was clicked.
 ```
 
-**[L4423](./osu-local-favorites.user.js#L4423)** · src L44
+**[L4968](./osu-local-favorites.user.js#L4968)** · src L44
 
 ```js
 // Persisted first so this survives even if the immediate attempt
@@ -3569,9 +3618,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/copy-all-button.js`
 
-13 comments · userscript [L4431](./osu-local-favorites.user.js#L4431) - [L4568](./osu-local-favorites.user.js#L4568)
+13 comments · userscript [L4976](./osu-local-favorites.user.js#L4976) - [L5121](./osu-local-favorites.user.js#L5121)
 
-**[L4431](./osu-local-favorites.user.js#L4431)** · src L7
+**[L4976](./osu-local-favorites.user.js#L4976)** · src L7
 
 ```js
 // ═══ Copy-all button ("Favourite Beatmaps" + "Most Played Beatmaps") ═══
@@ -3590,7 +3639,7 @@ Not listed here, because they stay in the built file:
 //     means a 20-diff mapset only ever gets added once.
 ```
 
-**[L4432](./osu-local-favorites.user.js#L4432)** · src L22
+**[L4977](./osu-local-favorites.user.js#L4977)** · src L22
 
 ```js
 // The .js-sortable--page sections these buttons attach to only exist on
@@ -3599,58 +3648,59 @@ Not listed here, because they stay in the built file:
 // so bail before any DOM work on pages that can't possibly match.
 ```
 
-**[L4442](./osu-local-favorites.user.js#L4442)** · src L36
+**[L4987](./osu-local-favorites.user.js#L4987)** · src L36
 
 ```js
 // rows sit directly in the page container, no dedicated grid wrapper
 ```
 
-**[L4454](./osu-local-favorites.user.js#L4454)** · src L48
+**[L4999](./osu-local-favorites.user.js#L4999)** · src L48
 
 ```js
 // Guard: don't add the button twice
 ```
 
-**[L4481](./osu-local-favorites.user.js#L4481)** · src L76
+**[L5026](./osu-local-favorites.user.js#L5026)** · src L76
 
 ```js
-// Click "show more" once and wait for new rows to appear
+// Wait for any in-flight page request, click once, and wait until the
+// rows and button state both reflect the completed response.
 ```
 
-**[L4515](./osu-local-favorites.user.js#L4515)** · src L111
+**[L5066](./osu-local-favorites.user.js#L5066)** · src L118
 
 ```js
 // Recursively click "show more" until everything is loaded
 ```
 
-**[L4528](./osu-local-favorites.user.js#L4528)** · src L125
+**[L5079](./osu-local-favorites.user.js#L5079)** · src L132
 
 ```js
 // Use a decreasing base timestamp so top-to-bottom DOM order is preserved
 // (panel sorts by favourited_at descending)
 ```
 
-**[L4536](./osu-local-favorites.user.js#L4536)** · src L135
+**[L5087](./osu-local-favorites.user.js#L5087)** · src L142
 
 ```js
 // Already favourited before, OR another diff of a set we
 // already added earlier in *this* run - either way, skip it.
 ```
 
-**[L4538](./osu-local-favorites.user.js#L4538)** · src L139
+**[L5089](./osu-local-favorites.user.js#L5089)** · src L146
 
 ```js
 // Subtract i seconds so first row (top) gets newest timestamp
 ```
 
-**[L4548](./osu-local-favorites.user.js#L4548)** · src L150
+**[L5099](./osu-local-favorites.user.js#L5099)** · src L157
 
 ```js
 // setFavorites() notifies the shared panel refresh subscriber.
 // Show matching/skipped count when some were already favorited
 ```
 
-**[L4552](./osu-local-favorites.user.js#L4552)** · src L156
+**[L5103](./osu-local-favorites.user.js#L5103)** · src L163
 
 ```js
 // Persist the queue first - for a big batch, this run alone can
@@ -3660,14 +3710,14 @@ Not listed here, because they stay in the built file:
 // drainer just resumes where this left off on a later page load.
 ```
 
-**[L4553](./osu-local-favorites.user.js#L4553)** · src L162
+**[L5104](./osu-local-favorites.user.js#L5104)** · src L169
 
 ```js
 // Enrich each new beatmapset sequentially - respects ENRICH_RATE_LIMIT_MS
 // (1 request/sec), the same throttle every other bulk/re-enrich path uses.
 ```
 
-**[L4568](./osu-local-favorites.user.js#L4568)** · src L179
+**[L5121](./osu-local-favorites.user.js#L5121)** · src L188
 
 ```js
 // Append button inside the heading element
@@ -3676,9 +3726,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/floating-heart.js`
 
-26 comments · userscript [L4572](./osu-local-favorites.user.js#L4572) - [L4808](./osu-local-favorites.user.js#L4808)
+26 comments · userscript [L5125](./osu-local-favorites.user.js#L5125) - [L5363](./osu-local-favorites.user.js#L5363)
 
-**[L4572](./osu-local-favorites.user.js#L4572)** · src L11
+**[L5125](./osu-local-favorites.user.js#L5125)** · src L11
 
 ```js
 // ═══ Floating heart - always visible on all osu! pages ═══
@@ -3687,13 +3737,13 @@ Not listed here, because they stay in the built file:
 // generic glowing-circle look.
 ```
 
-**[L4572](./osu-local-favorites.user.js#L4572)** · src L15
+**[L5125](./osu-local-favorites.user.js#L5125)** · src L15
 
 ```js
 // {right,bottom} px from bottom-right
 ```
 
-**[L4575](./osu-local-favorites.user.js#L4575)** · src L18
+**[L5128](./osu-local-favorites.user.js#L5128)** · src L18
 
 ```js
 // updateFloatingHeart() runs on every debounced DOM-mutation pass and
@@ -3703,7 +3753,7 @@ Not listed here, because they stay in the built file:
 // visual state is identical - the very first call still renders.
 ```
 
-**[L4581](./osu-local-favorites.user.js#L4581)** · src L29
+**[L5134](./osu-local-favorites.user.js#L5134)** · src L29
 
 ```js
 // No glow in either state. The accent-coloured border is already the
@@ -3714,25 +3764,25 @@ Not listed here, because they stay in the built file:
 // any shadow left on the element.
 ```
 
-**[L4607](./osu-local-favorites.user.js#L4607)** · src L61
+**[L5162](./osu-local-favorites.user.js#L5162)** · src L63
 
 ```js
 // Restore last saved position (drag is persisted across pages/sessions)
 ```
 
-**[L4610](./osu-local-favorites.user.js#L4610)** · src L65
+**[L5165](./osu-local-favorites.user.js#L5165)** · src L67
 
 ```js
 // Clamp into the viewport in case the window shrank since saving
 ```
 
-**[L4621](./osu-local-favorites.user.js#L4621)** · src L77
+**[L5176](./osu-local-favorites.user.js#L5176)** · src L79
 
 ```js
 // Clicking heart always opens favorites panel
 ```
 
-**[L4624](./osu-local-favorites.user.js#L4624)** · src L81
+**[L5179](./osu-local-favorites.user.js#L5179)** · src L83
 
 ```js
 // ── Click vs hold-to-drag ──
@@ -3741,13 +3791,13 @@ Not listed here, because they stay in the built file:
 // is anchored to bottom/right so it survives resizes, and persisted.
 ```
 
-**[L4652](./osu-local-favorites.user.js#L4652)** · src L113
+**[L5207](./osu-local-favorites.user.js#L5207)** · src L115
 
 ```js
 // Cancel pending drag if the finger/mouse moved before hold elapsed
 ```
 
-**[L4705](./osu-local-favorites.user.js#L4705)** · src L167
+**[L5260](./osu-local-favorites.user.js#L5260)** · src L169
 
 ```js
 // Inline style wins over osu!'s own stylesheet rules, so our button
@@ -3755,13 +3805,13 @@ Not listed here, because they stay in the built file:
 // osu!'s native heart.
 ```
 
-**[L4722](./osu-local-favorites.user.js#L4722)** · src L187
+**[L5277](./osu-local-favorites.user.js#L5277)** · src L189
 
 ```js
 // ═══ Click interception ═══
 ```
 
-**[L4725](./osu-local-favorites.user.js#L4725)** · src L191
+**[L5280](./osu-local-favorites.user.js#L5280)** · src L193
 
 ```js
 // Never treat clicks inside our own UI (the favorites panel or the
@@ -3776,13 +3826,13 @@ Not listed here, because they stay in the built file:
 // both the fix and the more robust long-term guard.
 ```
 
-**[L4727](./osu-local-favorites.user.js#L4727)** · src L203
+**[L5282](./osu-local-favorites.user.js#L5282)** · src L205
 
 ```js
 // Also intercept clicks on the guest-disabled <span> (not just button/a)
 ```
 
-**[L4730](./osu-local-favorites.user.js#L4730)** · src L207
+**[L5285](./osu-local-favorites.user.js#L5285)** · src L209
 
 ```js
 // As soon as we've identified this as a favorite button, we commit to
@@ -3790,13 +3840,12 @@ Not listed here, because they stay in the built file:
 // unconditionally, even if something below fails. Previously this only
 // happened after beatmap-id resolution succeeded, so a resolution
 // failure would silently fall through to osu!'s real click handler -
-// which our own XHR/fetch interceptor then turns into a broken fake
-// response, since it blindly fakes *any* request to a "/favourites"
-// URL regardless of whether we handled the click. Blocking here always
-// avoids that half-broken passthrough state.
+// which our XHR/fetch interceptor only handles as a last-resort safety
+// net. Blocking here avoids letting an unresolved click reach osu!'s
+// authenticated endpoint at all.
 ```
 
-**[L4737](./osu-local-favorites.user.js#L4737)** · src L223
+**[L5292](./osu-local-favorites.user.js#L5292)** · src L224
 
 ```js
 // Not an error: isFavButton()'s matching is heuristic, so an
@@ -3804,13 +3853,13 @@ Not listed here, because they stay in the built file:
 // quietly instead of spamming the console and toasting the user.
 ```
 
-**[L4759](./osu-local-favorites.user.js#L4759)** · src L248
+**[L5314](./osu-local-favorites.user.js#L5314)** · src L249
 
 ```js
 // ═══ Refresh visible buttons ═══
 ```
 
-**[L4760](./osu-local-favorites.user.js#L4760)** · src L250
+**[L5315](./osu-local-favorites.user.js#L5315)** · src L251
 
 ```js
 // Cheap short-circuit: isFavButton() only ever returns true for an
@@ -3827,13 +3876,13 @@ Not listed here, because they stay in the built file:
 // page couldn't possibly contain any.
 ```
 
-**[L4764](./osu-local-favorites.user.js#L4764)** · src L266
+**[L5319](./osu-local-favorites.user.js#L5319)** · src L267
 
 ```js
 // Also scan disabled <span> elements used when the user is not signed in
 ```
 
-**[L4768](./osu-local-favorites.user.js#L4768)** · src L271
+**[L5323](./osu-local-favorites.user.js#L5323)** · src L272
 
 ```js
 // Cheapest checks first. The dataset flag must gate BEFORE isFavButton()
@@ -3846,7 +3895,7 @@ Not listed here, because they stay in the built file:
 // tick for as long as the panel stays open.
 ```
 
-**[L4772](./osu-local-favorites.user.js#L4772)** · src L283
+**[L5327](./osu-local-favorites.user.js#L5327)** · src L284
 
 ```js
 // Context couldn't be resolved yet - this is common when a card is
@@ -3858,7 +3907,7 @@ Not listed here, because they stay in the built file:
 // observer or periodic fallback) retries once the card has settled.
 ```
 
-**[L4774](./osu-local-favorites.user.js#L4774)** · src L292
+**[L5329](./osu-local-favorites.user.js#L5329)** · src L293
 
 ```js
 // Record the resolved id on the element. resolveBeatmapContext() is the
@@ -3868,13 +3917,13 @@ Not listed here, because they stay in the built file:
 // from the dataset turns that into a plain attribute lookup.
 ```
 
-**[L4776](./osu-local-favorites.user.js#L4776)** · src L299
+**[L5331](./osu-local-favorites.user.js#L5331)** · src L300
 
 ```js
 // Make the disabled span look clickable
 ```
 
-**[L4784](./osu-local-favorites.user.js#L4784)** · src L308
+**[L5339](./osu-local-favorites.user.js#L5339)** · src L309
 
 ```js
 // The audio element is deliberately page-lifetime. Closing the favorites panel
@@ -3883,14 +3932,14 @@ Not listed here, because they stay in the built file:
 // another app on mobile. A newly opened panel re-binds its Now Playing controls.
 ```
 
-**[L4795](./osu-local-favorites.user.js#L4795)** · src L323
+**[L5350](./osu-local-favorites.user.js#L5350)** · src L324
 
 ```js
 // The queue callback closes over this panel's DOM/list, so do not keep it after
 // the panel is gone. Playback itself remains untouched.
 ```
 
-**[L4798](./osu-local-favorites.user.js#L4798)** · src L328
+**[L5353](./osu-local-favorites.user.js#L5353)** · src L329
 
 ```js
 // Re-derives the favorited state of every heart already drawn on the page,
@@ -3904,7 +3953,7 @@ Not listed here, because they stay in the built file:
 // that was already processed.
 ```
 
-**[L4808](./osu-local-favorites.user.js#L4808)** · src L347
+**[L5363](./osu-local-favorites.user.js#L5363)** · src L348
 
 ```js
 // Clears the "already processed" markers so the next refreshButtons() pass
@@ -3917,16 +3966,16 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/settings.js`
 
-51 comments · userscript [L4816](./osu-local-favorites.user.js#L4816) - [L6172](./osu-local-favorites.user.js#L6172)
+53 comments · userscript [L5371](./osu-local-favorites.user.js#L5371) - [L6918](./osu-local-favorites.user.js#L6918)
 
-**[L4816](./osu-local-favorites.user.js#L4816)** · src L19
+**[L5371](./osu-local-favorites.user.js#L5371)** · src L20
 
 ```js
 // Gist ids whose real visibility was already checked against GitHub this page
 // load (see the Gist visibility row) - keeps the autodetect to one request.
 ```
 
-**[L4818](./osu-local-favorites.user.js#L4818)** · src L23
+**[L5374](./osu-local-favorites.user.js#L5374)** · src L25
 
 ```js
 // ═══ Settings view (⚙ in the panel header) ═══
@@ -3937,39 +3986,53 @@ Not listed here, because they stay in the built file:
 // bottom of this one is the whole interface between the two.
 ```
 
-**[L4818](./osu-local-favorites.user.js#L4818)** · src L30
+**[L5374](./osu-local-favorites.user.js#L5374)** · src L32
 
 ```js
 // Settings' own toast: a little wider than the page-level default, because
 // these messages tend to be full sentences ("Disconnected from osu! API").
 ```
 
-**[L4822](./osu-local-favorites.user.js#L4822)** · src L36
+**[L5378](./osu-local-favorites.user.js#L5378)** · src L38
 
 ```js
 // ── Settings view helpers ────────────────────────────────
 ```
 
-**[L4849](./osu-local-favorites.user.js#L4849)** · src L64
+**[L5409](./osu-local-favorites.user.js#L5409)** · src L70
 
 ```js
 // Usually plain text, but a row can also pass a Node/DocumentFragment
 // (e.g. to embed a real hyperlink inside the subtitle)
 ```
 
-**[L4857](./osu-local-favorites.user.js#L4857)** · src L74
+**[L5417](./osu-local-favorites.user.js#L5417)** · src L80
 
 ```js
 // Pink pill switch - matches the accent color used throughout the panel
 ```
 
-**[L4875](./osu-local-favorites.user.js#L4875)** · src L93
+**[L5438](./osu-local-favorites.user.js#L5438)** · src L102
 
 ```js
 // Two/three-way segmented control - mirrors the sort-button pill style
 ```
 
-**[L4900](./osu-local-favorites.user.js#L4900)** · src L119
+**[L5467](./osu-local-favorites.user.js#L5467)** · src L132
+
+```js
+// Tall palette swatches for the Appearance style picker. Each preview
+// shows the actual colors from its preset rather than another generic pill.
+```
+
+**[L5503](./osu-local-favorites.user.js#L5503)** · src L170
+
+```js
+// A tiny page mockup, using the same background, header, navigation,
+// surfaces, stats, and text colors that applyTheme() puts on the panel.
+```
+
+**[L5576](./osu-local-favorites.user.js#L5576)** · src L245
 
 ```js
 // Native <select> for settings with many choices - segmented pills work
@@ -3978,13 +4041,13 @@ Not listed here, because they stay in the built file:
 // variants, plus "not set").
 ```
 
-**[L4916](./osu-local-favorites.user.js#L4916)** · src L139
+**[L5592](./osu-local-favorites.user.js#L5592)** · src L265
 
 ```js
 // 0–100 percentage slider with a live-updating label - used by Appearance
 ```
 
-**[L4936](./osu-local-favorites.user.js#L4936)** · src L160
+**[L5664](./osu-local-favorites.user.js#L5664)** · src L338
 
 ```js
 // ── Custom color picker ──
@@ -3998,13 +4061,13 @@ Not listed here, because they stay in the built file:
 // canvas, no redraw loop, nothing outside our own DOM to be slow.
 ```
 
-**[L4940](./osu-local-favorites.user.js#L4940)** · src L174
+**[L5668](./osu-local-favorites.user.js#L5668)** · src L352
 
 ```js
 // falls back to the v6 default accent #ff91bb
 ```
 
-**[L4974](./osu-local-favorites.user.js#L4974)** · src L208
+**[L5702](./osu-local-favorites.user.js#L5702)** · src L386
 
 ```js
 // rAF-throttled pointer drag: reads the latest pointer position but
@@ -4012,7 +4075,7 @@ Not listed here, because they stay in the built file:
 // queue up more work than the display can actually show.
 ```
 
-**[L4997](./osu-local-favorites.user.js#L4997)** · src L234
+**[L5725](./osu-local-favorites.user.js#L5725)** · src L412
 
 ```js
 // Tracks whichever custom color panel is currently open (across both
@@ -4020,20 +4083,20 @@ Not listed here, because they stay in the built file:
 // instead of leaving two floating at once.
 ```
 
-**[L4997](./osu-local-favorites.user.js#L4997)** · src L237
+**[L5725](./osu-local-favorites.user.js#L5725)** · src L415
 
 ```js
 // `root` is the settings scroll container this swatch lives in: an open
 ```
 
-**[L4998](./osu-local-favorites.user.js#L4998)** · src L238
+**[L5726](./osu-local-favorites.user.js#L5726)** · src L416
 
 ```js
 // picker closes itself when that container is torn down and rebuilt, so it
 // never lingers detached from its swatch.
 ```
 
-**[L5098](./osu-local-favorites.user.js#L5098)** · src L340
+**[L5826](./osu-local-favorites.user.js#L5826)** · src L518
 
 ```js
 // Same off-screen clamping the native-input version used: prefer
@@ -4041,20 +4104,20 @@ Not listed here, because they stay in the built file:
 // right edge of the viewport), fall back to the right, clamp both.
 ```
 
-**[L5133](./osu-local-favorites.user.js#L5133)** · src L378
+**[L5861](./osu-local-favorites.user.js#L5861)** · src L556
 
 ```js
 // clicking again toggles it closed
 ```
 
-**[L5137](./osu-local-favorites.user.js#L5137)** · src L382
+**[L5865](./osu-local-favorites.user.js#L5865)** · src L560
 
 ```js
 // Clean up an open panel if the row is ever torn down (e.g. Settings
 // re-rendered) so it doesn't linger detached from its swatch.
 ```
 
-**[L5146](./osu-local-favorites.user.js#L5146)** · src L393
+**[L5874](./osu-local-favorites.user.js#L5874)** · src L571
 
 ```js
 // ── Settings view ─────────────────────────────────
@@ -4069,27 +4132,27 @@ Not listed here, because they stay in the built file:
 // so they are handed over once when the panel is built.
 ```
 
-**[L5149](./osu-local-favorites.user.js#L5149)** · src L406
+**[L5877](./osu-local-favorites.user.js#L5877)** · src L584
 
 ```js
 // The scroll container. flex:1 inside the panel's content area; hidden
 // until the gear button flips it on (see setView in ui/main-panel.js).
 ```
 
-**[L5153](./osu-local-favorites.user.js#L5153)** · src L412
+**[L5881](./osu-local-favorites.user.js#L5881)** · src L590
 
 ```js
 // ── Render settings view ─────────────────────────────────
 ```
 
-**[L5154](./osu-local-favorites.user.js#L5154)** · src L414
+**[L5882](./osu-local-favorites.user.js#L5882)** · src L592
 
 ```js
 // Clean up any real <input type="color"> elements a previous render
 // parked on <body> (see makeColorInput) before we rebuild everything.
 ```
 
-**[L5158](./osu-local-favorites.user.js#L5158)** · src L420
+**[L5886](./osu-local-favorites.user.js#L5886)** · src L598
 
 ```js
 // Attach immediately (while still empty) rather than at the end of this
@@ -4098,13 +4161,13 @@ Not listed here, because they stay in the built file:
 // that are actually part of the live document tree.
 ```
 
-**[L5161](./osu-local-favorites.user.js#L5161)** · src L427
+**[L5889](./osu-local-favorites.user.js#L5889)** · src L605
 
 ```js
 // ── Backup & Restore (Export / Import) ──
 ```
 
-**[L5210](./osu-local-favorites.user.js#L5210)** · src L477
+**[L5940](./osu-local-favorites.user.js#L5940)** · src L657
 
 ```js
 // Collections have their own portable backup: map memberships are small
@@ -4113,13 +4176,13 @@ Not listed here, because they stay in the built file:
 // COLLECTIONS_KEY storage format so it remains simple and future-proof.
 ```
 
-**[L5229](./osu-local-favorites.user.js#L5229)** · src L500
+**[L5959](./osu-local-favorites.user.js#L5959)** · src L680
 
 ```js
 // Keep the suggested filename valid on Windows, Android, and macOS.
 ```
 
-**[L5285](./osu-local-favorites.user.js#L5285)** · src L557
+**[L6014](./osu-local-favorites.user.js#L6014)** · src L736
 
 ```js
 // Collections store only beatmapset IDs. Materialize any missing IDs in
@@ -4129,7 +4192,7 @@ Not listed here, because they stay in the built file:
 // tags/genre/language/etc. in the background without a request burst.
 ```
 
-**[L5324](./osu-local-favorites.user.js#L5324)** · src L601
+**[L6053](./osu-local-favorites.user.js#L6053)** · src L780
 
 ```js
 // ── About / version / update check ──
@@ -4139,19 +4202,19 @@ Not listed here, because they stay in the built file:
 // already the first thing this hint says.
 ```
 
-**[L5355](./osu-local-favorites.user.js#L5355)** · src L637
+**[L6084](./osu-local-favorites.user.js#L6084)** · src L816
 
 ```js
 // Offer a one-click jump to the install URL
 ```
 
-**[L5374](./osu-local-favorites.user.js#L5374)** · src L657
+**[L6103](./osu-local-favorites.user.js#L6103)** · src L836
 
 ```js
 // ── osu! API v2 (OAuth) ──
 ```
 
-**[L5388](./osu-local-favorites.user.js#L5388)** · src L672
+**[L6117](./osu-local-favorites.user.js#L6117)** · src L851
 
 ```js
 // Same status row as the Gist section below: coloured dot, ellipsised
@@ -4161,19 +4224,19 @@ Not listed here, because they stay in the built file:
 // into the row (it used to be a separate full-width button below).
 ```
 
-**[L5436](./osu-local-favorites.user.js#L5436)** · src L725
+**[L6165](./osu-local-favorites.user.js#L6165)** · src L904
 
 ```js
-// Redirects to osu!'s authorize page; we resume on /home?code=…
+// Redirects to osu!'s authorize page; we resume on /?code=…
 ```
 
-**[L5444](./osu-local-favorites.user.js#L5444)** · src L734
+**[L6173](./osu-local-favorites.user.js#L6173)** · src L913
 
 ```js
 // ── GitHub Gist Backup ──
 ```
 
-**[L5497](./osu-local-favorites.user.js#L5497)** · src L788
+**[L6226](./osu-local-favorites.user.js#L6226)** · src L967
 
 ```js
 // Public gists can be read without authentication. Keep this import
@@ -4181,7 +4244,7 @@ Not listed here, because they stay in the built file:
 // backup target, so connecting/backing up later remains independent.
 ```
 
-**[L5595](./osu-local-favorites.user.js#L5595)** · src L889
+**[L6324](./osu-local-favorites.user.js#L6324)** · src L1068
 
 ```js
 // GitHub cannot change a gist's visibility after creation, so a
@@ -4191,7 +4254,7 @@ Not listed here, because they stay in the built file:
 // tracked, or one changed from another device).
 ```
 
-**[L5597](./osu-local-favorites.user.js#L5597)** · src L896
+**[L6326](./osu-local-favorites.user.js#L6326)** · src L1075
 
 ```js
 // The detection call overwrites the stored setting with the
@@ -4199,7 +4262,7 @@ Not listed here, because they stay in the built file:
 // deciding what it means.
 ```
 
-**[L5608](./osu-local-favorites.user.js#L5608)** · src L910
+**[L6337](./osu-local-favorites.user.js#L6337)** · src L1089
 
 ```js
 // Could not verify (offline, token problem). Fall back to the
@@ -4207,7 +4270,7 @@ Not listed here, because they stay in the built file:
 // choice is never silently ignored.
 ```
 
-**[L5619](./osu-local-favorites.user.js#L5619)** · src L924
+**[L6348](./osu-local-favorites.user.js#L6348)** · src L1103
 
 ```js
 // Autodetect: once per linked gist per page load, ask GitHub what the
@@ -4215,25 +4278,25 @@ Not listed here, because they stay in the built file:
 // was wrong, so a correct setting never flickers.
 ```
 
-**[L5626](./osu-local-favorites.user.js#L5626)** · src L934
+**[L6355](./osu-local-favorites.user.js#L6355)** · src L1113
 
 ```js
 // Unknown: leave the setting alone and allow a retry next time.
 ```
 
-**[L5765](./osu-local-favorites.user.js#L5765)** · src L1074
+**[L6494](./osu-local-favorites.user.js#L6494)** · src L1253
 
 ```js
 // ── Download Mirrors ──
 ```
 
-**[L5819](./osu-local-favorites.user.js#L5819)** · src L1129
+**[L6548](./osu-local-favorites.user.js#L6548)** · src L1308
 
 ```js
 // ── Music Playback ──
 ```
 
-**[L5864](./osu-local-favorites.user.js#L5864)** · src L1175
+**[L6593](./osu-local-favorites.user.js#L6593)** · src L1354
 
 ```js
 // Applied immediately to whatever's already playing, not just future
@@ -4241,57 +4304,57 @@ Not listed here, because they stay in the built file:
 // without this the change wouldn't take effect until the next track.
 ```
 
-**[L5872](./osu-local-favorites.user.js#L5872)** · src L1186
+**[L6601](./osu-local-favorites.user.js#L6601)** · src L1365
 
 ```js
 // ── Media Cache ──
 ```
 
-**[L5900](./osu-local-favorites.user.js#L5900)** · src L1215
+**[L6629](./osu-local-favorites.user.js#L6629)** · src L1394
 
 ```js
 // reveal/hide the custom-minutes row below
 ```
 
-**[L5943](./osu-local-favorites.user.js#L5943)** · src L1258
+**[L6672](./osu-local-favorites.user.js#L6672)** · src L1437
 
 ```js
 // reveal/hide the custom-size row below
 ```
 
-**[L6000](./osu-local-favorites.user.js#L6000)** · src L1315
+**[L6729](./osu-local-favorites.user.js#L6729)** · src L1494
 
 ```js
 // ── Appearance ──
 ```
 
-**[L6077](./osu-local-favorites.user.js#L6077)** · src L1393
+**[L6823](./osu-local-favorites.user.js#L6823)** · src L1589
 
 ```js
 // ── Library Maintenance ──
 ```
 
-**[L6125](./osu-local-favorites.user.js#L6125)** · src L1442
+**[L6871](./osu-local-favorites.user.js#L6871)** · src L1638
 
 ```js
 // Sync button label/progress bar to the real state in case a run is
 // already in flight (e.g. started, then user switched view and back)
 ```
 
-**[L6129](./osu-local-favorites.user.js#L6129)** · src L1448
+**[L6875](./osu-local-favorites.user.js#L6875)** · src L1644
 
 ```js
 // ── Danger Zone ──
 ```
 
-**[L6161](./osu-local-favorites.user.js#L6161)** · src L1481
+**[L6907](./osu-local-favorites.user.js#L6907)** · src L1677
 
 ```js
 // Keep the osu! API controls at the top of Settings regardless of the
 // order in which the remaining settings sections are assembled above.
 ```
 
-**[L6172](./osu-local-favorites.user.js#L6172)** · src L1494
+**[L6918](./osu-local-favorites.user.js#L6918)** · src L1690
 
 ```js
 // Handed back to the panel: the container to mount, and the render entry
@@ -4302,35 +4365,35 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/main-panel.js`
 
-137 comments · userscript [L6176](./osu-local-favorites.user.js#L6176) - [L7842](./osu-local-favorites.user.js#L7842)
+133 comments · userscript [L6922](./osu-local-favorites.user.js#L6922) - [L8521](./osu-local-favorites.user.js#L8521)
 
-**[L6176](./osu-local-favorites.user.js#L6176)** · src L23
+**[L6922](./osu-local-favorites.user.js#L6922)** · src L24
 
 ```js
 // ═══ Favorites panel ═══
 ```
 
-**[L6179](./osu-local-favorites.user.js#L6179)** · src L27
+**[L6925](./osu-local-favorites.user.js#L6925)** · src L28
 
 ```js
 // The audio element is page-lifetime, while the player UI belongs to the
 // panel. Detach only the old UI binding; never stop the preview when closing.
 ```
 
-**[L6189](./osu-local-favorites.user.js#L6189)** · src L39
+**[L6935](./osu-local-favorites.user.js#L6935)** · src L40
 
 ```js
 // { [categoryId]: { [termKey]: "include" | "exclude" } } - one entry per
 // category in ui/filters.js (date, title, artist, status, genre).
 ```
 
-**[L6190](./osu-local-favorites.user.js#L6190)** · src L42
+**[L6936](./osu-local-favorites.user.js#L6936)** · src L43
 
 ```js
 // "" = no collection filter (show all)
 ```
 
-**[L6192](./osu-local-favorites.user.js#L6192)** · src L44
+**[L6938](./osu-local-favorites.user.js#L6938)** · src L45
 
 ```js
 // ── Cross-page session restore (see data/session-state.js) ────────
@@ -4341,14 +4404,14 @@ Not listed here, because they stay in the built file:
 // change (plus a throttled scroll save) and re-applied here on build.
 ```
 
-**[L6198](./osu-local-favorites.user.js#L6198)** · src L56
+**[L6944](./osu-local-favorites.user.js#L6944)** · src L57
 
 ```js
 // Only copy categories the current filter model knows about, so a
 // future layout change can't inject unknown keys into the state.
 ```
 
-**[L6211](./osu-local-favorites.user.js#L6211)** · src L71
+**[L6957](./osu-local-favorites.user.js#L6957)** · src L72
 
 ```js
 // Kept out of the filter/sort restore above because it must be applied
@@ -4356,7 +4419,7 @@ Not listed here, because they stay in the built file:
 // restores within-view scroll once the view key matches).
 ```
 
-**[L6222](./osu-local-favorites.user.js#L6222)** · src L85
+**[L6968](./osu-local-favorites.user.js#L6968)** · src L86
 
 ```js
 // True for as long as THIS panel instance is mounted; the close
@@ -4364,7 +4427,7 @@ Not listed here, because they stay in the built file:
 // panel the user deliberately closed (see clearPanelOpenFlag).
 ```
 
-**[L6226](./osu-local-favorites.user.js#L6226)** · src L92
+**[L6972](./osu-local-favorites.user.js#L6972)** · src L93
 
 ```js
 // Scroll fires continuously while the list is being dragged; one save
@@ -4373,61 +4436,37 @@ Not listed here, because they stay in the built file:
 // catches whatever was still pending.
 ```
 
-**[L6235](./osu-local-favorites.user.js#L6235)** · src L105
+**[L6981](./osu-local-favorites.user.js#L6981)** · src L106
 
 ```js
 // Inject shared styles once - covers scrollbar, slide-down banner, and slide-up prompt
 ```
 
-**[L6281](./osu-local-favorites.user.js#L6281)** · src L152
+**[L7027](./osu-local-favorites.user.js#L7027)** · src L153
 
 ```js
 // Shows an overlay popup centered inside the panel
 ```
 
-**[L6286](./osu-local-favorites.user.js#L6286)** · src L158
+**[L7032](./osu-local-favorites.user.js#L7032)** · src L159
 
 ```js
 // Backdrop - covers the panel content but not the header
 ```
 
-**[L6292](./osu-local-favorites.user.js#L6292)** · src L165
-
-```js
-// Card
-```
-
-**[L6298](./osu-local-favorites.user.js#L6298)** · src L172
-
-```js
-// Accent header
-```
-
-**[L6320](./osu-local-favorites.user.js#L6320)** · src L195
-
-```js
-// Body
-```
-
-**[L6326](./osu-local-favorites.user.js#L6326)** · src L202
-
-```js
-// Footer
-```
-
-**[L6366](./osu-local-favorites.user.js#L6366)** · src L243
+**[L7045](./osu-local-favorites.user.js#L7045)** · src L173
 
 ```js
 // ── Header ─────────────────────────────────────────────
 ```
 
-**[L6415](./osu-local-favorites.user.js#L6415)** · src L293
+**[L7094](./osu-local-favorites.user.js#L7094)** · src L223
 
 ```js
 // A deliberate close must not be reopened by the next page load.
 ```
 
-**[L6433](./osu-local-favorites.user.js#L6433)** · src L312
+**[L7112](./osu-local-favorites.user.js#L7112)** · src L242
 
 ```js
 // Debounced search: renderList() re-filters, re-sorts, and rebuilds the
@@ -4438,13 +4477,13 @@ Not listed here, because they stay in the built file:
 // into one render.
 ```
 
-**[L6447](./osu-local-favorites.user.js#L6447)** · src L332
+**[L7126](./osu-local-favorites.user.js#L7126)** · src L262
 
 ```js
 // ── GitHub star notice (shown once, ever, on first panel open) ──
 ```
 
-**[L6480](./osu-local-favorites.user.js#L6480)** · src L366
+**[L7159](./osu-local-favorites.user.js#L7159)** · src L296
 
 ```js
 // ── Toolbar ────────────────────────────────────────────
@@ -4458,14 +4497,14 @@ Not listed here, because they stay in the built file:
 // its neighbours; labels ellipsis inside their own cell instead.
 ```
 
-**[L6495](./osu-local-favorites.user.js#L6495)** · src L390
+**[L7174](./osu-local-favorites.user.js#L7174)** · src L320
 
 ```js
 // Every category is driven by the same descriptor list, so adding one is
 // an entry in ui/filters.js rather than another hand-built button here.
 ```
 
-**[L6545](./osu-local-favorites.user.js#L6545)** · src L442
+**[L7224](./osu-local-favorites.user.js#L7224)** · src L372
 
 ```js
 // Actively filtered wins the solid fill - it is the stronger claim on
@@ -4474,26 +4513,26 @@ Not listed here, because they stay in the built file:
 // the two states stay visually distinct at a glance.
 ```
 
-**[L6605](./osu-local-favorites.user.js#L6605)** · src L506
+**[L7284](./osu-local-favorites.user.js#L7284)** · src L436
 
 ```js
 // "Clear all" appears only while something is filtered, and occupies the
 // full width below the grid so its arrival cannot shift the rows above it.
 ```
 
-**[L6634](./osu-local-favorites.user.js#L6634)** · src L537
+**[L7313](./osu-local-favorites.user.js#L7313)** · src L467
 
 ```js
 // ── Content area (favorites list + settings view share this space) ──
 ```
 
-**[L6638](./osu-local-favorites.user.js#L6638)** · src L542
+**[L7317](./osu-local-favorites.user.js#L7317)** · src L472
 
 ```js
 // ── List ───────────────────────────────────────────────
 ```
 
-**[L6648](./osu-local-favorites.user.js#L6648)** · src L553
+**[L7327](./osu-local-favorites.user.js#L7327)** · src L483
 
 ```js
 // ── Settings view (hidden until the gear button is clicked) ──
@@ -4504,13 +4543,13 @@ Not listed here, because they stay in the built file:
 // scope, so they are already defined by the time anything calls them.
 ```
 
-**[L6660](./osu-local-favorites.user.js#L6660)** · src L571
+**[L7339](./osu-local-favorites.user.js#L7339)** · src L501
 
 ```js
 // ── Footer - sync status bar, doubles as a shortcut into Settings ──
 ```
 
-**[L6685](./osu-local-favorites.user.js#L6685)** · src L597
+**[L7364](./osu-local-favorites.user.js#L7364)** · src L527
 
 ```js
 // ── Now Playing bar - persistent mini-player ─────────────────
@@ -4519,21 +4558,21 @@ Not listed here, because they stay in the built file:
 // the favorites/settings scroll position.
 ```
 
-**[L6693](./osu-local-favorites.user.js#L6693)** · src L609
+**[L7372](./osu-local-favorites.user.js#L7372)** · src L539
 
 ```js
 // Album-art backdrop - subtle and blurred, so the bar visually inherits
 // the same artwork as the track without making the controls unreadable.
 ```
 
-**[L6703](./osu-local-favorites.user.js#L6703)** · src L621
+**[L7382](./osu-local-favorites.user.js#L7382)** · src L551
 
 ```js
 // Track thumbnail - this is deliberately a normal img rather than a
 // background-only image, so the current cover remains identifiable.
 ```
 
-**[L6782](./osu-local-favorites.user.js#L6782)** · src L702
+**[L7461](./osu-local-favorites.user.js#L7461)** · src L632
 
 ```js
 // Cross-page session restore: the bar shows a saved track that this
@@ -4541,7 +4580,7 @@ Not listed here, because they stay in the built file:
 // so use it to start the track from the saved position.
 ```
 
-**[L6790](./osu-local-favorites.user.js#L6790)** · src L713
+**[L7469](./osu-local-favorites.user.js#L7469)** · src L643
 
 ```js
 // The current track's source is still being decided (cache lookup in
@@ -4549,7 +4588,7 @@ Not listed here, because they stay in the built file:
 // act on that instead. The pending request starts playback by itself.
 ```
 
-**[L6798](./osu-local-favorites.user.js#L6798)** · src L724
+**[L7477](./osu-local-favorites.user.js#L7477)** · src L654
 
 ```js
 // Resets whatever card is currently linked to the audio element back to
@@ -4557,7 +4596,7 @@ Not listed here, because they stay in the built file:
 // the natural end-of-track path.
 ```
 
-**[L6817](./osu-local-favorites.user.js#L6817)** · src L746
+**[L7496](./osu-local-favorites.user.js#L7496)** · src L676
 
 ```js
 // Starts a track by id/record, linking up whichever card is currently
@@ -4570,7 +4609,7 @@ Not listed here, because they stay in the built file:
 // path if the mirror fails or reports a short clip.
 ```
 
-**[L6828](./osu-local-favorites.user.js#L6828)** · src L765
+**[L7507](./osu-local-favorites.user.js#L7507)** · src L695
 
 ```js
 // Per-track: true once this track started playing from the local cache
@@ -4578,7 +4617,7 @@ Not listed here, because they stay in the built file:
 // never suppresses the streaming cache write for a *different* one.
 ```
 
-**[L6839](./osu-local-favorites.user.js#L6839)** · src L779
+**[L7518](./osu-local-favorites.user.js#L7518)** · src L709
 
 ```js
 // Don't drop playbackState to "none" here: this runs on every track
@@ -4591,7 +4630,7 @@ Not listed here, because they stay in the built file:
 // moments later regardless.
 ```
 
-**[L6873](./osu-local-favorites.user.js#L6873)** · src L821
+**[L7552](./osu-local-favorites.user.js#L7552)** · src L751
 
 ```js
 // Now Playing artwork: same cache-first rule as list covers. Swap in
@@ -4599,7 +4638,7 @@ Not listed here, because they stay in the built file:
 // immediately and stays if the cache has nothing fresh.
 ```
 
-**[L6891](./osu-local-favorites.user.js#L6891)** · src L842
+**[L7570](./osu-local-favorites.user.js#L7570)** · src L772
 
 ```js
 // Release the previous track's cached object URL before switching away.
@@ -4609,7 +4648,7 @@ Not listed here, because they stay in the built file:
 // lookup below would miss (leaking the object URL for the whole tab).
 ```
 
-**[L6900](./osu-local-favorites.user.js#L6900)** · src L856
+**[L7579](./osu-local-favorites.user.js#L7579)** · src L786
 
 ```js
 // ── Cache-first source selection ─────────────────────────────────
@@ -4634,7 +4673,7 @@ Not listed here, because they stay in the built file:
 // which is exactly why the prewarm exists.
 ```
 
-**[L6901](./osu-local-favorites.user.js#L6901)** · src L877
+**[L7580](./osu-local-favorites.user.js#L7580)** · src L807
 
 ```js
 // Stamped on every request so a decision that lands after the user has
@@ -4642,7 +4681,7 @@ Not listed here, because they stay in the built file:
 // newer request's.
 ```
 
-**[L6903](./osu-local-favorites.user.js#L6903)** · src L882
+**[L7582](./osu-local-favorites.user.js#L7582)** · src L812
 
 ```js
 // Tells the card's own button that a source decision is still in flight,
@@ -4650,14 +4689,14 @@ Not listed here, because they stay in the built file:
 // track - audio.src still points at it until beginWithSource() runs.
 ```
 
-**[L6906](./osu-local-favorites.user.js#L6906)** · src L888
+**[L7585](./osu-local-favorites.user.js#L7585)** · src L818
 
 ```js
 // Superseded while the lookup was in flight (another card, Back/Next,
 // auto-next, a shuffle jump): that request owns the element now.
 ```
 
-**[L6918](./osu-local-favorites.user.js#L6918)** · src L902
+**[L7597](./osu-local-favorites.user.js#L7597)** · src L832
 
 ```js
 // Cache hit: the element only ever sees the local blob: URL. Miss: the
@@ -4665,7 +4704,7 @@ Not listed here, because they stay in the built file:
 // next play of this song is a hit.
 ```
 
-**[L6923](./osu-local-favorites.user.js#L6923)** · src L910
+**[L7602](./osu-local-favorites.user.js#L7602)** · src L840
 
 ```js
 // Session resume (see the restore block near the NP wiring): this
@@ -4676,13 +4715,13 @@ Not listed here, because they stay in the built file:
 // play.
 ```
 
-**[L6929](./osu-local-favorites.user.js#L6929)** · src L922
+**[L7608](./osu-local-favorites.user.js#L7608)** · src L852
 
 ```js
 /* seeking unsupported for this blob - start from top */
 ```
 
-**[L6937](./osu-local-favorites.user.js#L6937)** · src L930
+**[L7616](./osu-local-favorites.user.js#L7616)** · src L860
 
 ```js
 // A response may arrive after the user chose another card. Only
@@ -4690,14 +4729,14 @@ Not listed here, because they stay in the built file:
 // still active.
 ```
 
-**[L6939](./osu-local-favorites.user.js#L6939)** · src L935
+**[L7618](./osu-local-favorites.user.js#L7618)** · src L865
 
 ```js
 // This often arrives after playback has already created Android's
 // media notification, so submit a second position state now.
 ```
 
-**[L6944](./osu-local-favorites.user.js#L6944)** · src L942
+**[L7623](./osu-local-favorites.user.js#L7623)** · src L872
 
 ```js
 // Keep this request's source so a late rejection from a failed mirror
@@ -4708,7 +4747,7 @@ Not listed here, because they stay in the built file:
 // never string-matches the request URL.
 ```
 
-**[L6949](./osu-local-favorites.user.js#L6949)** · src L953
+**[L7628](./osu-local-favorites.user.js#L7628)** · src L883
 
 ```js
 // This play() belonged to a source that has since been replaced by
@@ -4717,7 +4756,7 @@ Not listed here, because they stay in the built file:
 // mini-player.
 ```
 
-**[L6951](./osu-local-favorites.user.js#L6951)** · src L959
+**[L7630](./osu-local-favorites.user.js#L7630)** · src L889
 
 ```js
 // Firefox can reject the original mirror play() asynchronously even
@@ -4726,13 +4765,13 @@ Not listed here, because they stay in the built file:
 // may decide whether the replacement preview has genuinely failed.
 ```
 
-**[L6952](./osu-local-favorites.user.js#L6952)** · src L964
+**[L7631](./osu-local-favorites.user.js#L7631)** · src L894
 
 ```js
 // A direct official preview has no alternative source to recover to.
 ```
 
-**[L6958](./osu-local-favorites.user.js#L6958)** · src L971
+**[L7637](./osu-local-favorites.user.js#L7637)** · src L901
 
 ```js
 // Cache the track while it streams. The write is progressive (bytes are
@@ -4754,7 +4793,7 @@ Not listed here, because they stay in the built file:
 // above already answered for it, so there is nothing left to fetch.
 ```
 
-**[L6965](./osu-local-favorites.user.js#L6965)** · src L995
+**[L7644](./osu-local-favorites.user.js#L7644)** · src L925
 
 ```js
 // Explicit pre-request check: if this browser already holds a
@@ -4764,7 +4803,7 @@ Not listed here, because they stay in the built file:
 // Range request for the remainder (see startStreamingCacheWrite).
 ```
 
-**[L6967](./osu-local-favorites.user.js#L6967)** · src L1002
+**[L7646](./osu-local-favorites.user.js#L7646)** · src L932
 
 ```js
 // Cache-overtake swap: the writer runs at full network speed
@@ -4776,20 +4815,20 @@ Not listed here, because they stay in the built file:
 // the handoff (see swapAudioSourceToCached in audio-player).
 ```
 
-**[L6970](./osu-local-favorites.user.js#L6970)** · src L1012
+**[L7649](./osu-local-favorites.user.js#L7649)** · src L942
 
 ```js
 // The user may have skipped away, or the source may have
 // already fallen back, in the time the download took.
 ```
 
-**[L6975](./osu-local-favorites.user.js#L6975)** · src L1019
+**[L7654](./osu-local-favorites.user.js#L7654)** · src L949
 
 ```js
 /* a failed swap just keeps the network source */
 ```
 
-**[L6983](./osu-local-favorites.user.js#L6983)** · src L1027
+**[L7662](./osu-local-favorites.user.js#L7662)** · src L957
 
 ```js
 // The decision itself. A synchronous in-memory hit skips the lookup
@@ -4797,7 +4836,7 @@ Not listed here, because they stay in the built file:
 // happen before play().
 ```
 
-**[L6988](./osu-local-favorites.user.js#L6988)** · src L1035
+**[L7667](./osu-local-favorites.user.js#L7667)** · src L965
 
 ```js
 // Nothing on this path is expected to throw (the lookup swallows its
@@ -4805,7 +4844,7 @@ Not listed here, because they stay in the built file:
 // be assigned at all must not leave the row stuck showing pause.
 ```
 
-**[L6996](./osu-local-favorites.user.js#L6996)** · src L1046
+**[L7675](./osu-local-favorites.user.js#L7675)** · src L976
 
 ```js
 // Moves to the next (direction 1) or previous (direction -1) track in
@@ -4813,7 +4852,7 @@ Not listed here, because they stay in the built file:
 // track instead of stepping in order.
 ```
 
-**[L7020](./osu-local-favorites.user.js#L7020)** · src L1073
+**[L7699](./osu-local-favorites.user.js#L7699)** · src L1003
 
 ```js
 // Wire this panel's Now Playing bar + queue functions into the
@@ -4822,7 +4861,7 @@ Not listed here, because they stay in the built file:
 // the list/settings view.
 ```
 
-**[L7030](./osu-local-favorites.user.js#L7030)** · src L1087
+**[L7709](./osu-local-favorites.user.js#L7709)** · src L1017
 
 ```js
 // ── Cross-page playback restore ─────────────────────────────────
@@ -4836,7 +4875,7 @@ Not listed here, because they stay in the built file:
 // leaves the bar hidden.
 ```
 
-**[L7045](./osu-local-favorites.user.js#L7045)** · src L1111
+**[L7724](./osu-local-favorites.user.js#L7724)** · src L1041
 
 ```js
 // Reconcile the freshly-rendered favorite cards with the singleton audio.
@@ -4844,19 +4883,19 @@ Not listed here, because they stay in the built file:
 // is still alive; never let the detached node remain the active UI owner.
 ```
 
-**[L7056](./osu-local-favorites.user.js#L7056)** · src L1125
+**[L7735](./osu-local-favorites.user.js#L7735)** · src L1055
 
 ```js
 // Clear the old card refs first; then link them to this newly-mounted node.
 ```
 
-**[L7103](./osu-local-favorites.user.js#L7103)** · src L1173
+**[L7782](./osu-local-favorites.user.js#L7782)** · src L1103
 
 ```js
 // ── View switching ───────────────────────────────────────
 ```
 
-**[L7112](./osu-local-favorites.user.js#L7112)** · src L1183
+**[L7791](./osu-local-favorites.user.js#L7791)** · src L1113
 
 ```js
 // The search field belongs only to the favorites list. Collapse the
@@ -4864,7 +4903,7 @@ Not listed here, because they stay in the built file:
 // an empty search-sized gap above the controls.
 ```
 
-**[L7124](./osu-local-favorites.user.js#L7124)** · src L1198
+**[L7803](./osu-local-favorites.user.js#L7803)** · src L1128
 
 ```js
 // Returning to the list from Settings rebuilds rows so controls pick
@@ -4872,13 +4911,13 @@ Not listed here, because they stay in the built file:
 // newly-created card instead of leaving stale detached DOM refs.
 ```
 
-**[L7130](./osu-local-favorites.user.js#L7130)** · src L1207
+**[L7809](./osu-local-favorites.user.js#L7809)** · src L1137
 
 ```js
 // ── Helpers ────────────────────────────────────────────
 ```
 
-**[L7155](./osu-local-favorites.user.js#L7155)** · src L1234
+**[L7834](./osu-local-favorites.user.js#L7834)** · src L1164
 
 ```js
 // Search + category filters + collection filter + sort. One definition
@@ -4887,7 +4926,7 @@ Not listed here, because they stay in the built file:
 // what order.
 ```
 
-**[L7194](./osu-local-favorites.user.js#L7194)** · src L1277
+**[L7873](./osu-local-favorites.user.js#L7873)** · src L1207
 
 ```js
 // Loads a cover URL into an <img> through the media cache and assigns the
@@ -4895,7 +4934,7 @@ Not listed here, because they stay in the built file:
 // slower, older lookup can never overwrite a newer cover.
 ```
 
-**[L7208](./osu-local-favorites.user.js#L7208)** · src L1294
+**[L7887](./osu-local-favorites.user.js#L7887)** · src L1224
 
 ```js
 // In-place metadata patch for the renderList fast path. Patches exactly
@@ -4906,7 +4945,7 @@ Not listed here, because they stay in the built file:
 // visible id set was identical - are skipped, not rebuilt.
 ```
 
-**[L7214](./osu-local-favorites.user.js#L7214)** · src L1306
+**[L7893](./osu-local-favorites.user.js#L7893)** · src L1236
 
 ```js
 // Title (with optional EXPLICIT badge, rebuilt the same way
@@ -4914,13 +4953,13 @@ Not listed here, because they stay in the built file:
 // text node).
 ```
 
-**[L7226](./osu-local-favorites.user.js#L7226)** · src L1321
+**[L7905](./osu-local-favorites.user.js#L7905)** · src L1251
 
 ```js
 // Artist row: text span + optional FEATURED ARTIST badge.
 ```
 
-**[L7232](./osu-local-favorites.user.js#L7232)** · src L1328
+**[L7911](./osu-local-favorites.user.js#L7911)** · src L1258
 
 ```js
 // Rebuild deterministically. Match by class: browsers rewrite
@@ -4928,14 +4967,14 @@ Not listed here, because they stay in the built file:
 // matched and every patch stacked another badge on the row.
 ```
 
-**[L7243](./osu-local-favorites.user.js#L7243)** · src L1342
+**[L7922](./osu-local-favorites.user.js#L7922)** · src L1272
 
 ```js
 // Meta row: creator / status / bpm chips. Rebuild the row's
 // children - they are plain spans, nothing stateful inside.
 ```
 
-**[L7268](./osu-local-favorites.user.js#L7268)** · src L1369
+**[L7947](./osu-local-favorites.user.js#L7947)** · src L1299
 
 ```js
 // Cover: only swap when the URL genuinely changed (placeholder rows
@@ -4943,45 +4982,45 @@ Not listed here, because they stay in the built file:
 // by the observer when the row is on screen.
 ```
 
-**[L7272](./osu-local-favorites.user.js#L7272)** · src L1376
+**[L7951](./osu-local-favorites.user.js#L7951)** · src L1306
 
 ```js
 // Compare against the logical cover URL, not img.src (which holds a
 // resolved blob URL once loaded and would never equal nextCover).
 ```
 
-**[L7276](./osu-local-favorites.user.js#L7276)** · src L1382
+**[L7955](./osu-local-favorites.user.js#L7955)** · src L1312
 
 ```js
 // Not loaded yet: the observer will pick up the new URL.
 ```
 
-**[L7278](./osu-local-favorites.user.js#L7278)** · src L1385
+**[L7957](./osu-local-favorites.user.js#L7957)** · src L1315
 
 ```js
 // Already loaded (observer unobserved it): reload directly,
 // keeping the old image visible until the new one resolves.
 ```
 
-**[L7282](./osu-local-favorites.user.js#L7282)** · src L1391
+**[L7961](./osu-local-favorites.user.js#L7961)** · src L1321
 
 ```js
 // Placeholder row ("?") gets its first real cover.
 ```
 
-**[L7298](./osu-local-favorites.user.js#L7298)** · src L1408
+**[L7977](./osu-local-favorites.user.js#L7977)** · src L1338
 
 ```js
 // "+ Playlist" count badge reflects live collection membership.
 ```
 
-**[L7307](./osu-local-favorites.user.js#L7307)** · src L1418
+**[L7986](./osu-local-favorites.user.js#L7986)** · src L1348
 
 ```js
 // ── Render list ────────────────────────────────────────
 ```
 
-**[L7312](./osu-local-favorites.user.js#L7312)** · src L1424
+**[L7991](./osu-local-favorites.user.js#L7991)** · src L1354
 
 ```js
 // The position is only worth keeping while the *same* view is on
@@ -4989,7 +5028,7 @@ Not listed here, because they stay in the built file:
 // the top, which is what comparing a view key gives us for free.
 ```
 
-**[L7322](./osu-local-favorites.user.js#L7322)** · src L1437
+**[L8001](./osu-local-favorites.user.js#L8001)** · src L1367
 
 ```js
 // Scroll preservation, across BOTH the same-view rebuild and the
@@ -5007,7 +5046,7 @@ Not listed here, because they stay in the built file:
 // teardown artifact, so only then is the last-known value consulted.
 ```
 
-**[L7330](./osu-local-favorites.user.js#L7330)** · src L1458
+**[L8009](./osu-local-favorites.user.js#L8009)** · src L1388
 
 ```js
 // ── Fast path: metadata-only refresh ───────────────────────────
@@ -5020,7 +5059,7 @@ Not listed here, because they stay in the built file:
 // set, order, or the view itself falls through to a real rebuild.
 ```
 
-**[L7346](./osu-local-favorites.user.js#L7346)** · src L1482
+**[L8025](./osu-local-favorites.user.js#L8025)** · src L1412
 
 ```js
 // applyViewFilters does search, category filters, collection filter and
@@ -5028,21 +5067,21 @@ Not listed here, because they stay in the built file:
 // and the rebuild can never disagree about what is visible.
 ```
 
-**[L7348](./osu-local-favorites.user.js#L7348)** · src L1487
+**[L8027](./osu-local-favorites.user.js#L8027)** · src L1417
 
 ```js
 // The badge reflects the visible result set after search, genre/tag,
 // and collection filters, rather than always showing the library total.
 ```
 
-**[L7350](./osu-local-favorites.user.js#L7350)** · src L1491
+**[L8029](./osu-local-favorites.user.js#L8029)** · src L1421
 
 ```js
 // Snapshot for the Now Playing bar's Back/Next/shuffle - always the
 // currently visible, filtered/sorted order.
 ```
 
-**[L7354](./osu-local-favorites.user.js#L7354)** · src L1497
+**[L8033](./osu-local-favorites.user.js#L8033)** · src L1427
 
 ```js
 // Emptying the node zeroes scrollTop in a browser, but say so explicitly:
@@ -5050,26 +5089,26 @@ Not listed here, because they stay in the built file:
 // change must land at the top whether or not the engine obliges.
 ```
 
-**[L7358](./osu-local-favorites.user.js#L7358)** · src L1504
+**[L8037](./osu-local-favorites.user.js#L8037)** · src L1434
 
 ```js
 // Invalidate any chunk-append from a previous render (also covers the
 // early-return paths below).
 ```
 
-**[L7360](./osu-local-favorites.user.js#L7360)** · src L1508
+**[L8039](./osu-local-favorites.user.js#L8039)** · src L1438
 
 ```js
 // Disconnect any previous lazy-load observer so orphaned refs don't linger
 ```
 
-**[L7364](./osu-local-favorites.user.js#L7364)** · src L1513
+**[L8043](./osu-local-favorites.user.js#L8043)** · src L1443
 
 ```js
 // IntersectionObserver rooted on the scroll container, 100px look-ahead on each side
 ```
 
-**[L7371](./osu-local-favorites.user.js#L7371)** · src L1521
+**[L8050](./osu-local-favorites.user.js#L8050)** · src L1451
 
 ```js
 // IndexedDB lookup is local and fast, so it's fine to wait for
@@ -5078,14 +5117,14 @@ Not listed here, because they stay in the built file:
 // otherwise cause a visible flicker on every card).
 ```
 
-**[L7379](./osu-local-favorites.user.js#L7379)** · src L1533
+**[L8058](./osu-local-favorites.user.js#L8058)** · src L1463
 
 ```js
 // Empty states: nothing to restore, so the scroll state is explicitly
 // zero and the rebuild is over (no chunk will ever clear the flag).
 ```
 
-**[L7399](./osu-local-favorites.user.js#L7399)** · src L1556
+**[L8078](./osu-local-favorites.user.js#L8078)** · src L1486
 
 ```js
 // Card BUILDER - rows are constructed lazily, one chunk per animation
@@ -5093,40 +5132,40 @@ Not listed here, because they stay in the built file:
 // doesn't build ~15k DOM nodes inside the click handler.
 ```
 
-**[L7406](./osu-local-favorites.user.js#L7406)** · src L1566
+**[L8085](./osu-local-favorites.user.js#L8085)** · src L1496
 
 ```js
 // Cover
 ```
 
-**[L7412](./osu-local-favorites.user.js#L7412)** · src L1573
+**[L8091](./osu-local-favorites.user.js#L8091)** · src L1503
 
 ```js
 // Don't set src yet - the IntersectionObserver will do it when the row
 // scrolls within 100px of the list viewport
 ```
 
-**[L7419](./osu-local-favorites.user.js#L7419)** · src L1582
+**[L8098](./osu-local-favorites.user.js#L8098)** · src L1512
 
 ```js
 // insertBefore instead of textContent= so dimOverlay & previewBtn
 // (appended after this block) are not destroyed
 ```
 
-**[L7428](./osu-local-favorites.user.js#L7428)** · src L1593
+**[L8107](./osu-local-favorites.user.js#L8107)** · src L1523
 
 ```js
 // Dim overlay - sits at --osu-fav-idle-dim normally (0 by default,
 // i.e. invisible) and brightens to --osu-fav-hover-dim on hover/while playing
 ```
 
-**[L7434](./osu-local-favorites.user.js#L7434)** · src L1601
+**[L8113](./osu-local-favorites.user.js#L8113)** · src L1531
 
 ```js
 // Info
 ```
 
-**[L7496](./osu-local-favorites.user.js#L7496)** · src L1664
+**[L8175](./osu-local-favorites.user.js#L8175)** · src L1594
 
 ```js
 // Add-to-collection dropdown - sits right next to the date-added text.
@@ -5136,46 +5175,46 @@ Not listed here, because they stay in the built file:
 // card, i.e. quadratic across a large library, and ran 2x per card.
 ```
 
-**[L7511](./osu-local-favorites.user.js#L7511)** · src L1684
+**[L8190](./osu-local-favorites.user.js#L8190)** · src L1614
 
 ```js
 // Style refresh already read the count; reuse it instead of a second scan.
 ```
 
-**[L7516](./osu-local-favorites.user.js#L7516)** · src L1690
+**[L8195](./osu-local-favorites.user.js#L8195)** · src L1620
 
 ```js
 // Membership may have just changed for THIS map - refresh from
 // the live store rather than the render-time index.
 ```
 
-**[L7523](./osu-local-favorites.user.js#L7523)** · src L1699
+**[L8202](./osu-local-favorites.user.js#L8202)** · src L1629
 
 ```js
 // Membership changed - if a collection filter is active, this
 // card may need to appear/disappear from the visible list.
 ```
 
-**[L7529](./osu-local-favorites.user.js#L7529)** · src L1707
+**[L8208](./osu-local-favorites.user.js#L8208)** · src L1637
 
 ```js
 // Progress bar (shown during playback)
 ```
 
-**[L7539](./osu-local-favorites.user.js#L7539)** · src L1718
+**[L8218](./osu-local-favorites.user.js#L8218)** · src L1648
 
 ```js
 // Actions
 ```
 
-**[L7544](./osu-local-favorites.user.js#L7544)** · src L1724
+**[L8223](./osu-local-favorites.user.js#L8223)** · src L1654
 
 ```js
 // Canonical URL from the numeric id - never the stored f.url, which
 // untrusted imports could otherwise control (javascript:/lookalike).
 ```
 
-**[L7551](./osu-local-favorites.user.js#L7551)** · src L1733
+**[L8230](./osu-local-favorites.user.js#L8230)** · src L1663
 
 ```js
 // If a default mirror is configured (Settings → Download Mirrors)
@@ -5194,19 +5233,19 @@ Not listed here, because they stay in the built file:
 // plain link, same as the default-mirror path.
 ```
 
-**[L7589](./osu-local-favorites.user.js#L7589)** · src L1785
+**[L8268](./osu-local-favorites.user.js#L8268)** · src L1715
 
 ```js
 // Remove is the one destructive control - red hover, not accent.
 ```
 
-**[L7603](./osu-local-favorites.user.js#L7603)** · src L1800
+**[L8282](./osu-local-favorites.user.js#L8282)** · src L1730
 
 ```js
 // Preview button - singleton audio (module-level ensureAudio()), only one plays at a time
 ```
 
-**[L7607](./osu-local-favorites.user.js#L7607)** · src L1805
+**[L8286](./osu-local-favorites.user.js#L8286)** · src L1735
 
 ```js
 // Hydrate this track's cache entry as soon as the user shows intent
@@ -5217,13 +5256,13 @@ Not listed here, because they stay in the built file:
 // the small LRU, so sweeping a few rows costs no retained memory.
 ```
 
-**[L7612](./osu-local-favorites.user.js#L7612)** · src L1816
+**[L8291](./osu-local-favorites.user.js#L8291)** · src L1746
 
 ```js
 // Play button - lives inside the cover, centred, shown on hover or while playing
 ```
 
-**[L7622](./osu-local-favorites.user.js#L7622)** · src L1827
+**[L8301](./osu-local-favorites.user.js#L8301)** · src L1757
 
 ```js
 // Show/hide button on cover hover; restore the resting look on leave.
@@ -5232,14 +5271,14 @@ Not listed here, because they stay in the built file:
 // restores when idle.
 ```
 
-**[L7642](./osu-local-favorites.user.js#L7642)** · src L1851
+**[L8321](./osu-local-favorites.user.js#L8321)** · src L1781
 
 ```js
 // Compare by id, not by src string - a cached play sets audio.src
 // to a local blob: URL, which never string-matches previewUrl.
 ```
 
-**[L7643](./osu-local-favorites.user.js#L7643)** · src L1854
+**[L8322](./osu-local-favorites.user.js#L8322)** · src L1784
 
 ```js
 // A source decision for this same track is still in flight, so
@@ -5247,7 +5286,7 @@ Not listed here, because they stay in the built file:
 // whatever played before. The pending play() starts on its own.
 ```
 
-**[L7654](./osu-local-favorites.user.js#L7654)** · src L1868
+**[L8333](./osu-local-favorites.user.js#L8333)** · src L1798
 
 ```js
 // Re-link the bar/dim to this card every time we (re)start
@@ -5258,14 +5297,14 @@ Not listed here, because they stay in the built file:
 // wired up to draw progress for it.
 ```
 
-**[L7668](./osu-local-favorites.user.js#L7668)** · src L1888
+**[L8347](./osu-local-favorites.user.js#L8347)** · src L1818
 
 ```js
 // Different track - hand off to the shared player so the Now
 // Playing bar and Back/Next queue stay in sync too.
 ```
 
-**[L7673](./osu-local-favorites.user.js#L7673)** · src L1895
+**[L8352](./osu-local-favorites.user.js#L8352)** · src L1825
 
 ```js
 // Reconcile a track that is already loaded in the singleton audio
@@ -5278,7 +5317,7 @@ Not listed here, because they stay in the built file:
 // chunk, exactly when the node comes into existence.
 ```
 
-**[L7697](./osu-local-favorites.user.js#L7697)** · src L1927
+**[L8376](./osu-local-favorites.user.js#L8376)** · src L1857
 
 ```js
 // Chunked build+append - mounting 500+ rows in one synchronous pass
@@ -5289,13 +5328,13 @@ Not listed here, because they stay in the built file:
 // near the top, and it's non-blocking regardless.
 ```
 
-**[L7698](./osu-local-favorites.user.js#L7698)** · src L1934
+**[L8377](./osu-local-favorites.user.js#L8377)** · src L1864
 
 ```js
 // set at top of this function
 ```
 
-**[L7700](./osu-local-favorites.user.js#L7700)** · src L1936
+**[L8379](./osu-local-favorites.user.js#L8379)** · src L1866
 
 ```js
 // Rows arrive a chunk at a time, so the saved offset usually does not
@@ -5304,7 +5343,7 @@ Not listed here, because they stay in the built file:
 // now shorter than it was), then stop checking.
 ```
 
-**[L7707](./osu-local-favorites.user.js#L7707)** · src L1947
+**[L8386](./osu-local-favorites.user.js#L8386)** · src L1877
 
 ```js
 // Keep the mobile search bar's own scroll tracking in step, so the
@@ -5312,13 +5351,13 @@ Not listed here, because they stay in the built file:
 // expand the header behind their back.
 ```
 
-**[L7710](./osu-local-favorites.user.js#L7710)** · src L1953
+**[L8389](./osu-local-favorites.user.js#L8389)** · src L1883
 
 ```js
 // superseded by newer render
 ```
 
-**[L7718](./osu-local-favorites.user.js#L7718)** · src L1961
+**[L8397](./osu-local-favorites.user.js#L8397)** · src L1891
 
 ```js
 // The rebuild is done and the offset restored: a live scrollTop is
@@ -5326,7 +5365,7 @@ Not listed here, because they stay in the built file:
 // value), while the teardown's own jump to 0 no longer applies.
 ```
 
-**[L7726](./osu-local-favorites.user.js#L7726)** · src L1972
+**[L8405](./osu-local-favorites.user.js#L8405)** · src L1902
 
 ```js
 // ── Mobile search bar behavior ─────────────────────────────
@@ -5336,14 +5375,14 @@ Not listed here, because they stay in the built file:
 // search bar hides/reappears.
 ```
 
-**[L7762](./osu-local-favorites.user.js#L7762)** · src L2013
+**[L8441](./osu-local-favorites.user.js#L8441)** · src L1943
 
 ```js
 // Collapse the header itself with the search field. The input alone can
 // disappear while osu!'s global CSS still leaves a large header box.
 ```
 
-**[L7772](./osu-local-favorites.user.js#L7772)** · src L2025
+**[L8451](./osu-local-favorites.user.js#L8451)** · src L1955
 
 ```js
 // ── Assemble & wire events ─────────────────────────────
@@ -5352,7 +5391,7 @@ Not listed here, because they stay in the built file:
 // participates in the scrollable list/settings viewport.
 ```
 
-**[L7781](./osu-local-favorites.user.js#L7781)** · src L2038
+**[L8460](./osu-local-favorites.user.js#L8460)** · src L1968
 
 ```js
 // Expose the in-place re-render so changes made anywhere else (a heart
@@ -5363,7 +5402,7 @@ Not listed here, because they stay in the built file:
 // binding intact, which destroying and reopening the panel does not.
 ```
 
-**[L7783](./osu-local-favorites.user.js#L7783)** · src L2046
+**[L8462](./osu-local-favorites.user.js#L8462)** · src L1976
 
 ```js
 // Apply the cross-page session state that depends on rendered content:
@@ -5372,7 +5411,7 @@ Not listed here, because they stay in the built file:
 // the session block at the top, so the list height exists to scroll into.
 ```
 
-**[L7787](./osu-local-favorites.user.js#L7787)** · src L2054
+**[L8466](./osu-local-favorites.user.js#L8466)** · src L1984
 
 ```js
 // The list renders in chunks over rAF; scroll only sticks once the
@@ -5380,7 +5419,7 @@ Not listed here, because they stay in the built file:
 // (same trick renderList uses for its own within-view restore).
 ```
 
-**[L7797](./osu-local-favorites.user.js#L7797)** · src L2067
+**[L8476](./osu-local-favorites.user.js#L8476)** · src L1997
 
 ```js
 // Save the view on every user-driven change, throttled where events fire
@@ -5388,14 +5427,14 @@ Not listed here, because they stay in the built file:
 // by the throttles could still be pending when navigation starts.
 ```
 
-**[L7803](./osu-local-favorites.user.js#L7803)** · src L2076
+**[L8482](./osu-local-favorites.user.js#L8482)** · src L2006
 
 ```js
 // Automatic checks can be disabled in Settings. Manual checks remain
 // available from Settings and the userscript menu either way.
 ```
 
-**[L7813](./osu-local-favorites.user.js#L7813)** · src L2088
+**[L8492](./osu-local-favorites.user.js#L8492)** · src L2018
 
 ```js
 // Re-renders the favorites panel's list if it is currently open.
@@ -5414,7 +5453,7 @@ Not listed here, because they stay in the built file:
 //     an in-panel action still costs exactly one render, not two.
 ```
 
-**[L7816](./osu-local-favorites.user.js#L7816)** · src L2105
+**[L8495](./osu-local-favorites.user.js#L8495)** · src L2035
 
 ```js
 // `force` is used for storage changes received from another tab. A local
@@ -5423,20 +5462,20 @@ Not listed here, because they stay in the built file:
 // old list until the next local interaction.
 ```
 
-**[L7829](./osu-local-favorites.user.js#L7829)** · src L2122
+**[L8508](./osu-local-favorites.user.js#L8508)** · src L2052
 
 ```js
 // Re-read: the panel may have been closed, or replaced by a newly
 // opened one, between queueing and now.
 ```
 
-**[L7835](./osu-local-favorites.user.js#L7835)** · src L2130
+**[L8514](./osu-local-favorites.user.js#L8514)** · src L2060
 
 ```js
 // the panel already re-rendered itself; nothing stale left
 ```
 
-**[L7842](./osu-local-favorites.user.js#L7842)** · src L2137
+**[L8521](./osu-local-favorites.user.js#L8521)** · src L2067
 
 ```js
 // If an external notification arrived while this render was queued,
@@ -5446,9 +5485,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/menu-commands.js`
 
-1 comments · userscript [L7852](./osu-local-favorites.user.js#L7852) - [L7852](./osu-local-favorites.user.js#L7852)
+1 comments · userscript [L8531](./osu-local-favorites.user.js#L8531) - [L8531](./osu-local-favorites.user.js#L8531)
 
-**[L7852](./osu-local-favorites.user.js#L7852)** · src L5
+**[L8531](./osu-local-favorites.user.js#L8531)** · src L5
 
 ```js
 // ═══ Menu commands ═══
@@ -5461,9 +5500,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/guest-fallback.js`
 
-10 comments · userscript [L7887](./osu-local-favorites.user.js#L7887) - [L7955](./osu-local-favorites.user.js#L7955)
+10 comments · userscript [L8566](./osu-local-favorites.user.js#L8566) - [L8634](./osu-local-favorites.user.js#L8634)
 
-**[L7887](./osu-local-favorites.user.js#L7887)** · src L5
+**[L8566](./osu-local-favorites.user.js#L8566)** · src L5
 
 ```js
 // ═══ Guest-mode fallback button ═══
@@ -5471,19 +5510,19 @@ Not listed here, because they stay in the built file:
 // not signed in. We inject a standalone button into the page header area.
 ```
 
-**[L7889](./osu-local-favorites.user.js#L7889)** · src L10
+**[L8568](./osu-local-favorites.user.js#L8568)** · src L10
 
 ```js
 // Only on beatmapset detail pages (not the listing /beatmapsets)
 ```
 
-**[L7890](./osu-local-favorites.user.js#L7890)** · src L12
+**[L8569](./osu-local-favorites.user.js#L8569)** · src L12
 
 ```js
 // Don't inject if already present
 ```
 
-**[L7895](./osu-local-favorites.user.js#L7895)** · src L18
+**[L8574](./osu-local-favorites.user.js#L8574)** · src L18
 
 ```js
 // If the native osu! favourite button already exists on the page (user is logged in),
@@ -5494,7 +5533,7 @@ Not listed here, because they stay in the built file:
 // button goes undetected and we'd inject a visually-identical duplicate heart next to it.
 ```
 
-**[L7904](./osu-local-favorites.user.js#L7904)** · src L33
+**[L8583](./osu-local-favorites.user.js#L8583)** · src L33
 
 ```js
 // Try multiple anchor points in order of preference.
@@ -5502,7 +5541,7 @@ Not listed here, because they stay in the built file:
 // the native download buttons. Fall back progressively for older/different page layouts.
 ```
 
-**[L7917](./osu-local-favorites.user.js#L7917)** · src L49
+**[L8596](./osu-local-favorites.user.js#L8596)** · src L49
 
 ```js
 // Build the button using the exact same class and inner-HTML structure as osu!'s
@@ -5510,26 +5549,26 @@ Not listed here, because they stay in the built file:
 // the page's own CSS for sizing, colours, and hover effects.
 ```
 
-**[L7927](./osu-local-favorites.user.js#L7927)** · src L62
+**[L8606](./osu-local-favorites.user.js#L8606)** · src L62
 
 ```js
 // Inner HTML mirrors the native button exactly:
 // <span.btn-osu-big__content> > <span.btn-osu-big__icon> > <span.fa.fa-fw> > <span.{far|fas}.fa-heart>
 ```
 
-**[L7940](./osu-local-favorites.user.js#L7940)** · src L77
+**[L8619](./osu-local-favorites.user.js#L8619)** · src L77
 
 ```js
 // Mirror the native button's animation
 ```
 
-**[L7943](./osu-local-favorites.user.js#L7943)** · src L81
+**[L8622](./osu-local-favorites.user.js#L8622)** · src L81
 
 ```js
 // Toggle the heart icon class
 ```
 
-**[L7955](./osu-local-favorites.user.js#L7955)** · src L94
+**[L8634](./osu-local-favorites.user.js#L8634)** · src L94
 
 ```js
 // Prepend so it appears before the download buttons, matching logged-in position
@@ -5538,9 +5577,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/guest-downloads.js`
 
-16 comments · userscript [L7959](./osu-local-favorites.user.js#L7959) - [L8103](./osu-local-favorites.user.js#L8103)
+16 comments · userscript [L8638](./osu-local-favorites.user.js#L8638) - [L8782](./osu-local-favorites.user.js#L8782)
 
-**[L7959](./osu-local-favorites.user.js#L7959)** · src L4
+**[L8638](./osu-local-favorites.user.js#L8638)** · src L4
 
 ```js
 // ═══ Enable download buttons for guest/logged-out users ═══
@@ -5556,7 +5595,7 @@ Not listed here, because they stay in the built file:
 //   <a class="btn-osu-big btn-osu-big--beatmapset-header" href="…/download?noVideo=1">…without Video…</a>
 ```
 
-**[L7960](./osu-local-favorites.user.js#L7960)** · src L16
+**[L8639](./osu-local-favorites.user.js#L8639)** · src L16
 
 ```js
 // ── 1. Beatmap panel cards (listing + user pages) ────────────────────────
@@ -5564,38 +5603,38 @@ Not listed here, because they stay in the built file:
 // with real <a> links that match the logged-in element exactly.
 ```
 
-**[L7961](./osu-local-favorites.user.js#L7961)** · src L20
+**[L8640](./osu-local-favorites.user.js#L8640)** · src L20
 
 ```js
 // Already converted - skip
 ```
 
-**[L7979](./osu-local-favorites.user.js#L7979)** · src L39
+**[L8658](./osu-local-favorites.user.js#L8658)** · src L39
 
 ```js
 // Context not resolvable yet (card still mid-render) - leave unmarked
 // so the next pass retries instead of skipping this element forever.
 ```
 
-**[L7985](./osu-local-favorites.user.js#L7985)** · src L47
+**[L8664](./osu-local-favorites.user.js#L8664)** · src L47
 
 ```js
 // Match logged-in: listing pages use data-orig-title, user pages use title
 ```
 
-**[L7988](./osu-local-favorites.user.js#L7988)** · src L51
+**[L8667](./osu-local-favorites.user.js#L8667)** · src L51
 
 ```js
 // Preserve qtip attributes so tooltips work
 ```
 
-**[L7993](./osu-local-favorites.user.js#L7993)** · src L57
+**[L8672](./osu-local-favorites.user.js#L8672)** · src L57
 
 ```js
 // Inner content: keep the original icon span (fas fa-file-download)
 ```
 
-**[L7997](./osu-local-favorites.user.js#L7997)** · src L62
+**[L8676](./osu-local-favorites.user.js#L8676)** · src L62
 
 ```js
 // ── 2. Beatmapset detail pages (/beatmapsets/ID) ─────────────────────────
@@ -5603,26 +5642,26 @@ Not listed here, because they stay in the built file:
 // instead of the download links. Replace it with the exact logged-in pair.
 ```
 
-**[L8000](./osu-local-favorites.user.js#L8000)** · src L68
+**[L8679](./osu-local-favorites.user.js#L8679)** · src L68
 
 ```js
 // Guard: if real download links already exist (script ran before, or user logged in),
 // or if we already injected them, don't duplicate.
 ```
 
-**[L8012](./osu-local-favorites.user.js#L8012)** · src L82
+**[L8691](./osu-local-favorites.user.js#L8691)** · src L82
 
 ```js
 // Build "Download with Video" - matches logged-in <a class="btn-osu-big btn-osu-big--beatmapset-header">
 ```
 
-**[L8028](./osu-local-favorites.user.js#L8028)** · src L99
+**[L8707](./osu-local-favorites.user.js#L8707)** · src L99
 
 ```js
 // Build "Download without Video"
 ```
 
-**[L8047](./osu-local-favorites.user.js#L8047)** · src L119
+**[L8726](./osu-local-favorites.user.js#L8726)** · src L119
 
 ```js
 // Detects osu!plus (limjeck/osuplus) already having injected its own mirror
@@ -5631,7 +5670,7 @@ Not listed here, because they stay in the built file:
 // cluttered duplicate row of near-identical buttons.
 ```
 
-**[L8051](./osu-local-favorites.user.js#L8051)** · src L127
+**[L8730](./osu-local-favorites.user.js#L8730)** · src L127
 
 ```js
 // Builds a button matching osu!'s own native download-button markup
@@ -5640,7 +5679,7 @@ Not listed here, because they stay in the built file:
 // custom pill glued on top of it.
 ```
 
-**[L8069](./osu-local-favorites.user.js#L8069)** · src L149
+**[L8748](./osu-local-favorites.user.js#L8748)** · src L149
 
 ```js
 // Injects native-styled mirror-download buttons onto the beatmapset detail
@@ -5651,13 +5690,13 @@ Not listed here, because they stay in the built file:
 // changes, and stands down entirely if osu!plus already covers this.
 ```
 
-**[L8085](./osu-local-favorites.user.js#L8085)** · src L171
+**[L8764](./osu-local-favorites.user.js#L8764)** · src L171
 
 ```js
 // already current
 ```
 
-**[L8103](./osu-local-favorites.user.js#L8103)** · src L189
+**[L8782](./osu-local-favorites.user.js#L8782)** · src L189
 
 ```js
 // Match osu!plus's own insertion point exactly: before "…more" if it
@@ -5667,9 +5706,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/core/toast.js`
 
-1 comments · userscript [L8111](./osu-local-favorites.user.js#L8111) - [L8111](./osu-local-favorites.user.js#L8111)
+1 comments · userscript [L8790](./osu-local-favorites.user.js#L8790) - [L8790](./osu-local-favorites.user.js#L8790)
 
-**[L8111](./osu-local-favorites.user.js#L8111)** · src L1
+**[L8790](./osu-local-favorites.user.js#L8790)** · src L1
 
 ```js
 // ═══ Toast helper ═══
@@ -5678,46 +5717,46 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/version-check.js`
 
-7 comments · userscript [L8138](./osu-local-favorites.user.js#L8138) - [L8192](./osu-local-favorites.user.js#L8192)
+7 comments · userscript [L8822](./osu-local-favorites.user.js#L8822) - [L8876](./osu-local-favorites.user.js#L8876)
 
-**[L8138](./osu-local-favorites.user.js#L8138)** · src L3
+**[L8822](./osu-local-favorites.user.js#L8822)** · src L3
 
 ```js
 // ═══ Version check & update helper ═══
 ```
 
-**[L8144](./osu-local-favorites.user.js#L8144)** · src L10
+**[L8828](./osu-local-favorites.user.js#L8828)** · src L10
 
 ```js
 // getCurrentVersion() reads directly from Tampermonkey's GM_info API, which always
 // mirrors the @version header - no separate constant to keep in sync.
 ```
 
-**[L8145](./osu-local-favorites.user.js#L8145)** · src L13
+**[L8829](./osu-local-favorites.user.js#L8829)** · src L13
 
 ```js
 // Primary: Tampermonkey/Violentmonkey expose GM_info.script.version from the @version tag
 ```
 
-**[L8148](./osu-local-favorites.user.js#L8148)** · src L17
+**[L8832](./osu-local-favorites.user.js#L8832)** · src L17
 
 ```js
 // Fallback: scan script tags in the document for a @version comment (development use)
 ```
 
-**[L8174](./osu-local-favorites.user.js#L8174)** · src L44
+**[L8858](./osu-local-favorites.user.js#L8858)** · src L44
 
 ```js
 // 12 hours
 ```
 
-**[L8187](./osu-local-favorites.user.js#L8187)** · src L57
+**[L8871](./osu-local-favorites.user.js#L8871)** · src L57
 
 ```js
 // Always fetch the live main branch so version checks pick up real releases
 ```
 
-**[L8192](./osu-local-favorites.user.js#L8192)** · src L63
+**[L8876](./osu-local-favorites.user.js#L8876)** · src L63
 
 ```js
 // Only scan the UserScript header block (first 2 KB) for speed
@@ -5726,9 +5765,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/update-prompt.js`
 
-7 comments · userscript [L8216](./osu-local-favorites.user.js#L8216) - [L8301](./osu-local-favorites.user.js#L8301)
+3 comments · userscript [L8900](./osu-local-favorites.user.js#L8900) - [L8919](./osu-local-favorites.user.js#L8919)
 
-**[L8216](./osu-local-favorites.user.js#L8216)** · src L4
+**[L8900](./osu-local-favorites.user.js#L8900)** · src L4
 
 ```js
 // ═══ Update prompt UI ═══
@@ -5736,54 +5775,30 @@ Not listed here, because they stay in the built file:
 // Reuses the same palette as the panel so it looks consistent.
 ```
 
-**[L8221](./osu-local-favorites.user.js#L8221)** · src L12
+**[L8905](./osu-local-favorites.user.js#L8905)** · src L12
 
 ```js
 // Inject slide-in keyframe if not already present
 ```
 
-**[L8235](./osu-local-favorites.user.js#L8235)** · src L27
+**[L8919](./osu-local-favorites.user.js#L8919)** · src L27
 
 ```js
-// Matches panel: dark #111 bg, #333 border, same font stack, same shadow
-```
-
-**[L8252](./osu-local-favorites.user.js#L8252)** · src L45
-
-```js
-// Gradient accent bar - same as displayUpdateBanner inside the panel
-```
-
-**[L8275](./osu-local-favorites.user.js#L8275)** · src L69
-
-```js
-// Body - same text color and line-height as panel text
-```
-
-**[L8281](./osu-local-favorites.user.js#L8281)** · src L76
-
-```js
-// Footer buttons - mirror the toolbar makeBtn style from the panel
-```
-
-**[L8301](./osu-local-favorites.user.js#L8301)** · src L97
-
-```js
-// "Update" button - same style as the in-panel banner's Update button
+// Matches panel: dark background, border and shadow.
 ```
 
 
 ## `src/core/init.js`
 
-37 comments · userscript [L8321](./osu-local-favorites.user.js#L8321) - [L8673](./osu-local-favorites.user.js#L8673)
+36 comments · userscript [L8945](./osu-local-favorites.user.js#L8945) - [L9295](./osu-local-favorites.user.js#L9295)
 
-**[L8321](./osu-local-favorites.user.js#L8321)** · src L33
+**[L8945](./osu-local-favorites.user.js#L8945)** · src L32
 
 ```js
 // ═══ Init ═══
 ```
 
-**[L8324](./osu-local-favorites.user.js#L8324)** · src L37
+**[L8948](./osu-local-favorites.user.js#L8948)** · src L36
 
 ```js
 // osu!'s own qtip tooltips/popups (difficulty hover cards, user cards,
@@ -5797,7 +5812,7 @@ Not listed here, because they stay in the built file:
 // opened once.
 ```
 
-**[L8331](./osu-local-favorites.user.js#L8331)** · src L53
+**[L8955](./osu-local-favorites.user.js#L8955)** · src L52
 
 ```js
 // Single place where a change to the favorites store becomes visible.
@@ -5810,7 +5825,7 @@ Not listed here, because they stay in the built file:
 // Registered before anything can mutate the store.
 ```
 
-**[L8334](./osu-local-favorites.user.js#L8334)** · src L64
+**[L8958](./osu-local-favorites.user.js#L8958)** · src L63
 
 ```js
 // Enrichment filled in metadata for maps that are already favorited.
@@ -5819,14 +5834,7 @@ Not listed here, because they stay in the built file:
 // panel unusable while it runs.
 ```
 
-**[L8346](./osu-local-favorites.user.js#L8346)** · src L80
-
-```js
-// OAuth callback must be handled as early as possible so the user never
-// sees a flash of the raw ?code=…&state=… query string on /home.
-```
-
-**[L8348](./osu-local-favorites.user.js#L8348)** · src L84
+**[L8970](./osu-local-favorites.user.js#L8970)** · src L79
 
 ```js
 // One-time-per-favorite migration: back-fill the enrichment queue with
@@ -5837,13 +5845,13 @@ Not listed here, because they stay in the built file:
 // Tampermonkey, especially on Firefox Android.
 ```
 
-**[L8354](./osu-local-favorites.user.js#L8354)** · src L96
+**[L8976](./osu-local-favorites.user.js#L8976)** · src L91
 
 ```js
 /* never break page load over this */
 ```
 
-**[L8362](./osu-local-favorites.user.js#L8362)** · src L104
+**[L8984](./osu-local-favorites.user.js#L8984)** · src L99
 
 ```js
 // ═══ Cross-tab sync ═══
@@ -5857,13 +5865,13 @@ Not listed here, because they stay in the built file:
 // far better than losing everything after it.
 ```
 
-**[L8365](./osu-local-favorites.user.js#L8365)** · src L116
+**[L8987](./osu-local-favorites.user.js#L8987)** · src L111
 
 ```js
 // ignore writes from this same tab
 ```
 
-**[L8367](./osu-local-favorites.user.js#L8367)** · src L118
+**[L8989](./osu-local-favorites.user.js#L8989)** · src L113
 
 ```js
 // Use the value delivered with the notification instead of asking
@@ -5872,13 +5880,13 @@ Not listed here, because they stay in the built file:
 // would leave page A showing page B's old list until another event.
 ```
 
-**[L8370](./osu-local-favorites.user.js#L8370)** · src L125
+**[L8992](./osu-local-favorites.user.js#L8992)** · src L120
 
 ```js
 // Re-render floating heart (filled/outline SVG) for the current beatmap
 ```
 
-**[L8372](./osu-local-favorites.user.js#L8372)** · src L128
+**[L8994](./osu-local-favorites.user.js#L8994)** · src L123
 
 ```js
 // Re-render the existing panel in place. Reopening it here would
@@ -5886,13 +5894,13 @@ Not listed here, because they stay in the built file:
 // progress, leaving page A with the old list or a partial list.
 ```
 
-**[L8374](./osu-local-favorites.user.js#L8374)** · src L133
+**[L8996](./osu-local-favorites.user.js#L8996)** · src L128
 
 ```js
 // Re-check all visible card hearts (clear the "already scanned" flag first)
 ```
 
-**[L8388](./osu-local-favorites.user.js#L8388)** · src L148
+**[L9010](./osu-local-favorites.user.js#L9010)** · src L143
 
 ```js
 // Some userscript managers expose working GM_getValue/GM_setValue but
@@ -5904,27 +5912,27 @@ Not listed here, because they stay in the built file:
 // settle pass covers slower extension-storage implementations.
 ```
 
-**[L8393](./osu-local-favorites.user.js#L8393)** · src L160
+**[L9015](./osu-local-favorites.user.js#L9015)** · src L155
 
 ```js
 // The signal only carries the key; wait for the manager's storage
 // read to settle before invalidating and rebuilding the panel.
 ```
 
-**[L8431](./osu-local-favorites.user.js#L8431)** · src L200
+**[L9053](./osu-local-favorites.user.js#L9053)** · src L195
 
 ```js
 // BroadcastChannel is more reliable than storage events in extension
 // sandboxes and reaches sibling tabs/windows on the same origin directly.
 ```
 
-**[L8441](./osu-local-favorites.user.js#L8441)** · src L212
+**[L9063](./osu-local-favorites.user.js#L9063)** · src L207
 
 ```js
 // storage-event fallback above remains active.
 ```
 
-**[L8443](./osu-local-favorites.user.js#L8443)** · src L215
+**[L9065](./osu-local-favorites.user.js#L9065)** · src L210
 
 ```js
 // A tab can be backgrounded while another tab changes the store. On return,
@@ -5940,7 +5948,7 @@ Not listed here, because they stay in the built file:
 // the hidden period instead, and only repaint when it genuinely moved.
 ```
 
-**[L8480](./osu-local-favorites.user.js#L8480)** · src L263
+**[L9102](./osu-local-favorites.user.js#L9102)** · src L258
 
 ```js
 // Collections (playlists) live under their own GM key, entirely separate
@@ -5955,7 +5963,7 @@ Not listed here, because they stay in the built file:
 // and refreshing is enough - no full panel teardown/rebuild needed.
 ```
 
-**[L8492](./osu-local-favorites.user.js#L8492)** · src L285
+**[L9114](./osu-local-favorites.user.js#L9114)** · src L280
 
 ```js
 // Same story for the Appearance settings (accent, heart color, cover-art
@@ -5968,19 +5976,19 @@ Not listed here, because they stay in the built file:
 // idempotent to call from any of them changing remotely.
 ```
 
-**[L8517](./osu-local-favorites.user.js#L8517)** · src L318
+**[L9139](./osu-local-favorites.user.js#L9139)** · src L313
 
 ```js
 // Auto-check version updates only when the user has left the setting on.
 ```
 
-**[L8526](./osu-local-favorites.user.js#L8526)** · src L328
+**[L9148](./osu-local-favorites.user.js#L9148)** · src L323
 
 ```js
 // Debounced observer - runs at most once per 600ms to avoid freezing the page
 ```
 
-**[L8531](./osu-local-favorites.user.js#L8531)** · src L334
+**[L9153](./osu-local-favorites.user.js#L9153)** · src L329
 
 ```js
 // Skip while the tab is in the background - a MutationObserver on
@@ -5994,7 +6002,7 @@ Not listed here, because they stay in the built file:
 // backgrounded.
 ```
 
-**[L8552](./osu-local-favorites.user.js#L8552)** · src L364
+**[L9174](./osu-local-favorites.user.js#L9174)** · src L359
 
 ```js
 // ═══ Turbolinks / back-forward resiliency ═══
@@ -6014,7 +6022,7 @@ Not listed here, because they stay in the built file:
 // both issues at once.
 ```
 
-**[L8558](./osu-local-favorites.user.js#L8558)** · src L385
+**[L9180](./osu-local-favorites.user.js#L9180)** · src L380
 
 ```js
 // Listen for the browser's native SPA navigation signal as well. The
@@ -6022,7 +6030,7 @@ Not listed here, because they stay in the built file:
 // which is why the URL poll remains as a final fallback.
 ```
 
-**[L8567](./osu-local-favorites.user.js#L8567)** · src L397
+**[L9189](./osu-local-favorites.user.js#L9189)** · src L392
 
 ```js
 // Keep a live panel node when osu! swaps content in place. If a
@@ -6030,7 +6038,7 @@ Not listed here, because they stay in the built file:
 // so discard that inert copy and recreate it below when it was open.
 ```
 
-**[L8579](./osu-local-favorites.user.js#L8579)** · src L412
+**[L9201](./osu-local-favorites.user.js#L9201)** · src L407
 
 ```js
 // Beatmap context (isLoggedIn's cached user blob, mirror row state)
@@ -6038,7 +6046,7 @@ Not listed here, because they stay in the built file:
 // as a different (or no) user, so stale caches must not survive it.
 ```
 
-**[L8594](./osu-local-favorites.user.js#L8594)** · src L430
+**[L9216](./osu-local-favorites.user.js#L9216)** · src L425
 
 ```js
 // Remember whether the panel should be restored if navigation replaces the
@@ -6047,21 +6055,21 @@ Not listed here, because they stay in the built file:
 // survives page changes.
 ```
 
-**[L8597](./osu-local-favorites.user.js#L8597)** · src L437
+**[L9219](./osu-local-favorites.user.js#L9219)** · src L432
 
 ```js
 // Turbolinks (classic) fires "turbolinks:load"; Hotwire Turbo renamed it
 // to "turbo:load" - listen for both since we can't be sure which is live.
 ```
 
-**[L8599](./osu-local-favorites.user.js#L8599)** · src L441
+**[L9221](./osu-local-favorites.user.js#L9221)** · src L436
 
 ```js
 // Fallback for a genuine browser back/forward-cache restore, in case any
 // navigation path bypasses Turbolinks entirely.
 ```
 
-**[L8603](./osu-local-favorites.user.js#L8603)** · src L447
+**[L9225](./osu-local-favorites.user.js#L9225)** · src L442
 
 ```js
 // Polling for SPA navigation (low overhead). Some osu! routes do not emit
@@ -6070,7 +6078,7 @@ Not listed here, because they stay in the built file:
 // the panel is recreated on the new page instead of silently disappearing.
 ```
 
-**[L8611](./osu-local-favorites.user.js#L8611)** · src L459
+**[L9233](./osu-local-favorites.user.js#L9233)** · src L454
 
 ```js
 // The page content changed without a Turbolinks event. Markers left
@@ -6079,7 +6087,7 @@ Not listed here, because they stay in the built file:
 // scratch.
 ```
 
-**[L8625](./osu-local-favorites.user.js#L8625)** · src L477
+**[L9247](./osu-local-favorites.user.js#L9247)** · src L472
 
 ```js
 // Periodic fallback scan - the MutationObserver above catches almost
@@ -6102,7 +6110,7 @@ Not listed here, because they stay in the built file:
 // (~12s) still runs a full pass as a safety net for same-count DOM swaps.
 ```
 
-**[L8644](./osu-local-favorites.user.js#L8644)** · src L514
+**[L9266](./osu-local-favorites.user.js#L9266)** · src L509
 
 ```js
 // Firefox Android may hand a media session to Android right as its tab is
@@ -6113,20 +6121,20 @@ Not listed here, because they stay in the built file:
 // event would violate Android's autoplay policy.
 ```
 
-**[L8654](./osu-local-favorites.user.js#L8654)** · src L530
+**[L9276](./osu-local-favorites.user.js#L9276)** · src L525
 
 ```js
 // Catch up in one pass after returning to the tab, so pausing the scans
 // above while hidden never leaves the page UI stale.
 ```
 
-**[L8664](./osu-local-favorites.user.js#L8664)** · src L542
+**[L9286](./osu-local-favorites.user.js#L9286)** · src L537
 
 ```js
 // Initial refresh after page settles
 ```
 
-**[L8673](./osu-local-favorites.user.js#L8673)** · src L552
+**[L9295](./osu-local-favorites.user.js#L9295)** · src L547
 
 ```js
 // ── Cross-page panel reopen (hard loads) ──────────────────────────

@@ -13,7 +13,7 @@ export const MIRRORS = [
     label: "Beatconnect",
     defaultOn: true,
     variants: (id) => [
-      { label: "Beatconnect", top: "Beatconnect", bottom: null, url: `https://beatconnect.io/b/${id}` },
+      { key: "video", label: "Beatconnect", top: "Beatconnect", bottom: null, url: `https://beatconnect.io/b/${id}` },
     ],
   },
   {
@@ -22,8 +22,8 @@ export const MIRRORS = [
     label: "NeriNyan",
     defaultOn: true,
     variants: (id) => [
-      { label: "NeriNyan", top: "NeriNyan", bottom: null, url: `https://api.nerinyan.moe/d/${id}` },
-      { label: "NeriNyan (no video)", top: "NeriNyan", bottom: "no video", url: `https://api.nerinyan.moe/d/${id}?nv=1` },
+      { key: "video", label: "NeriNyan", top: "NeriNyan", bottom: null, url: `https://api.nerinyan.moe/d/${id}` },
+      { key: "novideo", label: "NeriNyan (no video)", top: "NeriNyan", bottom: "no video", url: `https://api.nerinyan.moe/d/${id}?nv=1` },
     ],
   },
   {
@@ -32,8 +32,8 @@ export const MIRRORS = [
     label: "Sayobot",
     defaultOn: false,
     variants: (id) => [
-      { label: "Sayobot", top: "Sayobot", bottom: null, url: `https://dl.sayobot.cn/beatmaps/download/full/${id}` },
-      { label: "Sayobot (no video)", top: "Sayobot", bottom: "no video", url: `https://dl.sayobot.cn/beatmaps/download/novideo/${id}` },
+      { key: "video", label: "Sayobot", top: "Sayobot", bottom: null, url: `https://dl.sayobot.cn/beatmaps/download/full/${id}` },
+      { key: "novideo", label: "Sayobot (no video)", top: "Sayobot", bottom: "no video", url: `https://dl.sayobot.cn/beatmaps/download/novideo/${id}` },
     ],
   },
   {
@@ -41,7 +41,7 @@ export const MIRRORS = [
     settingKey: "osu_mirror_mino",
     label: "Mino",
     defaultOn: false,
-    variants: (id) => [{ label: "Mino", top: "Mino", bottom: null, url: `https://catboy.best/d/${id}` }],
+    variants: (id) => [{ key: "video", label: "Mino", top: "Mino", bottom: null, url: `https://catboy.best/d/${id}` }],
   },
 ];
 
@@ -108,9 +108,9 @@ export function getAllDownloadDestinations() {
     { key: "official_novideo", label: "Official Download (no video)" },
   ];
   MIRRORS.forEach((m) => {
-    m.variants("0").forEach((v, i) => {
+      m.variants("0").forEach((v) => {
       list.push({
-        key: i === 0 ? m.key : `${m.key}_novideo`,
+          key: v.key === "novideo" ? `${m.key}_novideo` : m.key,
         label: v.bottom ? `${v.top} (${v.bottom})` : v.top,
       });
     });
@@ -142,7 +142,7 @@ export function resolveDefaultMirror(id) {
   if (!mirror || !isMirrorEnabled(mirror)) return null;
 
   const variants = mirror.variants(id);
-  const variant = novideo ? variants[1] : variants[0];
+  const variant = variants.find((candidate) => candidate.key === (novideo ? "novideo" : "video"));
   if (!variant) return null;
   return { label: variant.bottom ? `${variant.top} (${variant.bottom})` : variant.top, url: variant.url };
 }

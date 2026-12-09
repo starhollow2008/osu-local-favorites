@@ -1,3 +1,5 @@
+import { showOsuFavToast } from "./toast.js";
+
 // ═══ Error reporting ═══
 // One place for every failure in this script to end up: a structured
 // console.error() (name/message/HTTP status/stack, so pasting that one
@@ -8,35 +10,6 @@
 // console detail for free without changing what appears on screen.
 const ERROR_TOAST_MIN_GAP_MS = 4000; // don't flood the screen if something fails repeatedly
 let _lastErrorToastAt = 0;
-
-function showOsuFavErrorToast(msg) {
-  if (!document.body) return; // page not ready - the console line already has the detail
-  const t = document.createElement("div");
-  Object.assign(t.style, {
-    position: "fixed",
-    bottom: "20px",
-    right: "20px",
-    zIndex: "100002",
-    maxWidth: "320px",
-    background: "#2a1414",
-    border: "1px solid #6b2222",
-    borderRadius: "4px",
-    padding: "8px 14px",
-    fontSize: "12px",
-    lineHeight: "1.4",
-    color: "#f5b8b8",
-    boxShadow: "0 2px 8px rgba(0,0,0,.5)",
-    pointerEvents: "none",
-    transition: "opacity 0.2s ease",
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  });
-  t.textContent = "⚠ Error: " + msg;
-  document.body.appendChild(t);
-  setTimeout(() => {
-    t.style.opacity = "0";
-    setTimeout(() => t.remove(), 200);
-  }, 4000);
-}
 
 // context: short human label for where this happened, shown in both the
 // toast and the console line (e.g. "Gist backup", "Toggle favorite").
@@ -65,7 +38,10 @@ export function reportError(context, err, extra) {
   const now = Date.now();
   if (now - _lastErrorToastAt < ERROR_TOAST_MIN_GAP_MS) return; // already told the user something just failed
   _lastErrorToastAt = now;
-  showOsuFavErrorToast(`${context}: ${message}${statusPart} - see console for details`);
+  showOsuFavToast(`${context}: ${message}${statusPart} - see console for details`, "20px", {
+    variant: "error",
+    duration: 4000,
+  });
 }
 
 // Last-resort safety net for bugs that slip past every try/catch above.
