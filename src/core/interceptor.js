@@ -1,8 +1,9 @@
 // ═══ Page-world XHR/fetch interceptor ═══
 // Blocks native /favourites write requests and login redirects from unauthenticated favourite clicks.
+import { GM_addElement } from "./gm-shim.js";
+
 export function injectInterceptor() {
-  const script = document.createElement("script");
-  script.textContent = `(${function () {
+  const source = `(${function () {
     const favouriteCounts = new Map();
     ["turbolinks:load", "turbo:load"].forEach((ev) => document.addEventListener(ev, () => favouriteCounts.clear()));
 
@@ -141,5 +142,5 @@ export function injectInterceptor() {
       }
     }, true);
   }})();`;
-  (document.head || document.documentElement).appendChild(script);
+  GM_addElement("script", { textContent: source });
 }

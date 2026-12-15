@@ -1,8 +1,9 @@
-import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, GH_USERNAME_KEY, OSU_API_CLIENT_ID_KEY, OSU_API_CLIENT_SECRET_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghDetectGistVisibility, ghFindExistingGist, ghGetGistContent, ghGetUser, parseGistId } from "../api/gist-backup.js";
-import { osuApiDisconnect, osuApiIsConnected, osuApiStartAuth, performGistBackup, scheduleAutoBackup } from "../api/osu-api.js";
+import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, GH_USERNAME_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghDetectGistVisibility, ghFindExistingGist, ghGetGistContent, parseGistId } from "../api/gist-backup.js";
+import { osuApiDisconnect, osuApiIsConfigured, osuApiIsConnected, osuApiStartAuth, performGistBackup, scheduleAutoBackup } from "../api/osu-api.js";
+import { authorizeGithub, githubOAuthStorageIsSafe } from "../api/github-oauth.js";
 import { PREVIEW_FULLSONG_KEY, fullSongPreviewsEnabled } from "../api/previews.js";
 import { reportError } from "../core/errors.js";
-import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
+import { GM_getValue, GM_setValue, gmSandboxIsIsolated, gmStorageIsNative } from "../core/gm-shim.js";
 import { showOsuFavToast } from "../core/toast.js";
 import { COLLECTION_LIMITS, createCollectionRecord, getCollections, parseImportedCollections, setCollections } from "../data/collections.js";
 import { addManyToEnrichQueue, ensureEnrichDrainerRunning, getEnrichQueue } from "../data/enrichment.js";
@@ -15,7 +16,7 @@ import { getFavorites, mergeImportedFavorites, parseImportedFavorites, serialize
 import { AUTO_UPDATE_CHECK_KEY, UPDATE_SCRIPT_URL, autoUpdateChecksEnabled, checkVersionUpdate, getCurrentVersion } from "../data/version-check.js";
 import { el, hover, styledInput } from "./dom.js";
 import { updateFloatingHeart } from "./floating-heart.js";
-import { THEME_ACCENT_KEY, THEME_ACTIVE_OPACITY_KEY, THEME_DEFAULTS, THEME_HEART_KEY, THEME_HOVER_DIM_KEY, THEME_IDLE_DIM_KEY, THEME_IDLE_OPACITY_KEY, THEME_PALETTES, THEME_STYLE_KEY, applyTheme, getThemeSettings } from "./theme.js";
+import { THEME_ACCENT_KEY, THEME_ACTIVE_OPACITY_KEY, THEME_DEFAULTS, THEME_HEART_KEY, THEME_HOVER_DIM_KEY, THEME_IDLE_DIM_KEY, THEME_IDLE_OPACITY_KEY, THEME_PALETTES, THEME_STYLE_KEY, applyTheme, getThemePalette, getThemeSettings } from "./theme.js";
 
 const _visibilityChecked = new Set();
 let _settingsLabelSeq = 0;
@@ -359,6 +360,21 @@ export function createSettingsView(deps) {
     const makeFullBtn = (label, extraCss = "", onClick) =>
       el("button", { type: "button", cls: "olf-btn olf-btn-full", css: extraCss, text: label, on: onClick ? { click: onClick } : undefined });
 
+    const makeProviderBtn = (provider, label, color, onClick) => {
+      const logo = provider === "osu"
+        ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.698 10.362c-.1855-.2184-.4189-.3905-.7002-.5162-.2813-.1257-.6104-.1885-.9874-.1885s-.7046.0628-.9829.1885-.5088.2978-.6912.5162c-.1827.2185-.3203.4773-.413.7765-.0928.2993-.1391.6194-.1391.9605 0 .3412.0463.6584.1391.9516.0927.2933.2303.5491.413.7675.1824.2185.4129.3891.6912.5116.2783.1226.6059.1841.9829.1841s.7061-.0615.9875-.1841c.2813-.1226.5146-.2931.7002-.5116.1855-.2184.3231-.4742.413-.7675.0897-.2931.1346-.6104.1346-.9516 0-.3411-.0449-.6612-.1346-.9605-.0899-.2992-.2276-.558-.4131-.7765zm-.965 2.8096c-.1467.2484-.3875.3725-.7227.3725-.3291 0-.567-.1241-.7136-.3725-.1467-.2483-.2199-.6059-.2199-1.0727s.0732-.8243.2199-1.0727c.1466-.2482.3844-.3725.7136-.3725.3352 0 .5759.1243.7227.3725.1466.2484.2199.6059.2199 1.0727.0001.4668-.0733.8245-.2199 1.0727zm11.8894-.8303-.0898-4.3896a4.5409 4.5409 0 0 1 .6912-.0539c.2334 0 .4668.0179.7002.0539l-.0898 4.3896c-.2096.0359-.41.0538-.6015.0538a3.4957 3.4957 0 0 1-.6103-.0538zm1.3196 1.4003c0 .2215-.0179.443-.0538.6643a4.2055 4.2055 0 0 1-.6553.0538 4.1414 4.1414 0 0 1-.6642-.0538 4.0882 4.0882 0 0 1-.0539-.6553c0-.2154.018-.4367.0539-.6643a4.0876 4.0876 0 0 1 .6552-.0538c.2155 0 .4368.018.6643.0538.0359.2276.0538.446.0538.6553zm-3.2226-4.0305c.2095 0 .422.018.6373.0539v4.4614c-.1916.0659-.4443.1302-.7585.193-.3141.0629-.6418.0943-.9829.0943-.3052 0-.5985-.024-.8798-.0718-.2813-.0479-.5282-.1495-.7405-.3052-.2125-.1555-.3815-.3829-.5072-.6823-.1257-.2991-.1885-.697-.1885-1.1938V9.765a3.8725 3.8725 0 0 1 .6373-.0539c.2094 0 .4219.018.6373.0539v2.4596c0 .2455.0194.4474.0584.6059.0388.1586.0988.2843.1795.377a.6606.6606 0 0 0 .3007.1974c.1197.0391.2603.0584.4219.0584.2214 0 .407-.0209.5566-.0628V9.765a3.8218 3.8218 0 0 1 .6284-.0539zm-4.3625 2.6841c.0538.1497.0808.3321.0808.5476 0 .2215-.0464.428-.1392.6194-.0928.1916-.2274.3577-.4039.4982-.1766.1407-.3905.2514-.6418.3322-.2514.0808-.5356.1212-.8528.1212a5.2984 5.2984 0 0 1-.395-.0135 3.1226 3.1226 0 0 1-.3456-.0448 4.0482 4.0482 0 0 1-.3277-.0763 3.9336 3.9336 0 0 1-.35-.1166 2.5768 2.5768 0 0 1 .0852-.4893 3.0737 3.0737 0 0 1 .1751-.4802c.1975.0779.3844.1362.561.1751.1765.039.3605.0584.5521.0584.0838 0 .175-.0075.2738-.0225a.9945.9945 0 0 0 .2737-.0808.6467.6467 0 0 0 .2109-.1526c.0569-.0628.0853-.145.0853-.2469 0-.1436-.0434-.2469-.1302-.3097-.0868-.0628-.208-.1181-.3636-.1661l-.5565-.1616c-.3352-.0956-.5969-.2379-.7855-.4263-.1885-.1886-.2827-.4713-.2827-.8484 0-.4547.163-.8108.4892-1.0682.3261-.2573.7705-.386 1.333-.386.2334 0 .4638.0211.6913.0629.2273.0419.4578.1048.6912.1885-.012.1557-.0419.3173-.0897.4847-.048.1676-.1048.3142-.1706.4398a3.58 3.58 0 0 0-.4757-.1571 2.18 2.18 0 0 0-.5477-.0673c-.2034 0-.3621.0314-.4758.0943-.1137.0629-.1705.1631-.1705.3007 0 .1317.0403.2244.1211.2783.0809.0538.1959.1048.3456.1526l.5117.1526c.1675.048.3187.1063.4533.1751.1347.0688.2498.1541.3456.2558.0958.1016.1707.2272.2246.3768zM12 0C5.3726 0 0 5.3726 0 12.0001 0 18.6273 5.3726 24 12 24c6.6275 0 12-5.3727 12-11.9999C24 5.3726 18.6275 0 12 0zm0 22.8c-5.9647 0-10.8-4.8354-10.8-10.7999C1.2 6.0353 6.0353 1.2 12 1.2s10.8 4.8353 10.8 10.8001C22.8 17.9646 17.9647 22.8 12 22.8z"/></svg>'
+        : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+      const button = el("button", {
+        type: "button", cls: "olf-btn olf-btn-full",
+        css: `margin-bottom:4px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;text-align:center;color:${color};border-color:${color};font-weight:600`,
+        on: onClick ? { click: onClick } : undefined,
+      },
+      el("span", { css: "display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px", html: logo }),
+      el("span", { css: "display:inline-block;text-align:center;line-height:20px", text: label }));
+      button.setLabel = (next) => { button.querySelector("span").textContent = next; };
+      return button;
+    };
+
     const mergeAndRefreshFavorites = (rawObj) => {
       const result = mergeImportedFavorites(parseImportedFavorites(rawObj));
       updateFloatingHeart();
@@ -405,6 +421,13 @@ export function createSettingsView(deps) {
       );
     };
 
+    settingsView.addEventListener("osu-fav-settings-teardown", () => {
+      if (!_activeGithubDeviceFlow) return;
+      clearTimeout(_activeGithubDeviceFlow.timer);
+      cancelGithubDeviceFlow(_activeGithubDeviceFlow.sessionId);
+      _activeGithubDeviceFlow = null;
+    }, { once: true });
+
     const appendGistFetchBlock = (authToken, afterMerge) => {
       const fetchInput = styledInput({ type: "text", placeholder: "Gist ID or URL", css: "flex:1;min-width:0;font-size:11px" });
       const fetchBtn = makeBtn("Fetch", "flex-shrink:0;padding:6px 12px");
@@ -430,39 +453,6 @@ export function createSettingsView(deps) {
         }),
       );
     };
-
-    // ── osu! API v2 (OAuth) ──
-    wrap.appendChild(sectionLabel("osu! API"));
-    if (!osuApiIsConnected()) {
-      wrap.appendChild(hintBox({
-        html:
-          'Connect the official osu! API v2 for reliable metadata enrichment. Create an ' +
-          '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
-          " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/</code>, then paste its Client ID and Secret below. If you already registered the old /home callback, update it to this exact URL.",
-      }));
-      const idInp = styledInput({ type: "text", placeholder: "Client ID", value: GM_getValue(OSU_API_CLIENT_ID_KEY, ""), attrs: { inputMode: "numeric" }, css: "margin-bottom:6px" });
-      const secInp = styledInput({ type: "password", placeholder: "Client Secret", value: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""), css: "margin-bottom:6px" });
-      wrap.append(
-        idInp,
-        secInp,
-        makeFullBtn("Connect osu! API", "margin-bottom:4px", () => {
-          const id = idInp.value.trim(), secret = secInp.value.trim();
-          if (!id || !secret || Number.isNaN(Number(id))) return showToast("Enter a valid numeric Client ID and a Secret");
-          GM_setValue(OSU_API_CLIENT_ID_KEY, id);
-          GM_setValue(OSU_API_CLIENT_SECRET_KEY, secret);
-          osuApiStartAuth();
-        }),
-      );
-    } else {
-      const apiUser = GM_getValue(OSU_API_USERNAME_KEY, "");
-      wrap.appendChild(makeStatusRow("Connected" + (apiUser ? " as " + apiUser : "") + " - enrichment uses the API", () => {
-        osuApiDisconnect();
-        showToast("Disconnected from osu! API");
-        renderSettingsView();
-      }));
-    }
-
-    wrap.appendChild(divider());
 
     // ── About / version / update check ──
     wrap.appendChild(sectionLabel("About"));
@@ -497,37 +487,95 @@ export function createSettingsView(deps) {
 
     wrap.appendChild(divider());
 
+    // ── osu! API v2 (OAuth) ──
+    wrap.appendChild(sectionLabel("osu! API"));
+    if (!osuApiIsConnected()) {
+      wrap.appendChild(hintBox({
+        text: osuApiIsConfigured()
+          ? "Connect the shared Local Favorites OAuth application. osu! will ask you to authorize access to your public profile and public data. No credentials need to be copied or pasted."
+          : "The shared osu! OAuth service has not been configured in this userscript build yet.",
+      }));
+      if (osuApiIsConfigured()) wrap.appendChild(makeProviderBtn("osu", "Login with osu!", "#ce7698", osuApiStartAuth));
+    } else {
+      const apiUser = GM_getValue(OSU_API_USERNAME_KEY, "");
+      wrap.appendChild(makeStatusRow("Connected" + (apiUser ? " as " + apiUser : ""), () => {
+        osuApiDisconnect();
+        showToast("Disconnected from osu! API");
+        renderSettingsView();
+      }));
+    }
+
+    wrap.appendChild(divider());
+
     // ── GitHub Gist Backup ──
     wrap.appendChild(sectionLabel("GitHub Gist Backup"));
     const token = GM_getValue(GH_TOKEN_KEY, "");
     const username = GM_getValue(GH_USERNAME_KEY, "");
-    if (!token) {
+    const safeGitHubAuth = githubOAuthStorageIsSafe();
+    if (!safeGitHubAuth && token) {
       wrap.appendChild(hintBox({
-        html:
-          "Connect a GitHub account to back up your favorites to a Gist. " +
-          '<a href="https://github.com/settings/tokens/new?scopes=gist&description=osu%20Local%20Favorites" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">Create a token →</a>',
+        text: !gmStorageIsNative()
+          ? "GitHub credentials are in page-visible localStorage. Switch to a userscript manager with native GM storage, or clear the stored credentials below."
+          : !gmSandboxIsIsolated()
+            ? "GitHub credentials cannot be used in the page's main JavaScript world. Switch to a supported isolated userscript manager, or clear the stored credentials below."
+            : "This browser lacks Web Locks support required for safe cross-tab GitHub refresh and backup. Clear the stored credentials or use a supported browser.",
       }));
-      const tokenInput = styledInput({ type: "password", placeholder: "Paste a token with 'gist' scope", css: "margin-bottom:6px" });
-      const connectBtn = makeFullBtn("Connect GitHub", "", () => {
-        const t = tokenInput.value.trim();
-        if (!t) return showToast("Enter a token first");
-        withBusyBtn(connectBtn, "Connecting...", () =>
-          ghGetUser(t)
-            .then((user) => {
-              GM_setValue(GH_TOKEN_KEY, t);
-              GM_setValue(GH_USERNAME_KEY, user.login);
-              return ghFindExistingGist(t).then((found) => {
-                if (found) {
-                  const vis = ghAdoptGist(found);
-                  showToast("Connected - linked existing " + (vis ? vis + " " : "") + "backup gist");
-                } else showToast("Connected as " + user.login);
-              });
-            })
-            .catch((err) => reportError("GitHub connect", err))
-            .then(() => { renderSettingsView(); updateFooterStatus(); }),
-        );
-      });
-      wrap.append(tokenInput, connectBtn);
+      wrap.appendChild(makeFullBtn("Clear stored GitHub credentials", "", () => {
+        GM_setValue(GH_TOKEN_KEY, "");
+        GM_setValue(GH_USERNAME_KEY, "");
+        GM_setValue(GH_AUTO_BACKUP_KEY, false);
+        showToast("Stored GitHub credentials cleared");
+        renderSettingsView();
+        updateFooterStatus();
+      }));
+    }
+    if (!token || !safeGitHubAuth) {
+      if (!token) wrap.appendChild(hintBox({
+        text: !gmStorageIsNative()
+          ? "Native userscript-manager storage is required for GitHub OAuth credentials. This browser is using the page-visible localStorage fallback, so GitHub connection is disabled."
+          : !gmSandboxIsIsolated()
+            ? "An isolated userscript sandbox is required for GitHub OAuth. This userscript is running in the page's main JavaScript world, so GitHub connection is disabled."
+          : !safeGitHubAuth
+            ? "GitHub backup requires native userscript storage, an isolated sandbox, and browser Web Locks support."
+          : !osuApiIsConfigured()
+            ? "Deploy and configure the shared Cloudflare Worker before connecting GitHub."
+          : "Connect using GitHub's secure browser authorization. Only gist access is requested; no personal access token or client secret is needed.",
+      }));
+      if (safeGitHubAuth && osuApiIsConfigured()) {
+        const connectBtn = makeProviderBtn("github", "Connect to GitHub", "var(--osu-fav-text)", async () => {
+          const popup = window.open("about:blank", "osu-local-favorites-github-oauth", "popup,width=600,height=720");
+          if (!popup) return showToast("Allow popups to connect GitHub");
+          connectBtn.disabled = true;
+          connectBtn.setLabel("Waiting for GitHub...");
+          try {
+            const authorized = await authorizeGithub(popup);
+            const token = authorized.token;
+            const user = authorized.user;
+            if (!user || typeof user.login !== "string") throw new Error("GitHub identity verification failed");
+            GM_setValue(GH_TOKEN_KEY, token);
+            GM_setValue(GH_USERNAME_KEY, user.login);
+            let found = null;
+            let gistLookupFailed = false;
+            try { found = await ghFindExistingGist(token); }
+            catch (_) { gistLookupFailed = true; }
+            const vis = found ? ghAdoptGist(found) : null;
+            showToast(gistLookupFailed
+              ? "Connected as " + user.login + " - couldn't check for an existing backup Gist"
+              : found
+                ? "Connected - linked existing " + (vis ? vis + " " : "") + "backup gist"
+                : "Connected as " + user.login);
+            renderSettingsView();
+            updateFooterStatus();
+          } catch (err) {
+            try { if (!popup.closed) popup.close(); } catch (_) {}
+            reportError("GitHub connect", err);
+          } finally {
+            connectBtn.disabled = false;
+            connectBtn.setLabel("Connect to GitHub");
+          }
+        });
+        wrap.appendChild(connectBtn);
+      }
       appendGistFetchBlock("");
     } else {
       wrap.appendChild(makeStatusRow("Connected as " + (username || "GitHub user"), () => {
@@ -844,7 +892,7 @@ export function createSettingsView(deps) {
     wrap.appendChild(sectionLabel("Appearance"));
     const theme = getThemeSettings();
     wrap.appendChild(makeStylePreviews(
-      [["neo", "Neo"], ["modern", "Modern"], ["classic", "Classic"]].map(([value, label]) => ({ value, label, palette: THEME_PALETTES[value] })),
+      [["neo", "Neo"], ["modern", "Modern"], ["classic", "Classic"]].map(([value, label]) => ({ value, label, palette: getThemePalette(value) })),
       theme.style,
       (style) => { GM_setValue(THEME_STYLE_KEY, style); applyTheme(); updateFloatingHeart(); renderSettingsView(); },
     ));

@@ -1,0 +1,20 @@
+name = "osu-local-favorites-auth"
+main = "src/index.mjs"
+compatibility_date = "2026-12-15"
+workers_dev = true
+
+[observability]
+enabled = false
+
+[vars]
+# Replace after creating the shared osu! OAuth application.
+OSU_CLIENT_ID = "78621"
+GITHUB_CLIENT_ID = "Ov23litLIZzxioFpmsi7"
+
+[[durable_objects.bindings]]
+name = "AUTH_STORE"
+class_name = "OAuthStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OAuthStore"]

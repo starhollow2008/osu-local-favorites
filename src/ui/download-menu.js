@@ -49,7 +49,7 @@ export function showDownloadMenu(anchorEl, beatmapId) {
           text: opt.label,
           on: { click: cleanup },
         }),
-        { background: "var(--osu-fav-accent)", color: "#fff" },
+        { background: "var(--osu-fav-accent)", color: "var(--osu-fav-accent-contrast, #fff)" },
         { background: "transparent", color: "var(--osu-fav-text)" },
       );
       menu.appendChild(row);

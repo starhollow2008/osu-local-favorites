@@ -1,4 +1,5 @@
 import { GH_AUTO_BACKUP_KEY, GH_LAST_SYNC_KEY, GH_TOKEN_KEY } from "../api/gist-backup.js";
+import { githubOAuthStorageIsSafe } from "../api/github-oauth.js";
 import { scheduleAutoBackup } from "../api/osu-api.js";
 import { fetchHinaiSong, hinaiDurationSec, previewSourceUrl, storeHinaiSongMetadata } from "../api/previews.js";
 import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
@@ -333,9 +334,11 @@ export function showFavoritesPanel() {
   const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
   function updateFooterStatus() {
     const token = GM_getValue(GH_TOKEN_KEY, "");
-    const auto = GM_getValue(GH_AUTO_BACKUP_KEY, false);
+    const safeGitHubAuth = githubOAuthStorageIsSafe();
+    const auto = safeGitHubAuth && GM_getValue(GH_AUTO_BACKUP_KEY, false);
     const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-    if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
+    if (token && !safeGitHubAuth) footer.textContent = "GitHub backup disabled in this userscript manager";
+    else if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
     else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
   }
   footer._refresh = updateFooterStatus;
