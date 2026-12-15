@@ -84,10 +84,12 @@ async function main() {
   assert.match(settings, /Connect to local profiles/);
   assert.match(settings, /Connected to local profiles/);
   assert.match(settings, /LOCAL_PROFILES_CONNECTED_KEY/);
-  assert.match(settings, /olf-local-profiles-disconnect/, "connected Local Profiles has an explicit Disconnect control");
+  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\.", null\)/, "Local Profiles status is rendered in the shared provider status row");
+  assert.match(settings, /localProfilesStatus\.appendChild\(localProfilesActionBtn\)/, "Connect and Disconnect occupy the same inline action slot");
+  assert.match(settings, /localProfilesActionBtn\.textContent = connected \? "Disconnect" : "Connect to local profiles"/, "the inline action changes between Connect and Disconnect");
   assert.match(settings, /GM_setValue\(LOCAL_PROFILES_CONNECTED_KEY, false\)/, "only explicit disconnect clears the connection state");
   assert.match(settings, /server is not running/, "offline availability is shown without disconnecting the saved connection");
-  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\."\)/, "Local Profiles uses the same status row and dot as API and GitHub");
+  assert.match(settings, /LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY, LOCAL_PROFILES_CONNECTED_KEY/, "Local Profiles connection changes hot reload Settings");
   assert.match(settings, /localProfilesStatusDot\.style\.background/, "Local Profiles status dot reflects connection availability");
   assert.match(settings, /setInterval\(checkLocalProfiles, 5000\)/, "server availability is refreshed while Settings stays open");
   assert.match(settings, /display:flex;gap:6px;margin-top:10px/, "favorite transfer actions share a two-button row");
