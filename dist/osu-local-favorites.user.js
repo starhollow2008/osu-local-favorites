@@ -13,13 +13,18 @@
 // @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
+// @grant        GM_addElement
+// @grant        GM_info
 // @connect      raw.githubusercontent.com
 // @connect      api.github.com
+// @connect      github.com
+// @connect      workers.dev
 // @connect      gist.githubusercontent.com
 // @connect      assets.ppy.sh
 // @connect      b.ppy.sh
 // @connect      mirror.hinamizawa.ai
 // @run-at       document-start
+// @sandbox      DOM
 // ==/UserScript==
 
 /* === osu! Local Favorites ===
@@ -51,25 +56,27 @@
  *   19. ui/filters.js               (src/ui/filters.js)
  *   20. ui/filter-menu.js           (src/ui/filter-menu.js)
  *   21. ui/collections-menu.js      (src/ui/collections-menu.js)
- *   22. api/gist-backup.js          (src/api/gist-backup.js)
- *   23. api/rate-pool.js            (src/api/rate-pool.js)
- *   24. api/osu-api.js              (src/api/osu-api.js)
- *   25. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
- *   26. data/favorite-detection.js  (src/data/favorite-detection.js)
- *   27. data/enrichment.js          (src/data/enrichment.js)
- *   28. data/reenrichment.js        (src/data/reenrichment.js)
- *   29. data/toggle-favorite.js     (src/data/toggle-favorite.js)
- *   30. ui/copy-all-button.js       (src/ui/copy-all-button.js)
- *   31. ui/floating-heart.js        (src/ui/floating-heart.js)
- *   32. ui/settings.js              (src/ui/settings.js)
- *   33. ui/main-panel.js            (src/ui/main-panel.js)
- *   34. ui/menu-commands.js         (src/ui/menu-commands.js)
- *   35. ui/guest-fallback.js        (src/ui/guest-fallback.js)
- *   36. ui/guest-downloads.js       (src/ui/guest-downloads.js)
- *   37. core/toast.js               (src/core/toast.js)
- *   38. data/version-check.js       (src/data/version-check.js)
- *   39. ui/update-prompt.js         (src/ui/update-prompt.js)
- *   40. core/init.js                (src/core/init.js)
+ *   22. api/auth-config.js          (src/api/auth-config.js)
+ *   23. api/github-oauth.js         (src/api/github-oauth.js)
+ *   24. api/gist-backup.js          (src/api/gist-backup.js)
+ *   25. api/rate-pool.js            (src/api/rate-pool.js)
+ *   26. api/osu-api.js              (src/api/osu-api.js)
+ *   27. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
+ *   28. data/favorite-detection.js  (src/data/favorite-detection.js)
+ *   29. data/enrichment.js          (src/data/enrichment.js)
+ *   30. data/reenrichment.js        (src/data/reenrichment.js)
+ *   31. data/toggle-favorite.js     (src/data/toggle-favorite.js)
+ *   32. ui/copy-all-button.js       (src/ui/copy-all-button.js)
+ *   33. ui/floating-heart.js        (src/ui/floating-heart.js)
+ *   34. ui/settings.js              (src/ui/settings.js)
+ *   35. ui/main-panel.js            (src/ui/main-panel.js)
+ *   36. ui/menu-commands.js         (src/ui/menu-commands.js)
+ *   37. ui/guest-fallback.js        (src/ui/guest-fallback.js)
+ *   38. ui/guest-downloads.js       (src/ui/guest-downloads.js)
+ *   39. core/toast.js               (src/core/toast.js)
+ *   40. data/version-check.js       (src/data/version-check.js)
+ *   41. ui/update-prompt.js         (src/ui/update-prompt.js)
+ *   42. core/init.js                (src/core/init.js)
  */
 (() => {
   "use strict";
@@ -78,6 +85,7 @@
 
   const _nativeGM_getValue = typeof globalThis.GM_getValue === "function" ? globalThis.GM_getValue : null;
   const _nativeGM_setValue = typeof globalThis.GM_setValue === "function" ? globalThis.GM_setValue : null;
+  const _nativeGM_addElement = typeof globalThis.GM_addElement === "function" ? globalThis.GM_addElement : null;
   const _GM_FALLBACK_LS_KEY = "__osu_local_favorites_gm_fallback__";
   const _GM_CROSS_TAB_SYNC_KEY = "__osu_local_favorites_cross_tab_sync__";
   const _GM_CROSS_TAB_CHANNEL = "osu-local-favorites-cross-tab";
@@ -121,6 +129,32 @@
   })();
 
   const gmStorageIsNative = () => _gmStorageWorks;
+  const gmSandboxIsIsolated = () => {
+    const info = globalThis.GM_info;
+    if (!info) return false;
+    const mode = String(info.sandboxMode || "").toLowerCase();
+    const handler = String(info.scriptHandler || "").toLowerCase();
+    if (handler === "tampermonkey") return mode === "dom";
+    if (handler === "violentmonkey") return mode !== "raw";
+    return false;
+  };
+
+  function GM_addElement(tagName, attributes = {}) {
+    if (_nativeGM_addElement) {
+      try {
+        const injected = _nativeGM_addElement(tagName, attributes);
+        if (injected) return injected;
+      } catch (_) {}
+    }
+    const element = document.createElement(tagName);
+    for (const [key, value] of Object.entries(attributes || {})) {
+      if (key === "textContent") element.textContent = String(value);
+      else if (key in element) element[key] = value;
+      else element.setAttribute(key, String(value));
+    }
+    (document.head || document.documentElement || document.body).appendChild(element);
+    return element;
+  }
 
   function GM_getValue(key, defaultValue) {
     if (_gmStorageWorks) {
@@ -155,8 +189,7 @@
   // ━━━━━━━━━━ src/core/interceptor.js ━━━━━━━━━━
 
   function injectInterceptor() {
-    const script = document.createElement("script");
-    script.textContent = `(${function () {
+    const source = `(${function () {
       const favouriteCounts = new Map();
       ["turbolinks:load", "turbo:load"].forEach((ev) => document.addEventListener(ev, () => favouriteCounts.clear()));
 
@@ -295,7 +328,7 @@
         }
       }, true);
     }})();`;
-    (document.head || document.documentElement).appendChild(script);
+    GM_addElement("script", { textContent: source });
   }
   // ━━━━━━━━━━ src/core/errors.js ━━━━━━━━━━
 
@@ -896,11 +929,84 @@
     },
   };
 
+  function osuColor(token, fallback) {
+    const styles = getComputedStyle(document.body || document.documentElement);
+    const components = styles.getPropertyValue(`--hsl-${token}`).trim();
+    if (components) return `hsl(${components})`;
+    const direct = styles.getPropertyValue(`--osu-colour-${token}`).trim();
+    return direct || fallback;
+  }
+
+  function getThemePalette(style) {
+    const palette = THEME_PALETTES[style] || THEME_PALETTES[THEME_DEFAULTS.style];
+    if (style !== "modern") return palette;
+    const c = palette.colors;
+    const link = osuColor("l1", osuColor("h1", c.heading));
+    const background = osuColor("b5", c["panel-bg"]);
+    const surface = osuColor("b4", c.surface);
+    const surfaceAlt = osuColor("b3", c["surface-alt"]);
+    const header = osuColor("d4", c["header-bg"]);
+    const headerLow = osuColor("d3", c["header-bg-low"]);
+    return {
+      ...palette,
+      colors: {
+        ...c,
+        "panel-bg": background,
+        "floating-button-bg": background,
+        surface,
+        "surface-alt": surfaceAlt,
+        "header-bg": header,
+        "header-bg-low": headerLow,
+        "nav-bg": surface,
+        "stats-bg": surfaceAlt,
+        divider: surfaceAlt,
+        border: header,
+        "border-strong": headerLow,
+        heading: link,
+        "username-link": link,
+        "login-link": link,
+        "chart-line": link,
+        "mode-active": link,
+        "section-bar": surfaceAlt,
+        "text-soft": readableTextColor(background),
+        text: readableTextColor(background),
+        "text-bright": readableTextColor(background),
+        secondary: readableTextColor(background),
+        "secondary-soft": readableTextColor(background),
+        "secondary-bright": readableTextColor(background),
+        muted: readableTextColor(background),
+        "muted-soft": readableTextColor(background),
+        "muted-strong": readableTextColor(background),
+        label: readableTextColor(background),
+        "nav-text": readableTextColor(surface),
+        "surface-contrast": readableTextColor(surface),
+      },
+    };
+  }
+
   function darkenHex(hex, amount = 0.25) {
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     if (!m) return hex;
     const rgb = [1, 2, 3].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(m[i], 16) * (1 - amount)))));
     return "#" + rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
+  }
+
+  function readableTextColor(background) {
+    if (!document.body) return "#fff";
+    const probe = document.createElement("span");
+    probe.style.cssText = `position:absolute;visibility:hidden;color:${background}`;
+    document.body.appendChild(probe);
+    const match = getComputedStyle(probe).color.match(/[\d.]+/g);
+    probe.remove();
+    if (!match || match.length < 3) return "#fff";
+    const channels = match.slice(0, 3).map((v) => {
+      const n = Number(v) / 255;
+      return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    const whiteContrast = 1.05 / (luminance + 0.05);
+    const blackContrast = (luminance + 0.05) / 0.05;
+    return blackContrast >= whiteContrast ? "#111" : "#fff";
   }
 
   function getThemeSettings() {
@@ -919,11 +1025,15 @@
   function applyTheme() {
     const t = getThemeSettings();
     const root = document.documentElement.style;
-    for (const [name, value] of Object.entries(THEME_PALETTES[t.style].colors)) {
+    const palette = getThemePalette(t.style);
+    for (const [name, value] of Object.entries(palette.colors)) {
       root.setProperty(`--osu-fav-${name}`, value);
     }
-    root.setProperty("--osu-fav-accent", t.accent);
-    root.setProperty("--osu-fav-accent-dark", darkenHex(t.accent));
+    const siteAccent = t.style === "modern" ? palette.colors.heading : t.accent;
+    const accent = t.style === "modern" && t.accent === THEME_DEFAULTS.accent ? siteAccent : t.accent;
+    root.setProperty("--osu-fav-accent", accent);
+    root.setProperty("--osu-fav-accent-dark", darkenHex(accent));
+    root.setProperty("--osu-fav-accent-contrast", readableTextColor(accent));
     root.setProperty("--osu-fav-heart-color", t.heartColor);
     root.setProperty("--osu-fav-idle-opacity", t.idleOpacity);
     root.setProperty("--osu-fav-idle-dim", t.idleDim);
@@ -2277,7 +2387,7 @@
             text: opt.label,
             on: { click: cleanup },
           }),
-          { background: "var(--osu-fav-accent)", color: "#fff" },
+          { background: "var(--osu-fav-accent)", color: "var(--osu-fav-accent-contrast, #fff)" },
           { background: "transparent", color: "var(--osu-fav-text)" },
         );
         menu.appendChild(row);
@@ -2470,13 +2580,13 @@
         const on = config.isSortActive && config.sortAsc === b._asc;
         b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
         b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
-        b.style.color = on ? "#fff" : "var(--osu-fav-secondary)";
+        b.style.color = on ? "var(--osu-fav-accent-contrast, #fff)" : "var(--osu-fav-surface-contrast, var(--osu-fav-text))";
       });
       config.sortOptions.forEach((opt) => {
         const sBtn = el("button", {
           type: "button",
           text: opt.label,
-          css: "flex:1;min-width:0;font-size:10px;font-weight:500;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:transparent;color:var(--osu-fav-secondary)",
+          css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
           on: {
             click: () => {
               if (config.isSortActive && config.sortAsc === opt.asc) return;
@@ -2735,16 +2845,218 @@
     renderRows();
     show();
   }
+  // ━━━━━━━━━━ src/api/auth-config.js ━━━━━━━━━━
+
+  const OSU_OAUTH_WORKER_URL = "https://osu-local-favorites-auth.local-favorites-auth.workers.dev";
+
+  function osuOAuthWorkerIsConfigured() {
+    try {
+      const url = new URL(OSU_OAUTH_WORKER_URL);
+      return url.protocol === "https:" && url.hostname === "osu-local-favorites-auth.local-favorites-auth.workers.dev";
+    } catch (_) {
+      return false;
+    }
+  }
+  // ━━━━━━━━━━ src/api/github-oauth.js ━━━━━━━━━━
+
+  const GH_TOKEN_KEY = "osu_github_token";
+  const GH_OAUTH_SCOPE = "gist offline_access";
+  const GH_OAUTH_CALLBACK_URL = `${OSU_OAUTH_WORKER_URL}/github/callback`;
+  const AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
+  const pendingAuthorizations = new Map();
+  const refreshOperations = new Map();
+
+  function randomVerifier() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    return base64Url(bytes);
+  }
+
+  function base64Url(bytes) {
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+
+  async function challengeFor(verifier) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    return base64Url(new Uint8Array(digest));
+  }
+
+  function randomState() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function githubWorkerRequest(path, body) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") return reject(new Error("GM_xmlhttpRequest is unavailable"));
+      GM_xmlhttpRequest({
+        method: "POST",
+        url: OSU_OAUTH_WORKER_URL + path,
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        data: JSON.stringify(body),
+        timeout: 15000,
+        onload(response) {
+          let payload;
+          try { payload = JSON.parse(response.responseText || "{}"); }
+          catch (_) { reject(new Error("GitHub returned an invalid response")); return; }
+          if (response.status < 200 || response.status >= 300 || payload.error) {
+            reject(Object.assign(new Error(payload.error_description || payload.message || payload.error || `OAuth Worker error ${response.status}`), { status: response.status, error: payload.error }));
+            return;
+          }
+          resolve(payload);
+        },
+        onerror: () => reject(Object.assign(new Error("Network error contacting GitHub"), { status: 0 })),
+        ontimeout: () => reject(Object.assign(new Error("GitHub request timed out"), { status: 0 })),
+      });
+    });
+  }
+
+  function tokenRecordFromResponse(response) {
+    if (!response.access_token) throw new Error("GitHub did not return an access token");
+    if (!response.refresh_token && !response.expires_in) return response.access_token;
+    const now = Date.now();
+    return {
+      access: response.access_token,
+      refresh: response.refresh_token || "",
+      expires_at: response.expires_in ? now + Number(response.expires_in) * 1000 : 0,
+      refresh_expires_at: response.refresh_token_expires_in ? now + Number(response.refresh_token_expires_in) * 1000 : 0,
+      token_type: response.token_type || "bearer",
+    };
+  }
+
+  function githubOAuthStorageIsSafe() {
+    return gmStorageIsNative() && gmSandboxIsIsolated()
+      && !!(globalThis.navigator && globalThis.navigator.locks && typeof globalThis.navigator.locks.request === "function");
+  }
+
+  function assertGithubOAuthStorageSafe() {
+    if (!gmStorageIsNative()) throw new Error("Native userscript storage is required for GitHub OAuth tokens");
+    if (!gmSandboxIsIsolated()) throw new Error("An isolated userscript sandbox is required for GitHub OAuth");
+    if (!globalThis.navigator || !globalThis.navigator.locks || typeof globalThis.navigator.locks.request !== "function") {
+      throw new Error("The browser Web Locks API is required for safe cross-tab GitHub token refresh");
+    }
+  }
+
+  function withGithubGistBackupLock(callback) {
+    assertGithubOAuthStorageSafe();
+    return globalThis.navigator.locks.request("osu-local-favorites:github-gist-backup", { mode: "exclusive" }, callback);
+  }
+
+  async function createGithubAuthorizationRequest(callbackUrl = GH_OAUTH_CALLBACK_URL) {
+    const callback = new URL(callbackUrl);
+    if (callback.protocol !== "https:" || callback.hostname.includes("your_subdomain")) {
+      throw new Error("Configure the Cloudflare Worker URL before connecting GitHub");
+    }
+    const verifier = randomVerifier();
+    const state = randomState();
+    const challenge = await challengeFor(verifier);
+    const started = await githubWorkerRequest("/github/start", { state, challenge });
+    const continueUrl = new URL(started.continueUrl);
+    if (continueUrl.origin !== callback.origin || continueUrl.pathname !== "/github/continue" || continueUrl.searchParams.get("state") !== state) {
+      throw new Error("OAuth Worker returned an unexpected authorization URL");
+    }
+    return { url: continueUrl.href, state, verifier, callbackUrl: callback.href, callbackOrigin: callback.origin };
+  }
+
+  function withGithubRefreshLock(callback) {
+    assertGithubOAuthStorageSafe();
+    return globalThis.navigator.locks.request("osu-local-favorites:github-token-refresh", { mode: "exclusive" }, callback);
+  }
+
+  async function authorizeGithub(popup, callbackUrl = GH_OAUTH_CALLBACK_URL) {
+    assertGithubOAuthStorageSafe();
+    if (!popup || popup.closed) throw new Error("GitHub authorization popup was blocked");
+    const request = await createGithubAuthorizationRequest(callbackUrl);
+    const { verifier, state, callbackOrigin } = request;
+
+    return new Promise((resolve, reject) => {
+      const expiresAt = Date.now() + 10 * 60 * 1000;
+      const cleanup = () => {
+        window.removeEventListener("message", onMessage);
+        clearInterval(closeCheck);
+        pendingAuthorizations.delete(state);
+      };
+      const onMessage = async (event) => {
+        const pending = pendingAuthorizations.get(state);
+        if (!pending || event.origin !== callbackOrigin || event.source !== popup) return;
+        const message = event.data;
+        if (!message || message.type !== "osu-local-favorites:github-oauth" || message.state !== state) return;
+        cleanup();
+        if (message.error) return reject(new Error(message.error === "access_denied" ? "GitHub authorization was denied" : "GitHub authorization failed"));
+        if (typeof message.code !== "string" || !message.code || message.code.length > 2048) return reject(new Error("GitHub returned an invalid authorization code"));
+        try {
+          const response = await githubWorkerRequest("/github/token", { state, code: message.code, verifier });
+          resolve({ token: tokenRecordFromResponse(response), user: response.user });
+        } catch (error) { reject(error); }
+      };
+      const closeCheck = setInterval(() => {
+        if (popup.closed || Date.now() >= expiresAt) {
+          cleanup();
+          reject(new Error(popup.closed ? "GitHub authorization was cancelled" : "GitHub authorization expired"));
+        }
+      }, 500);
+      pendingAuthorizations.set(state, { popup, expiresAt });
+      window.addEventListener("message", onMessage);
+      try { popup.location.href = request.url; }
+      catch (error) { cleanup(); reject(error); }
+    });
+  }
+
+  async function refreshGithubToken(token) {
+    assertGithubOAuthStorageSafe();
+    if (typeof token === "string") return token;
+    if (!token || typeof token !== "object" || typeof token.access !== "string") throw new TypeError("GitHub token must be a PAT string or an OAuth token record");
+    if (!token.refresh) {
+      if (token.expires_at && Date.now() >= token.expires_at - 60000) throw new Error("GitHub access token expired without a refresh token; reconnect GitHub");
+      return token.access;
+    }
+    if (!token.expires_at || Date.now() < token.expires_at - 60000) return token;
+    if (token.refresh_expires_at && Date.now() >= token.refresh_expires_at) throw new Error("GitHub refresh token expired; reconnect GitHub");
+    const refreshKey = token.refresh;
+    if (refreshOperations.has(refreshKey)) {
+      const latest = await refreshOperations.get(refreshKey);
+      if (typeof latest === "string") return latest;
+      Object.assign(token, latest);
+      return token;
+    }
+    const operation = withGithubRefreshLock(async () => {
+      const stored = GM_getValue(GH_TOKEN_KEY, token);
+      if (typeof stored === "string") return stored;
+      const current = stored && typeof stored === "object" ? stored : token;
+      Object.assign(token, current);
+      if (!current.refresh) return current.access;
+      if (!current.expires_at || Date.now() < current.expires_at - 60000) return current;
+      if (current.refresh_expires_at && Date.now() >= current.refresh_expires_at) throw new Error("GitHub refresh token expired; reconnect GitHub");
+      const response = await githubWorkerRequest("/github/refresh", { refreshToken: current.refresh });
+      const refreshed = tokenRecordFromResponse(response);
+      if (typeof refreshed === "string") return refreshed;
+      Object.assign(token, refreshed);
+      GM_setValue(GH_TOKEN_KEY, token);
+      return token;
+    });
+    refreshOperations.set(refreshKey, operation);
+    try {
+      const latest = await operation;
+      if (typeof latest === "string") return latest;
+      Object.assign(token, latest);
+      return token;
+    } finally { refreshOperations.delete(refreshKey); }
+  }
+
+  async function getGithubAccessToken(token) {
+    const usable = await refreshGithubToken(token);
+    if (typeof usable === "string") return usable;
+    if (!usable || typeof usable.access !== "string") throw new Error("GitHub access token is unavailable");
+    return usable.access;
+  }
   // ━━━━━━━━━━ src/api/gist-backup.js ━━━━━━━━━━
 
   const GIST_FILENAME = "osu-local-favorites-backup.json";
-  const GH_TOKEN_KEY = "osu_github_token";
   const OSU_API_CLIENT_ID_KEY = "osu_api_client_id";
   const OSU_API_CLIENT_SECRET_KEY = "osu_api_client_secret";
-  const OSU_API_TOKEN_KEY = "osu_api_token";
+  const OSU_API_SESSION_KEY = "osu_api_worker_session";
   const OSU_API_STATE_KEY = "osu_api_oauth_state";
   const OSU_API_USERNAME_KEY = "osu_api_username";
-  const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/";
   const GH_USERNAME_KEY = "osu_github_username";
   const GH_GIST_ID_KEY = "osu_github_gist_id";
   const GH_GIST_URL_KEY = "osu_github_gist_url";
@@ -2752,14 +3064,17 @@
   const GH_PRIVACY_KEY = "osu_gist_privacy";
   const GH_LAST_SYNC_KEY = "osu_gist_last_sync";
 
-  function ghApiRequest(method, path, token, body) {
+  async function ghApiRequest(method, path, token, body) {
+    assertGithubOAuthStorageSafe();
+    const currentToken = token && typeof token === "object" ? GM_getValue(GH_TOKEN_KEY, token) : token;
+    const accessToken = await getGithubAccessToken(currentToken);
     return new Promise((resolve, reject) => {
       if (typeof GM_xmlhttpRequest === "undefined") return reject(new Error("GM_xmlhttpRequest is unavailable"));
       GM_xmlhttpRequest({
         method,
         url: "https://api.github.com" + path,
         headers: {
-          ...(token ? { Authorization: "token " + token } : {}),
+          ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
           Accept: "application/vnd.github+json",
           "Content-Type": "application/json",
         },
@@ -2978,126 +3293,125 @@
   // ━━━━━━━━━━ src/api/osu-api.js ━━━━━━━━━━
 
   function osuApiIsConfigured() {
-    return !!(GM_getValue(OSU_API_CLIENT_ID_KEY, "") && GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""));
+    return osuOAuthWorkerIsConfigured();
   }
 
   function osuApiIsConnected() {
-    const token = GM_getValue(OSU_API_TOKEN_KEY, null);
-    return !!(token && (token.access || token.refresh));
+    return typeof GM_getValue(OSU_API_SESSION_KEY, "") === "string" && !!GM_getValue(OSU_API_SESSION_KEY, "");
+  }
+
+  function osuWorkerRequest(path, options = {}) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") return reject(new Error("GM_xmlhttpRequest is required for the private osu! OAuth connection"));
+      const headers = { Accept: "application/json", ...(options.headers || {}) };
+      if (options.body !== undefined) headers["Content-Type"] = "application/json";
+      GM_xmlhttpRequest({
+        method: options.method || "GET",
+        url: OSU_OAUTH_WORKER_URL + path,
+        headers,
+        data: options.body === undefined ? undefined : JSON.stringify(options.body),
+        timeout: 20000,
+        onload(response) {
+          let data = response.response;
+          if (typeof data === "string") {
+            try { data = JSON.parse(data); } catch (_) {}
+          } else if (data == null && response.responseText) {
+            try { data = JSON.parse(response.responseText); } catch (_) { data = response.responseText; }
+          }
+          const retryAfter = String(response.responseHeaders || "").match(/^Retry-After:\s*(.+)$/im);
+          resolve({ ok: response.status >= 200 && response.status < 300, status: response.status, statusText: response.statusText || "", retryAfter: retryAfter ? retryAfter[1].trim() : "", data });
+        },
+        onerror: () => reject(new Error("Network error contacting osu! authentication service")),
+        ontimeout: () => reject(new Error("osu! authentication service timed out")),
+        onabort: () => reject(new Error("osu! authentication request was cancelled")),
+      });
+    });
   }
 
   function osuApiStartAuth() {
-    if (!osuApiIsConfigured()) return showOsuFavToast("Enter your Client ID and Secret first");
+    if (!osuApiIsConfigured()) return showOsuFavToast("osu! OAuth service is not configured in this build yet");
+    if (!gmStorageIsNative()) return showOsuFavToast("Secure userscript storage is required to connect osu! API");
+    if (!gmSandboxIsIsolated()) return showOsuFavToast("An isolated userscript sandbox is required to connect osu! API");
     if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") {
       return showOsuFavToast("Secure random generation is unavailable in this browser");
     }
+    if (typeof window === "undefined" || typeof window.open !== "function") return showOsuFavToast("Popup authentication is unavailable in this browser");
     const random = new Uint8Array(32);
     globalThis.crypto.getRandomValues(random);
-    const state = Array.from(random, (b) => b.toString(16).padStart(2, "0")).join("");
-    GM_setValue(OSU_API_STATE_KEY, state);
-    const params = new URLSearchParams({
-      client_id: GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
-      redirect_uri: OSU_API_REDIRECT_URI,
-      response_type: "code",
-      scope: "public identify",
-      state,
-    });
-    const authorizeUrl = "https://osu.ppy.sh/oauth/authorize?" + params;
-    fetch(authorizeUrl, { method: "GET", credentials: "include" })
-      .then((r) => {
-        if (r.ok || r.redirected || r.status === 302) {
-          location.href = authorizeUrl;
-          return;
-        }
-        reportError(
-          "osu! API connect",
-          new Error(
-            `Authorization failed (HTTP ${r.status}). Callback URL on your osu! OAuth app must be exactly ${OSU_API_REDIRECT_URI}`,
-          ),
-          { status: r.status },
-        );
-      })
-      .catch(() => { location.href = authorizeUrl; });
-  }
+    const clientState = Array.from(random, (b) => b.toString(16).padStart(2, "0")).join("");
+    const popup = window.open("about:blank", "_blank", "popup,width=520,height=720");
+    if (!popup) return showOsuFavToast("Allow popups to connect osu! API");
 
-  function httpError(msg, r) {
-    return Object.assign(new Error(msg), { status: r.status, statusText: r.statusText });
-  }
-
-  async function osuFetchJson(url, options, validFn, fallbackMsg) {
-    const r = await fetch(url, options);
-    const data = await r.json().catch(() => null);
-    if (!r.ok || !validFn(data)) {
-      throw httpError(
-        (data && (data.error_description || data.error || data.message)) || fallbackMsg(r.status),
-        r,
-      );
-    }
-    return data;
-  }
-
-  function osuApiTokenRequest(body) {
-    const form = new URLSearchParams();
-    const creds = {
-      client_id: Number(GM_getValue(OSU_API_CLIENT_ID_KEY, "")) || GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
-      client_secret: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""),
-      ...body,
+    const workerOrigin = new URL(OSU_OAUTH_WORKER_URL).origin;
+    let timeout = null;
+    const cleanup = () => {
+      window.removeEventListener("message", onMessage);
+      if (timeout !== null) clearTimeout(timeout);
     };
-    for (const [k, v] of Object.entries(creds)) form.set(k, String(v));
-    return osuFetchJson(
-      "https://osu.ppy.sh/oauth/token",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        credentials: "same-origin",
-        body: form.toString(),
-      },
-      (d) => d && d.access_token,
-      (s) => `token request failed (HTTP ${s})`,
-    );
-  }
+    const onMessage = async (event) => {
+      const data = event && event.data;
+      if (event.origin !== workerOrigin || event.source !== popup || !data || data.type !== "olf:osu-oauth-result") return;
+      if (data.error) {
+        cleanup();
+        try { popup.close(); } catch (_) {}
+        reportError("osu! API connect", new Error(String(data.error).slice(0, 180)));
+        return;
+      }
+      if (typeof data.completionCode !== "string" || !/^[a-f0-9]{64}$/.test(data.completionCode)) {
+        cleanup();
+        try { popup.close(); } catch (_) {}
+        reportError("osu! API connect", new Error("Authentication service returned an invalid completion code"));
+        return;
+      }
+      try {
+        const response = await osuWorkerRequest("/oauth/finalize", {
+          method: "POST",
+          body: { completionCode: data.completionCode, clientState },
+        });
+        const session = response.data;
+        if (!response.ok || !session || typeof session.sessionId !== "string" || !/^[a-f0-9]{64}$/.test(session.sessionId)) {
+          throw new Error((session && session.error) || `Authentication finalization failed (HTTP ${response.status})`);
+        }
+        GM_setValue(OSU_API_SESSION_KEY, session.sessionId);
+        GM_setValue(OSU_API_USERNAME_KEY, typeof session.username === "string" ? session.username : "");
+        GM_setValue(OSU_API_CLIENT_ID_KEY, "");
+        GM_setValue(OSU_API_CLIENT_SECRET_KEY, "");
+        GM_setValue(OSU_API_STATE_KEY, "");
+        GM_setValue("osu_api_token", null);
+        showOsuFavToast("osu! API connected" + (session.username ? " as " + session.username : ""));
+      } catch (error) {
+        reportError("osu! API connect", error);
+      } finally {
+        cleanup();
+        try { popup.close(); } catch (_) {}
+      }
+    };
+    window.addEventListener("message", onMessage);
+    timeout = setTimeout(() => {
+      cleanup();
+      try { if (!popup.closed) popup.close(); } catch (_) {}
+      showOsuFavToast("osu! authorization timed out - try again");
+    }, 10 * 60 * 1000);
 
-  function osuApiVerifyToken(accessToken) {
-    return osuFetchJson(
-      "https://osu.ppy.sh/api/v2/me",
-      { headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }, credentials: "omit", cache: "no-store" },
-      (u) => u && u.id,
-      (s) => `osu! API identity check failed (HTTP ${s})`,
-    );
-  }
-
-  function osuApiSaveToken(data, fallbackRefresh = "") {
-    GM_setValue(OSU_API_TOKEN_KEY, {
-      access: data.access_token,
-      refresh: data.refresh_token || fallbackRefresh,
-      expires_at: Date.now() + (data.expires_in || 86400) * 1000 - 60000,
+    osuWorkerRequest("/oauth/start", {
+      method: "POST",
+      body: { clientState },
+    }).then((response) => {
+      const data = response.data;
+      if (!response.ok || !data || typeof data.continueUrl !== "string") {
+        throw new Error((data && data.error) || `Could not start osu! authorization (HTTP ${response.status})`);
+      }
+      const continueUrl = new URL(data.continueUrl);
+      if (continueUrl.origin !== workerOrigin || continueUrl.pathname !== "/oauth/continue") {
+        throw new Error("Authentication service returned an invalid authorization URL");
+      }
+      if (popup.closed) throw new Error("Authorization window was closed");
+      popup.location.replace(continueUrl.href);
+    }).catch((error) => {
+      cleanup();
+      try { if (!popup.closed) popup.close(); } catch (_) {}
+      reportError("osu! API connect", error);
     });
-  }
-
-  let _osuApiRefreshInFlight = null;
-  function osuApiGetToken() {
-    if (!osuApiIsConfigured()) return Promise.reject(new Error("osu! API not configured"));
-    const tok = GM_getValue(OSU_API_TOKEN_KEY, null);
-    if (!tok) return Promise.reject(new Error("osu! API not connected"));
-    if (tok.access && Date.now() < tok.expires_at) return Promise.resolve(tok.access);
-    if (!tok.refresh) return Promise.reject(new Error("osu! API session expired - reconnect in settings"));
-    if (!_osuApiRefreshInFlight) {
-      _osuApiRefreshInFlight = osuApiTokenRequest({
-        grant_type: "refresh_token",
-        refresh_token: tok.refresh,
-        scope: "public identify",
-      })
-        .then((data) => {
-          osuApiSaveToken(data, tok.refresh);
-          return data.access_token;
-        })
-        .catch((err) => {
-          if (err && [400, 401, 403].includes(err.status)) GM_setValue(OSU_API_TOKEN_KEY, null);
-          throw err;
-        })
-        .finally(() => { _osuApiRefreshInFlight = null; });
-    }
-    return _osuApiRefreshInFlight;
   }
 
   const OSU_API_MIN_GAP_MS = 1050;
@@ -3156,34 +3470,36 @@
     const cached = _cacheGet(cleanPath);
     if (cached !== undefined) return Promise.resolve(cached);
 
-    const attempt = (isRetry) =>
-      osuApiGetToken().then((token) =>
-        fetch("https://osu.ppy.sh/api/v2/" + cleanPath, {
-          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-        }).then((r) => {
-          if (r.status === 429) {
-            const ra = parseFloat(r.headers.get("Retry-After") || "0");
-            _osuApiBackoffMs = !isRetry && _osuApiBackoffMs === 0 ? 2000 : Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
-            _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(ra) && ra > 0 ? ra * 1000 : _osuApiBackoffMs);
-            _saveBackoff(_osuApiRetryAfterUntil, _osuApiBackoffMs);
-            throw Object.assign(new Error("rate limited by osu! API"), { rateLimited: true });
-          }
-          _osuApiBackoffMs = 0;
-          const shared = _loadBackoff();
-          if (shared.until > 0 && shared.until <= Date.now()) _saveBackoff(0, 0);
-          if (r.status === 401 && !isRetry) {
-            const token = GM_getValue(OSU_API_TOKEN_KEY, null);
-            GM_setValue(OSU_API_TOKEN_KEY, token && token.refresh ? { ...token, expires_at: 0 } : null);
-            return attempt(true);
-          }
-          if (!r.ok) throw httpError(`osu! API HTTP ${r.status} for ${cleanPath}`, r);
-          return r.json();
-        }),
-      );
+    const attempt = () => {
+      const sessionId = GM_getValue(OSU_API_SESSION_KEY, "");
+      if (!sessionId) return Promise.reject(new Error("osu! API not connected"));
+      return osuWorkerRequest("/api/v2/" + cleanPath, {
+        headers: { Authorization: "Bearer " + sessionId },
+      }).then((r) => {
+        const data = r.data;
+        if (r.status === 429) {
+          const retryAfter = parseFloat(r.retryAfter || "0");
+          _osuApiBackoffMs = Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
+          _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : _osuApiBackoffMs);
+          _saveBackoff(_osuApiRetryAfterUntil, _osuApiBackoffMs);
+          throw Object.assign(new Error("rate limited by osu! API"), { rateLimited: true });
+        }
+        _osuApiBackoffMs = 0;
+        const shared = _loadBackoff();
+        if (shared.until > 0 && shared.until <= Date.now()) _saveBackoff(0, 0);
+        if (r.status === 401) {
+          GM_setValue(OSU_API_SESSION_KEY, "");
+          GM_setValue(OSU_API_USERNAME_KEY, "");
+          throw new Error("osu! API session expired or revoked - reconnect in settings");
+        }
+        if (!r.ok || !data) throw Object.assign(new Error((data && data.error) || `osu! API HTTP ${r.status} for ${cleanPath}`), { status: r.status });
+        return data;
+      });
+    };
 
-    const retryRateLimited = () => _osuApiGate(() => attempt(true)).then((d) => { _cacheSet(cleanPath, d); return d; });
+    const retryRateLimited = () => _osuApiGate(attempt).then((d) => { _cacheSet(cleanPath, d); return d; });
 
-    const dispatchLocal = () => _osuApiGate(() => attempt(false))
+    const dispatchLocal = () => _osuApiGate(attempt)
       .catch((err) => (err && err.rateLimited ? retryRateLimited() : Promise.reject(err)))
       .then((data) => {
         _cacheSet(cleanPath, data);
@@ -3266,56 +3582,20 @@
   }
 
   function osuApiDisconnect() {
-    GM_setValue(OSU_API_TOKEN_KEY, null);
+    const sessionId = GM_getValue(OSU_API_SESSION_KEY, "");
+    if (sessionId && osuApiIsConfigured()) {
+      osuWorkerRequest("/oauth/revoke", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + sessionId },
+      }).catch(() => {});
+    }
+    GM_setValue(OSU_API_SESSION_KEY, "");
     GM_setValue(OSU_API_USERNAME_KEY, "");
     GM_setValue(OSU_API_STATE_KEY, "");
+    GM_setValue(OSU_API_CLIENT_ID_KEY, "");
+    GM_setValue(OSU_API_CLIENT_SECRET_KEY, "");
+    GM_setValue("osu_api_token", null);
   }
-
-  function notifyAfterDom(fn) {
-    if (document.body) fn();
-    else document.addEventListener("DOMContentLoaded", fn);
-  }
-
-  function osuApiHandleOAuthCallback() {
-    try {
-      if (typeof location === "undefined" || typeof history === "undefined") return;
-      if (location.origin !== "https://osu.ppy.sh" || location.pathname !== new URL(OSU_API_REDIRECT_URI).pathname) return;
-      const q = new URLSearchParams(location.search);
-      const code = q.get("code");
-      const state = q.get("state");
-      const oauthError = q.get("error");
-      const expected = GM_getValue(OSU_API_STATE_KEY, "");
-      if (!state || !expected || state !== expected) return;
-      GM_setValue(OSU_API_STATE_KEY, "");
-      history.replaceState(null, "", location.pathname + location.hash);
-      if (oauthError || !code) {
-        const msg = oauthError
-          ? `osu! authorization failed: ${q.get("error_description") || oauthError}`
-          : "osu! returned without an authorization code";
-        notifyAfterDom(() => reportError("osu! API connect", new Error(msg)));
-        return;
-      }
-      osuApiTokenRequest({ grant_type: "authorization_code", code, redirect_uri: OSU_API_REDIRECT_URI })
-        .then(async (data) => {
-          const user = await osuApiVerifyToken(data.access_token);
-          osuApiSaveToken(data);
-          return user;
-        })
-        .then((user) => {
-          GM_setValue(OSU_API_USERNAME_KEY, user.username || "");
-          notifyAfterDom(() => showOsuFavToast("osu! API connected" + (user.username ? " as " + user.username : "")));
-        })
-        .catch((err) => {
-          GM_setValue(OSU_API_TOKEN_KEY, null);
-          GM_setValue(OSU_API_USERNAME_KEY, "");
-          notifyAfterDom(() => reportError("osu! API connect", err));
-        });
-    } catch (err) {
-      reportError("osu! API callback", err);
-    }
-  }
-
-  if (typeof location !== "undefined") osuApiHandleOAuthCallback();
 
   function osuApiFetchBeatmapset(beatmapId) {
     return osuApiGet("/beatmapsets/" + beatmapId).then((bm) => {
@@ -3325,33 +3605,36 @@
   }
 
   function performGistBackup() {
-    const token = GM_getValue(GH_TOKEN_KEY, "");
-    if (!token) return Promise.reject(new Error("Not connected to GitHub"));
-    const favs = getFavorites();
-    const gistId = GM_getValue(GH_GIST_ID_KEY, "");
-    const isPublic = GM_getValue(GH_PRIVACY_KEY, "private") === "public";
-    const createAndLink = () => ghCreateGist(token, favs, isPublic).then((g) => { ghAdoptGist(g); return g; });
+    if (!githubOAuthStorageIsSafe()) return Promise.reject(new Error("GitHub backup requires native userscript storage, an isolated sandbox, and Web Locks support"));
+    return withGithubGistBackupLock(async () => {
+      const token = GM_getValue(GH_TOKEN_KEY, "");
+      if (!token) throw new Error("Not connected to GitHub");
+      const favs = getFavorites();
+      const gistId = GM_getValue(GH_GIST_ID_KEY, "");
+      const isPublic = GM_getValue(GH_PRIVACY_KEY, "private") === "public";
+      const createAndLink = () => ghCreateGist(token, favs, isPublic).then((g) => { ghAdoptGist(g); return g; });
 
-    const p = gistId
-      ? ghUpdateGist(token, gistId, favs)
-        .then((g) => { const v = ghGistVisibility(g); if (v) GM_setValue(GH_PRIVACY_KEY, v); return g; })
-        .catch((err) => {
-          if (!err || err.status !== 404) throw err;
-          GM_setValue(GH_GIST_ID_KEY, "");
-          GM_setValue(GH_GIST_URL_KEY, "");
-          return createAndLink();
-        })
-      : createAndLink();
+      const p = gistId
+        ? ghUpdateGist(token, gistId, favs)
+          .then((g) => { const v = ghGistVisibility(g); if (v) GM_setValue(GH_PRIVACY_KEY, v); return g; })
+          .catch((err) => {
+            if (!err || err.status !== 404) throw err;
+            GM_setValue(GH_GIST_ID_KEY, "");
+            GM_setValue(GH_GIST_URL_KEY, "");
+            return createAndLink();
+          })
+        : createAndLink();
 
-    return p.then((gist) => {
-      GM_setValue(GH_LAST_SYNC_KEY, Date.now());
-      return gist;
+      return p.then((gist) => {
+        GM_setValue(GH_LAST_SYNC_KEY, Date.now());
+        return gist;
+      });
     });
   }
 
   let _autoBackupTimer = null;
   function scheduleAutoBackup() {
-    if (!GM_getValue(GH_TOKEN_KEY, "") || !GM_getValue(GH_AUTO_BACKUP_KEY, false)) return;
+    if (!githubOAuthStorageIsSafe() || !GM_getValue(GH_TOKEN_KEY, "") || !GM_getValue(GH_AUTO_BACKUP_KEY, false)) return;
     if (_autoBackupTimer) clearTimeout(_autoBackupTimer);
     _autoBackupTimer = setTimeout(() => {
       _autoBackupTimer = null;
@@ -3940,7 +4223,7 @@
   }
 
   function indApplyVisual(ind, fav, dragging) {
-    ind.style.background = "var(--osu-fav-floating-button-bg)";
+    ind.style.setProperty("background-color", "var(--osu-fav-floating-button-bg, var(--osu-fav-panel-bg))", "important");
     if (ind._lastFav === fav && ind._lastDragging === dragging) return;
     ind._lastFav = fav;
     ind._lastDragging = dragging;
@@ -4442,6 +4725,21 @@
       const makeFullBtn = (label, extraCss = "", onClick) =>
         el("button", { type: "button", cls: "olf-btn olf-btn-full", css: extraCss, text: label, on: onClick ? { click: onClick } : undefined });
 
+      const makeProviderBtn = (provider, label, color, onClick) => {
+        const logo = provider === "osu"
+          ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.698 10.362c-.1855-.2184-.4189-.3905-.7002-.5162-.2813-.1257-.6104-.1885-.9874-.1885s-.7046.0628-.9829.1885-.5088.2978-.6912.5162c-.1827.2185-.3203.4773-.413.7765-.0928.2993-.1391.6194-.1391.9605 0 .3412.0463.6584.1391.9516.0927.2933.2303.5491.413.7675.1824.2185.4129.3891.6912.5116.2783.1226.6059.1841.9829.1841s.7061-.0615.9875-.1841c.2813-.1226.5146-.2931.7002-.5116.1855-.2184.3231-.4742.413-.7675.0897-.2931.1346-.6104.1346-.9516 0-.3411-.0449-.6612-.1346-.9605-.0899-.2992-.2276-.558-.4131-.7765zm-.965 2.8096c-.1467.2484-.3875.3725-.7227.3725-.3291 0-.567-.1241-.7136-.3725-.1467-.2483-.2199-.6059-.2199-1.0727s.0732-.8243.2199-1.0727c.1466-.2482.3844-.3725.7136-.3725.3352 0 .5759.1243.7227.3725.1466.2484.2199.6059.2199 1.0727.0001.4668-.0733.8245-.2199 1.0727zm11.8894-.8303-.0898-4.3896a4.5409 4.5409 0 0 1 .6912-.0539c.2334 0 .4668.0179.7002.0539l-.0898 4.3896c-.2096.0359-.41.0538-.6015.0538a3.4957 3.4957 0 0 1-.6103-.0538zm1.3196 1.4003c0 .2215-.0179.443-.0538.6643a4.2055 4.2055 0 0 1-.6553.0538 4.1414 4.1414 0 0 1-.6642-.0538 4.0882 4.0882 0 0 1-.0539-.6553c0-.2154.018-.4367.0539-.6643a4.0876 4.0876 0 0 1 .6552-.0538c.2155 0 .4368.018.6643.0538.0359.2276.0538.446.0538.6553zm-3.2226-4.0305c.2095 0 .422.018.6373.0539v4.4614c-.1916.0659-.4443.1302-.7585.193-.3141.0629-.6418.0943-.9829.0943-.3052 0-.5985-.024-.8798-.0718-.2813-.0479-.5282-.1495-.7405-.3052-.2125-.1555-.3815-.3829-.5072-.6823-.1257-.2991-.1885-.697-.1885-1.1938V9.765a3.8725 3.8725 0 0 1 .6373-.0539c.2094 0 .4219.018.6373.0539v2.4596c0 .2455.0194.4474.0584.6059.0388.1586.0988.2843.1795.377a.6606.6606 0 0 0 .3007.1974c.1197.0391.2603.0584.4219.0584.2214 0 .407-.0209.5566-.0628V9.765a3.8218 3.8218 0 0 1 .6284-.0539zm-4.3625 2.6841c.0538.1497.0808.3321.0808.5476 0 .2215-.0464.428-.1392.6194-.0928.1916-.2274.3577-.4039.4982-.1766.1407-.3905.2514-.6418.3322-.2514.0808-.5356.1212-.8528.1212a5.2984 5.2984 0 0 1-.395-.0135 3.1226 3.1226 0 0 1-.3456-.0448 4.0482 4.0482 0 0 1-.3277-.0763 3.9336 3.9336 0 0 1-.35-.1166 2.5768 2.5768 0 0 1 .0852-.4893 3.0737 3.0737 0 0 1 .1751-.4802c.1975.0779.3844.1362.561.1751.1765.039.3605.0584.5521.0584.0838 0 .175-.0075.2738-.0225a.9945.9945 0 0 0 .2737-.0808.6467.6467 0 0 0 .2109-.1526c.0569-.0628.0853-.145.0853-.2469 0-.1436-.0434-.2469-.1302-.3097-.0868-.0628-.208-.1181-.3636-.1661l-.5565-.1616c-.3352-.0956-.5969-.2379-.7855-.4263-.1885-.1886-.2827-.4713-.2827-.8484 0-.4547.163-.8108.4892-1.0682.3261-.2573.7705-.386 1.333-.386.2334 0 .4638.0211.6913.0629.2273.0419.4578.1048.6912.1885-.012.1557-.0419.3173-.0897.4847-.048.1676-.1048.3142-.1706.4398a3.58 3.58 0 0 0-.4757-.1571 2.18 2.18 0 0 0-.5477-.0673c-.2034 0-.3621.0314-.4758.0943-.1137.0629-.1705.1631-.1705.3007 0 .1317.0403.2244.1211.2783.0809.0538.1959.1048.3456.1526l.5117.1526c.1675.048.3187.1063.4533.1751.1347.0688.2498.1541.3456.2558.0958.1016.1707.2272.2246.3768zM12 0C5.3726 0 0 5.3726 0 12.0001 0 18.6273 5.3726 24 12 24c6.6275 0 12-5.3727 12-11.9999C24 5.3726 18.6275 0 12 0zm0 22.8c-5.9647 0-10.8-4.8354-10.8-10.7999C1.2 6.0353 6.0353 1.2 12 1.2s10.8 4.8353 10.8 10.8001C22.8 17.9646 17.9647 22.8 12 22.8z"/></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+        const button = el("button", {
+          type: "button", cls: "olf-btn olf-btn-full",
+          css: `margin-bottom:4px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;text-align:center;color:${color};border-color:${color};font-weight:600`,
+          on: onClick ? { click: onClick } : undefined,
+        },
+        el("span", { css: "display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px", html: logo }),
+        el("span", { css: "display:inline-block;text-align:center;line-height:20px", text: label }));
+        button.setLabel = (next) => { button.querySelector("span").textContent = next; };
+        return button;
+      };
+
       const mergeAndRefreshFavorites = (rawObj) => {
         const result = mergeImportedFavorites(parseImportedFavorites(rawObj));
         updateFloatingHeart();
@@ -4488,6 +4786,13 @@
         );
       };
 
+      settingsView.addEventListener("osu-fav-settings-teardown", () => {
+        if (!_activeGithubDeviceFlow) return;
+        clearTimeout(_activeGithubDeviceFlow.timer);
+        cancelGithubDeviceFlow(_activeGithubDeviceFlow.sessionId);
+        _activeGithubDeviceFlow = null;
+      }, { once: true });
+
       const appendGistFetchBlock = (authToken, afterMerge) => {
         const fetchInput = styledInput({ type: "text", placeholder: "Gist ID or URL", css: "flex:1;min-width:0;font-size:11px" });
         const fetchBtn = makeBtn("Fetch", "flex-shrink:0;padding:6px 12px");
@@ -4513,38 +4818,6 @@
           }),
         );
       };
-
-      wrap.appendChild(sectionLabel("osu! API"));
-      if (!osuApiIsConnected()) {
-        wrap.appendChild(hintBox({
-          html:
-            'Connect the official osu! API v2 for reliable metadata enrichment. Create an ' +
-            '<a href="https://osu.ppy.sh/home/account/edit#new-oauth-application" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">new OAuth application →</a>' +
-            " with callback URL <code style='color:var(--osu-fav-secondary-soft)'>https://osu.ppy.sh/</code>, then paste its Client ID and Secret below. If you already registered the old /home callback, update it to this exact URL.",
-        }));
-        const idInp = styledInput({ type: "text", placeholder: "Client ID", value: GM_getValue(OSU_API_CLIENT_ID_KEY, ""), attrs: { inputMode: "numeric" }, css: "margin-bottom:6px" });
-        const secInp = styledInput({ type: "password", placeholder: "Client Secret", value: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""), css: "margin-bottom:6px" });
-        wrap.append(
-          idInp,
-          secInp,
-          makeFullBtn("Connect osu! API", "margin-bottom:4px", () => {
-            const id = idInp.value.trim(), secret = secInp.value.trim();
-            if (!id || !secret || Number.isNaN(Number(id))) return showToast("Enter a valid numeric Client ID and a Secret");
-            GM_setValue(OSU_API_CLIENT_ID_KEY, id);
-            GM_setValue(OSU_API_CLIENT_SECRET_KEY, secret);
-            osuApiStartAuth();
-          }),
-        );
-      } else {
-        const apiUser = GM_getValue(OSU_API_USERNAME_KEY, "");
-        wrap.appendChild(makeStatusRow("Connected" + (apiUser ? " as " + apiUser : "") + " - enrichment uses the API", () => {
-          osuApiDisconnect();
-          showToast("Disconnected from osu! API");
-          renderSettingsView();
-        }));
-      }
-
-      wrap.appendChild(divider());
 
       wrap.appendChild(sectionLabel("About"));
       wrap.appendChild(hintBox({
@@ -4578,36 +4851,93 @@
 
       wrap.appendChild(divider());
 
+      wrap.appendChild(sectionLabel("osu! API"));
+      if (!osuApiIsConnected()) {
+        wrap.appendChild(hintBox({
+          text: osuApiIsConfigured()
+            ? "Connect the shared Local Favorites OAuth application. osu! will ask you to authorize access to your public profile and public data. No credentials need to be copied or pasted."
+            : "The shared osu! OAuth service has not been configured in this userscript build yet.",
+        }));
+        if (osuApiIsConfigured()) wrap.appendChild(makeProviderBtn("osu", "Login with osu!", "#ce7698", osuApiStartAuth));
+      } else {
+        const apiUser = GM_getValue(OSU_API_USERNAME_KEY, "");
+        wrap.appendChild(makeStatusRow("Connected" + (apiUser ? " as " + apiUser : ""), () => {
+          osuApiDisconnect();
+          showToast("Disconnected from osu! API");
+          renderSettingsView();
+        }));
+      }
+
+      wrap.appendChild(divider());
+
       wrap.appendChild(sectionLabel("GitHub Gist Backup"));
       const token = GM_getValue(GH_TOKEN_KEY, "");
       const username = GM_getValue(GH_USERNAME_KEY, "");
-      if (!token) {
+      const safeGitHubAuth = githubOAuthStorageIsSafe();
+      if (!safeGitHubAuth && token) {
         wrap.appendChild(hintBox({
-          html:
-            "Connect a GitHub account to back up your favorites to a Gist. " +
-            '<a href="https://github.com/settings/tokens/new?scopes=gist&description=osu%20Local%20Favorites" target="_blank" style="color:var(--osu-fav-accent);text-decoration:none">Create a token →</a>',
+          text: !gmStorageIsNative()
+            ? "GitHub credentials are in page-visible localStorage. Switch to a userscript manager with native GM storage, or clear the stored credentials below."
+            : !gmSandboxIsIsolated()
+              ? "GitHub credentials cannot be used in the page's main JavaScript world. Switch to a supported isolated userscript manager, or clear the stored credentials below."
+              : "This browser lacks Web Locks support required for safe cross-tab GitHub refresh and backup. Clear the stored credentials or use a supported browser.",
         }));
-        const tokenInput = styledInput({ type: "password", placeholder: "Paste a token with 'gist' scope", css: "margin-bottom:6px" });
-        const connectBtn = makeFullBtn("Connect GitHub", "", () => {
-          const t = tokenInput.value.trim();
-          if (!t) return showToast("Enter a token first");
-          withBusyBtn(connectBtn, "Connecting...", () =>
-            ghGetUser(t)
-              .then((user) => {
-                GM_setValue(GH_TOKEN_KEY, t);
-                GM_setValue(GH_USERNAME_KEY, user.login);
-                return ghFindExistingGist(t).then((found) => {
-                  if (found) {
-                    const vis = ghAdoptGist(found);
-                    showToast("Connected - linked existing " + (vis ? vis + " " : "") + "backup gist");
-                  } else showToast("Connected as " + user.login);
-                });
-              })
-              .catch((err) => reportError("GitHub connect", err))
-              .then(() => { renderSettingsView(); updateFooterStatus(); }),
-          );
-        });
-        wrap.append(tokenInput, connectBtn);
+        wrap.appendChild(makeFullBtn("Clear stored GitHub credentials", "", () => {
+          GM_setValue(GH_TOKEN_KEY, "");
+          GM_setValue(GH_USERNAME_KEY, "");
+          GM_setValue(GH_AUTO_BACKUP_KEY, false);
+          showToast("Stored GitHub credentials cleared");
+          renderSettingsView();
+          updateFooterStatus();
+        }));
+      }
+      if (!token || !safeGitHubAuth) {
+        if (!token) wrap.appendChild(hintBox({
+          text: !gmStorageIsNative()
+            ? "Native userscript-manager storage is required for GitHub OAuth credentials. This browser is using the page-visible localStorage fallback, so GitHub connection is disabled."
+            : !gmSandboxIsIsolated()
+              ? "An isolated userscript sandbox is required for GitHub OAuth. This userscript is running in the page's main JavaScript world, so GitHub connection is disabled."
+            : !safeGitHubAuth
+              ? "GitHub backup requires native userscript storage, an isolated sandbox, and browser Web Locks support."
+            : !osuApiIsConfigured()
+              ? "Deploy and configure the shared Cloudflare Worker before connecting GitHub."
+            : "Connect using GitHub's secure browser authorization. Only gist access is requested; no personal access token or client secret is needed.",
+        }));
+        if (safeGitHubAuth && osuApiIsConfigured()) {
+          const connectBtn = makeProviderBtn("github", "Connect to GitHub", "var(--osu-fav-text)", async () => {
+            const popup = window.open("about:blank", "osu-local-favorites-github-oauth", "popup,width=600,height=720");
+            if (!popup) return showToast("Allow popups to connect GitHub");
+            connectBtn.disabled = true;
+            connectBtn.setLabel("Waiting for GitHub...");
+            try {
+              const authorized = await authorizeGithub(popup);
+              const token = authorized.token;
+              const user = authorized.user;
+              if (!user || typeof user.login !== "string") throw new Error("GitHub identity verification failed");
+              GM_setValue(GH_TOKEN_KEY, token);
+              GM_setValue(GH_USERNAME_KEY, user.login);
+              let found = null;
+              let gistLookupFailed = false;
+              try { found = await ghFindExistingGist(token); }
+              catch (_) { gistLookupFailed = true; }
+              const vis = found ? ghAdoptGist(found) : null;
+              showToast(gistLookupFailed
+                ? "Connected as " + user.login + " - couldn't check for an existing backup Gist"
+                : found
+                  ? "Connected - linked existing " + (vis ? vis + " " : "") + "backup gist"
+                  : "Connected as " + user.login);
+              renderSettingsView();
+              updateFooterStatus();
+            } catch (err) {
+              try { if (!popup.closed) popup.close(); } catch (_) {}
+              reportError("GitHub connect", err);
+            } finally {
+              connectBtn.disabled = false;
+              connectBtn.setLabel("Connect to GitHub");
+            }
+          });
+          wrap.appendChild(connectBtn);
+        }
         appendGistFetchBlock("");
       } else {
         wrap.appendChild(makeStatusRow("Connected as " + (username || "GitHub user"), () => {
@@ -4919,7 +5249,7 @@
       wrap.appendChild(sectionLabel("Appearance"));
       const theme = getThemeSettings();
       wrap.appendChild(makeStylePreviews(
-        [["neo", "Neo"], ["modern", "Modern"], ["classic", "Classic"]].map(([value, label]) => ({ value, label, palette: THEME_PALETTES[value] })),
+        [["neo", "Neo"], ["modern", "Modern"], ["classic", "Classic"]].map(([value, label]) => ({ value, label, palette: getThemePalette(value) })),
         theme.style,
         (style) => { GM_setValue(THEME_STYLE_KEY, style); applyTheme(); updateFloatingHeart(); renderSettingsView(); },
       ));
@@ -5326,9 +5656,11 @@
     const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
     function updateFooterStatus() {
       const token = GM_getValue(GH_TOKEN_KEY, "");
-      const auto = GM_getValue(GH_AUTO_BACKUP_KEY, false);
+      const safeGitHubAuth = githubOAuthStorageIsSafe();
+      const auto = safeGitHubAuth && GM_getValue(GH_AUTO_BACKUP_KEY, false);
       const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-      if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
+      if (token && !safeGitHubAuth) footer.textContent = "GitHub backup disabled in this userscript manager";
+      else if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
       else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
     }
     footer._refresh = updateFooterStatus;
@@ -6293,7 +6625,7 @@
       el("button", {
         type: "button",
         text: "Update Now",
-        css: "font-size:10px;padding:4px 10px;border:none;border-radius:3px;background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600",
+        css: "font-size:10px;padding:4px 10px;border:none;border-radius:3px;background:var(--osu-fav-accent);color:var(--osu-fav-accent-contrast, #fff);cursor:pointer;font-weight:600",
         on: { click: () => { window.open(UPDATE_SCRIPT_URL, "_blank"); onUpdate(); } },
       }),
       { background: "var(--osu-fav-accent-dark)" },
@@ -6306,7 +6638,7 @@
       el(
         "div",
         { css: `background:var(--osu-fav-accent);padding:${pad} 14px;display:flex;align-items:center;justify-content:space-between;gap:8px` },
-        el("span", { css: "font-size:12px;font-weight:700;color:#fff" }, "Update available - ", el("strong", { text: `v${latestVersion}` })),
+        el("span", { css: "font-size:12px;font-weight:700;color:var(--osu-fav-accent-contrast, #fff)" }, "Update available - ", el("strong", { text: `v${latestVersion}` })),
         close,
       ),
       el(
@@ -6407,7 +6739,7 @@
     });
     [
       THEME_ACCENT_KEY, THEME_HEART_KEY, THEME_IDLE_OPACITY_KEY,
-      THEME_IDLE_DIM_KEY, THEME_HOVER_DIM_KEY, THEME_ACTIVE_OPACITY_KEY,
+      THEME_IDLE_DIM_KEY, THEME_HOVER_DIM_KEY, THEME_ACTIVE_OPACITY_KEY, THEME_STYLE_KEY,
     ].forEach((k) => listenGM(k, applyTheme));
 
     let crossTabTimer1 = null;
@@ -6494,11 +6826,23 @@
     }
 
     let timer = null;
+    let themeObserver = null;
+    let themeObservedBody = null;
+    function observeCurrentBodyTheme() {
+      if (!themeObserver || themeObservedBody === document.body || !document.body) return;
+      if (themeObservedBody) themeObserver.disconnect();
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+      themeObservedBody = document.body;
+    }
     const debouncedRefresh = () => {
       if (timer) return;
       timer = setTimeout(() => {
         timer = null;
-        if (!document.hidden) syncPageUI(true);
+        if (!document.hidden) {
+          observeCurrentBodyTheme();
+          syncPageUI(true);
+        }
       }, 600);
     };
 
@@ -6507,7 +6851,7 @@
       if (mainObserver) mainObserver.disconnect();
       if (!document.body) return;
       mainObserver = new MutationObserver(debouncedRefresh);
-      mainObserver.observe(document.body, { childList: true, subtree: true });
+      mainObserver.observe(document.documentElement, { childList: true, subtree: true });
     }
     attachMainObserver();
 
@@ -6528,8 +6872,10 @@
       document.querySelectorAll(".osu-fav-all-btn").forEach((node) => node.remove());
       invalidateButtonMarkers();
       invalidateLoginCache();
+      applyTheme();
       attachMainObserver();
       syncPageUI(true);
+      [180, 650].forEach((delay) => setTimeout(() => { if (!document.hidden) syncPageUI(true); }, delay));
       if (panelWasOpen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
       refreshFavoritesPanel(true);
     }
@@ -6544,6 +6890,17 @@
     document.addEventListener("turbo:load", hardResync);
     window.addEventListener("pageshow", (e) => { if (e.persisted) hardResync(); });
 
+    let themeRefreshTimer = null;
+    themeObserver = new MutationObserver(() => {
+      if (themeRefreshTimer) clearTimeout(themeRefreshTimer);
+      themeRefreshTimer = setTimeout(() => {
+        themeRefreshTimer = null;
+        applyTheme();
+        updateFloatingHeart();
+      }, 80);
+    });
+    observeCurrentBodyTheme();
+
     let lastUrl = location.href;
     let panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
     let scanSig = "";
@@ -6552,13 +6909,8 @@
       const currentUrl = location.href;
       if (currentUrl !== lastUrl) {
         lastUrl = currentUrl;
-        const reopen = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
-        restorePanelAfterNavigation = false;
-        invalidateButtonMarkers();
-        syncPageUI(false);
-        if (reopen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
-        refreshFavoritesPanel(true);
-        debouncedRefresh();
+        restorePanelAfterNavigation = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
+        hardResync();
       }
       panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
 

@@ -45,7 +45,7 @@ export function setGuestButtonState(btn, fav) {
 }
 
 function indApplyVisual(ind, fav, dragging) {
-  ind.style.background = "var(--osu-fav-floating-button-bg)";
+  ind.style.setProperty("background-color", "var(--osu-fav-floating-button-bg, var(--osu-fav-panel-bg))", "important");
   if (ind._lastFav === fav && ind._lastDragging === dragging) return;
   ind._lastFav = fav;
   ind._lastDragging = dragging;

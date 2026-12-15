@@ -13,11 +13,16 @@
 // @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
+// @grant        GM_addElement
+// @grant        GM_info
 // @connect      raw.githubusercontent.com
 // @connect      api.github.com
+// @connect      github.com
+// @connect      workers.dev
 // @connect      gist.githubusercontent.com
 // @connect      assets.ppy.sh
 // @connect      b.ppy.sh
 // @connect      mirror.hinamizawa.ai
 // @run-at       document-start
+// @sandbox      DOM
 // ==/UserScript==

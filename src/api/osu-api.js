@@ -1,133 +1,139 @@
-import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, OSU_API_CLIENT_ID_KEY, OSU_API_CLIENT_SECRET_KEY, OSU_API_REDIRECT_URI, OSU_API_STATE_KEY, OSU_API_TOKEN_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghCreateGist, ghGistVisibility, ghUpdateGist } from "./gist-backup.js";
+import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, OSU_API_CLIENT_ID_KEY, OSU_API_CLIENT_SECRET_KEY, OSU_API_SESSION_KEY, OSU_API_STATE_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghCreateGist, ghGistVisibility, ghUpdateGist } from "./gist-backup.js";
+import { OSU_OAUTH_WORKER_URL, osuOAuthWorkerIsConfigured } from "./auth-config.js";
+import { githubOAuthStorageIsSafe, withGithubGistBackupLock } from "./github-oauth.js";
 import { reportError } from "../core/errors.js";
-import { GM_getValue, GM_setValue, gmStorageIsNative } from "../core/gm-shim.js";
+import { GM_getValue, GM_setValue, gmSandboxIsIsolated, gmStorageIsNative } from "../core/gm-shim.js";
 import { announceLeadership, registerPool, requestViaPool } from "./rate-pool.js";
 import { showOsuFavToast } from "../core/toast.js";
 import { getFavorites } from "../data/storage.js";
 import { normalizeBeatmapset } from "../data/beatmap-extraction.js";
 
-// ═══ osu! API v2 - OAuth2 authorization-code flow & rate-limited client ═══
+// ═══ osu! API v2 - shared OAuth broker & rate-limited client ═══
 export function osuApiIsConfigured() {
-  return !!(GM_getValue(OSU_API_CLIENT_ID_KEY, "") && GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""));
+  return osuOAuthWorkerIsConfigured();
 }
 
 export function osuApiIsConnected() {
-  const token = GM_getValue(OSU_API_TOKEN_KEY, null);
-  return !!(token && (token.access || token.refresh));
+  return typeof GM_getValue(OSU_API_SESSION_KEY, "") === "string" && !!GM_getValue(OSU_API_SESSION_KEY, "");
+}
+
+function osuWorkerRequest(path, options = {}) {
+  return new Promise((resolve, reject) => {
+    if (typeof GM_xmlhttpRequest !== "function") return reject(new Error("GM_xmlhttpRequest is required for the private osu! OAuth connection"));
+    const headers = { Accept: "application/json", ...(options.headers || {}) };
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+    GM_xmlhttpRequest({
+      method: options.method || "GET",
+      url: OSU_OAUTH_WORKER_URL + path,
+      headers,
+      data: options.body === undefined ? undefined : JSON.stringify(options.body),
+      timeout: 20000,
+      onload(response) {
+        let data = response.response;
+        if (typeof data === "string") {
+          try { data = JSON.parse(data); } catch (_) {}
+        } else if (data == null && response.responseText) {
+          try { data = JSON.parse(response.responseText); } catch (_) { data = response.responseText; }
+        }
+        const retryAfter = String(response.responseHeaders || "").match(/^Retry-After:\s*(.+)$/im);
+        resolve({ ok: response.status >= 200 && response.status < 300, status: response.status, statusText: response.statusText || "", retryAfter: retryAfter ? retryAfter[1].trim() : "", data });
+      },
+      onerror: () => reject(new Error("Network error contacting osu! authentication service")),
+      ontimeout: () => reject(new Error("osu! authentication service timed out")),
+      onabort: () => reject(new Error("osu! authentication request was cancelled")),
+    });
+  });
 }
 
 export function osuApiStartAuth() {
-  if (!osuApiIsConfigured()) return showOsuFavToast("Enter your Client ID and Secret first");
+  if (!osuApiIsConfigured()) return showOsuFavToast("osu! OAuth service is not configured in this build yet");
+  if (!gmStorageIsNative()) return showOsuFavToast("Secure userscript storage is required to connect osu! API");
+  if (!gmSandboxIsIsolated()) return showOsuFavToast("An isolated userscript sandbox is required to connect osu! API");
   if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") {
     return showOsuFavToast("Secure random generation is unavailable in this browser");
   }
+  if (typeof window === "undefined" || typeof window.open !== "function") return showOsuFavToast("Popup authentication is unavailable in this browser");
   const random = new Uint8Array(32);
   globalThis.crypto.getRandomValues(random);
-  const state = Array.from(random, (b) => b.toString(16).padStart(2, "0")).join("");
-  GM_setValue(OSU_API_STATE_KEY, state);
-  const params = new URLSearchParams({
-    client_id: GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
-    redirect_uri: OSU_API_REDIRECT_URI,
-    response_type: "code",
-    scope: "public identify",
-    state,
-  });
-  const authorizeUrl = "https://osu.ppy.sh/oauth/authorize?" + params;
-  fetch(authorizeUrl, { method: "GET", credentials: "include" })
-    .then((r) => {
-      if (r.ok || r.redirected || r.status === 302) {
-        location.href = authorizeUrl;
-        return;
-      }
-      reportError(
-        "osu! API connect",
-        new Error(
-          `Authorization failed (HTTP ${r.status}). Callback URL on your osu! OAuth app must be exactly ${OSU_API_REDIRECT_URI}`,
-        ),
-        { status: r.status },
-      );
-    })
-    .catch(() => { location.href = authorizeUrl; });
-}
+  const clientState = Array.from(random, (b) => b.toString(16).padStart(2, "0")).join("");
+  // Open a blank popup synchronously inside the click handler to satisfy popup
+  // blockers. The client correlation secret is sent only in a sandboxed fetch
+  // body; it never appears in a URL, window name, or postMessage payload.
+  const popup = window.open("about:blank", "_blank", "popup,width=520,height=720");
+  if (!popup) return showOsuFavToast("Allow popups to connect osu! API");
 
-function httpError(msg, r) {
-  return Object.assign(new Error(msg), { status: r.status, statusText: r.statusText });
-}
-
-async function osuFetchJson(url, options, validFn, fallbackMsg) {
-  const r = await fetch(url, options);
-  const data = await r.json().catch(() => null);
-  if (!r.ok || !validFn(data)) {
-    throw httpError(
-      (data && (data.error_description || data.error || data.message)) || fallbackMsg(r.status),
-      r,
-    );
-  }
-  return data;
-}
-
-function osuApiTokenRequest(body) {
-  const form = new URLSearchParams();
-  const creds = {
-    client_id: Number(GM_getValue(OSU_API_CLIENT_ID_KEY, "")) || GM_getValue(OSU_API_CLIENT_ID_KEY, ""),
-    client_secret: GM_getValue(OSU_API_CLIENT_SECRET_KEY, ""),
-    ...body,
+  const workerOrigin = new URL(OSU_OAUTH_WORKER_URL).origin;
+  let timeout = null;
+  const cleanup = () => {
+    window.removeEventListener("message", onMessage);
+    if (timeout !== null) clearTimeout(timeout);
   };
-  for (const [k, v] of Object.entries(creds)) form.set(k, String(v));
-  return osuFetchJson(
-    "https://osu.ppy.sh/oauth/token",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-      credentials: "same-origin",
-      body: form.toString(),
-    },
-    (d) => d && d.access_token,
-    (s) => `token request failed (HTTP ${s})`,
-  );
-}
+  const onMessage = async (event) => {
+    const data = event && event.data;
+    if (event.origin !== workerOrigin || event.source !== popup || !data || data.type !== "olf:osu-oauth-result") return;
+    if (data.error) {
+      cleanup();
+      try { popup.close(); } catch (_) {}
+      reportError("osu! API connect", new Error(String(data.error).slice(0, 180)));
+      return;
+    }
+    if (typeof data.completionCode !== "string" || !/^[a-f0-9]{64}$/.test(data.completionCode)) {
+      cleanup();
+      try { popup.close(); } catch (_) {}
+      reportError("osu! API connect", new Error("Authentication service returned an invalid completion code"));
+      return;
+    }
+    try {
+      const response = await osuWorkerRequest("/oauth/finalize", {
+        method: "POST",
+        body: { completionCode: data.completionCode, clientState },
+      });
+      const session = response.data;
+      if (!response.ok || !session || typeof session.sessionId !== "string" || !/^[a-f0-9]{64}$/.test(session.sessionId)) {
+        throw new Error((session && session.error) || `Authentication finalization failed (HTTP ${response.status})`);
+      }
+      GM_setValue(OSU_API_SESSION_KEY, session.sessionId);
+      GM_setValue(OSU_API_USERNAME_KEY, typeof session.username === "string" ? session.username : "");
+      // Remove credentials from the old per-user OAuth flow after the shared
+      // application has been verified and connected successfully.
+      GM_setValue(OSU_API_CLIENT_ID_KEY, "");
+      GM_setValue(OSU_API_CLIENT_SECRET_KEY, "");
+      GM_setValue(OSU_API_STATE_KEY, "");
+      GM_setValue("osu_api_token", null);
+      showOsuFavToast("osu! API connected" + (session.username ? " as " + session.username : ""));
+    } catch (error) {
+      reportError("osu! API connect", error);
+    } finally {
+      cleanup();
+      try { popup.close(); } catch (_) {}
+    }
+  };
+  window.addEventListener("message", onMessage);
+  timeout = setTimeout(() => {
+    cleanup();
+    try { if (!popup.closed) popup.close(); } catch (_) {}
+    showOsuFavToast("osu! authorization timed out - try again");
+  }, 10 * 60 * 1000);
 
-function osuApiVerifyToken(accessToken) {
-  return osuFetchJson(
-    "https://osu.ppy.sh/api/v2/me",
-    { headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }, credentials: "omit", cache: "no-store" },
-    (u) => u && u.id,
-    (s) => `osu! API identity check failed (HTTP ${s})`,
-  );
-}
-
-function osuApiSaveToken(data, fallbackRefresh = "") {
-  GM_setValue(OSU_API_TOKEN_KEY, {
-    access: data.access_token,
-    refresh: data.refresh_token || fallbackRefresh,
-    expires_at: Date.now() + (data.expires_in || 86400) * 1000 - 60000,
+  osuWorkerRequest("/oauth/start", {
+    method: "POST",
+    body: { clientState },
+  }).then((response) => {
+    const data = response.data;
+    if (!response.ok || !data || typeof data.continueUrl !== "string") {
+      throw new Error((data && data.error) || `Could not start osu! authorization (HTTP ${response.status})`);
+    }
+    const continueUrl = new URL(data.continueUrl);
+    if (continueUrl.origin !== workerOrigin || continueUrl.pathname !== "/oauth/continue") {
+      throw new Error("Authentication service returned an invalid authorization URL");
+    }
+    if (popup.closed) throw new Error("Authorization window was closed");
+    popup.location.replace(continueUrl.href);
+  }).catch((error) => {
+    cleanup();
+    try { if (!popup.closed) popup.close(); } catch (_) {}
+    reportError("osu! API connect", error);
   });
-}
-
-let _osuApiRefreshInFlight = null;
-function osuApiGetToken() {
-  if (!osuApiIsConfigured()) return Promise.reject(new Error("osu! API not configured"));
-  const tok = GM_getValue(OSU_API_TOKEN_KEY, null);
-  if (!tok) return Promise.reject(new Error("osu! API not connected"));
-  if (tok.access && Date.now() < tok.expires_at) return Promise.resolve(tok.access);
-  if (!tok.refresh) return Promise.reject(new Error("osu! API session expired - reconnect in settings"));
-  if (!_osuApiRefreshInFlight) {
-    _osuApiRefreshInFlight = osuApiTokenRequest({
-      grant_type: "refresh_token",
-      refresh_token: tok.refresh,
-      scope: "public identify",
-    })
-      .then((data) => {
-        osuApiSaveToken(data, tok.refresh);
-        return data.access_token;
-      })
-      .catch((err) => {
-        if (err && [400, 401, 403].includes(err.status)) GM_setValue(OSU_API_TOKEN_KEY, null);
-        throw err;
-      })
-      .finally(() => { _osuApiRefreshInFlight = null; });
-  }
-  return _osuApiRefreshInFlight;
 }
 
 // ── Rate limiting & shared cache ──
@@ -187,34 +193,36 @@ export function osuApiGet(path) {
   const cached = _cacheGet(cleanPath);
   if (cached !== undefined) return Promise.resolve(cached);
 
-  const attempt = (isRetry) =>
-    osuApiGetToken().then((token) =>
-      fetch("https://osu.ppy.sh/api/v2/" + cleanPath, {
-        headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-      }).then((r) => {
-        if (r.status === 429) {
-          const ra = parseFloat(r.headers.get("Retry-After") || "0");
-          _osuApiBackoffMs = !isRetry && _osuApiBackoffMs === 0 ? 2000 : Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
-          _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(ra) && ra > 0 ? ra * 1000 : _osuApiBackoffMs);
-          _saveBackoff(_osuApiRetryAfterUntil, _osuApiBackoffMs);
-          throw Object.assign(new Error("rate limited by osu! API"), { rateLimited: true });
-        }
-        _osuApiBackoffMs = 0;
-        const shared = _loadBackoff();
-        if (shared.until > 0 && shared.until <= Date.now()) _saveBackoff(0, 0);
-        if (r.status === 401 && !isRetry) {
-          const token = GM_getValue(OSU_API_TOKEN_KEY, null);
-          GM_setValue(OSU_API_TOKEN_KEY, token && token.refresh ? { ...token, expires_at: 0 } : null);
-          return attempt(true);
-        }
-        if (!r.ok) throw httpError(`osu! API HTTP ${r.status} for ${cleanPath}`, r);
-        return r.json();
-      }),
-    );
+  const attempt = () => {
+    const sessionId = GM_getValue(OSU_API_SESSION_KEY, "");
+    if (!sessionId) return Promise.reject(new Error("osu! API not connected"));
+    return osuWorkerRequest("/api/v2/" + cleanPath, {
+      headers: { Authorization: "Bearer " + sessionId },
+    }).then((r) => {
+      const data = r.data;
+      if (r.status === 429) {
+        const retryAfter = parseFloat(r.retryAfter || "0");
+        _osuApiBackoffMs = Math.min(_osuApiBackoffMs * 2 || 2000, 60000);
+        _osuApiRetryAfterUntil = Date.now() + (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : _osuApiBackoffMs);
+        _saveBackoff(_osuApiRetryAfterUntil, _osuApiBackoffMs);
+        throw Object.assign(new Error("rate limited by osu! API"), { rateLimited: true });
+      }
+      _osuApiBackoffMs = 0;
+      const shared = _loadBackoff();
+      if (shared.until > 0 && shared.until <= Date.now()) _saveBackoff(0, 0);
+      if (r.status === 401) {
+        GM_setValue(OSU_API_SESSION_KEY, "");
+        GM_setValue(OSU_API_USERNAME_KEY, "");
+        throw new Error("osu! API session expired or revoked - reconnect in settings");
+      }
+      if (!r.ok || !data) throw Object.assign(new Error((data && data.error) || `osu! API HTTP ${r.status} for ${cleanPath}`), { status: r.status });
+      return data;
+    });
+  };
 
-  const retryRateLimited = () => _osuApiGate(() => attempt(true)).then((d) => { _cacheSet(cleanPath, d); return d; });
+  const retryRateLimited = () => _osuApiGate(attempt).then((d) => { _cacheSet(cleanPath, d); return d; });
 
-  const dispatchLocal = () => _osuApiGate(() => attempt(false))
+  const dispatchLocal = () => _osuApiGate(attempt)
     .catch((err) => (err && err.rateLimited ? retryRateLimited() : Promise.reject(err)))
     .then((data) => {
       _cacheSet(cleanPath, data);
@@ -297,56 +305,20 @@ function _cacheGet(path) {
 }
 
 export function osuApiDisconnect() {
-  GM_setValue(OSU_API_TOKEN_KEY, null);
+  const sessionId = GM_getValue(OSU_API_SESSION_KEY, "");
+  if (sessionId && osuApiIsConfigured()) {
+    osuWorkerRequest("/oauth/revoke", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + sessionId },
+    }).catch(() => {});
+  }
+  GM_setValue(OSU_API_SESSION_KEY, "");
   GM_setValue(OSU_API_USERNAME_KEY, "");
   GM_setValue(OSU_API_STATE_KEY, "");
+  GM_setValue(OSU_API_CLIENT_ID_KEY, "");
+  GM_setValue(OSU_API_CLIENT_SECRET_KEY, "");
+  GM_setValue("osu_api_token", null);
 }
-
-function notifyAfterDom(fn) {
-  if (document.body) fn();
-  else document.addEventListener("DOMContentLoaded", fn);
-}
-
-export function osuApiHandleOAuthCallback() {
-  try {
-    if (typeof location === "undefined" || typeof history === "undefined") return;
-    if (location.origin !== "https://osu.ppy.sh" || location.pathname !== new URL(OSU_API_REDIRECT_URI).pathname) return;
-    const q = new URLSearchParams(location.search);
-    const code = q.get("code");
-    const state = q.get("state");
-    const oauthError = q.get("error");
-    const expected = GM_getValue(OSU_API_STATE_KEY, "");
-    if (!state || !expected || state !== expected) return;
-    GM_setValue(OSU_API_STATE_KEY, "");
-    history.replaceState(null, "", location.pathname + location.hash);
-    if (oauthError || !code) {
-      const msg = oauthError
-        ? `osu! authorization failed: ${q.get("error_description") || oauthError}`
-        : "osu! returned without an authorization code";
-      notifyAfterDom(() => reportError("osu! API connect", new Error(msg)));
-      return;
-    }
-    osuApiTokenRequest({ grant_type: "authorization_code", code, redirect_uri: OSU_API_REDIRECT_URI })
-      .then(async (data) => {
-        const user = await osuApiVerifyToken(data.access_token);
-        osuApiSaveToken(data);
-        return user;
-      })
-      .then((user) => {
-        GM_setValue(OSU_API_USERNAME_KEY, user.username || "");
-        notifyAfterDom(() => showOsuFavToast("osu! API connected" + (user.username ? " as " + user.username : "")));
-      })
-      .catch((err) => {
-        GM_setValue(OSU_API_TOKEN_KEY, null);
-        GM_setValue(OSU_API_USERNAME_KEY, "");
-        notifyAfterDom(() => reportError("osu! API connect", err));
-      });
-  } catch (err) {
-    reportError("osu! API callback", err);
-  }
-}
-
-if (typeof location !== "undefined") osuApiHandleOAuthCallback();
 
 export function osuApiFetchBeatmapset(beatmapId) {
   return osuApiGet("/beatmapsets/" + beatmapId).then((bm) => {
@@ -356,33 +328,37 @@ export function osuApiFetchBeatmapset(beatmapId) {
 }
 
 export function performGistBackup() {
-  const token = GM_getValue(GH_TOKEN_KEY, "");
-  if (!token) return Promise.reject(new Error("Not connected to GitHub"));
-  const favs = getFavorites();
-  const gistId = GM_getValue(GH_GIST_ID_KEY, "");
-  const isPublic = GM_getValue(GH_PRIVACY_KEY, "private") === "public";
-  const createAndLink = () => ghCreateGist(token, favs, isPublic).then((g) => { ghAdoptGist(g); return g; });
+  if (!githubOAuthStorageIsSafe()) return Promise.reject(new Error("GitHub backup requires native userscript storage, an isolated sandbox, and Web Locks support"));
+  return withGithubGistBackupLock(async () => {
+    // Re-read both the token and Gist link after acquiring the cross-tab lock.
+    const token = GM_getValue(GH_TOKEN_KEY, "");
+    if (!token) throw new Error("Not connected to GitHub");
+    const favs = getFavorites();
+    const gistId = GM_getValue(GH_GIST_ID_KEY, "");
+    const isPublic = GM_getValue(GH_PRIVACY_KEY, "private") === "public";
+    const createAndLink = () => ghCreateGist(token, favs, isPublic).then((g) => { ghAdoptGist(g); return g; });
 
-  const p = gistId
-    ? ghUpdateGist(token, gistId, favs)
-      .then((g) => { const v = ghGistVisibility(g); if (v) GM_setValue(GH_PRIVACY_KEY, v); return g; })
-      .catch((err) => {
-        if (!err || err.status !== 404) throw err;
-        GM_setValue(GH_GIST_ID_KEY, "");
-        GM_setValue(GH_GIST_URL_KEY, "");
-        return createAndLink();
-      })
-    : createAndLink();
+    const p = gistId
+      ? ghUpdateGist(token, gistId, favs)
+        .then((g) => { const v = ghGistVisibility(g); if (v) GM_setValue(GH_PRIVACY_KEY, v); return g; })
+        .catch((err) => {
+          if (!err || err.status !== 404) throw err;
+          GM_setValue(GH_GIST_ID_KEY, "");
+          GM_setValue(GH_GIST_URL_KEY, "");
+          return createAndLink();
+        })
+      : createAndLink();
 
-  return p.then((gist) => {
-    GM_setValue(GH_LAST_SYNC_KEY, Date.now());
-    return gist;
+    return p.then((gist) => {
+      GM_setValue(GH_LAST_SYNC_KEY, Date.now());
+      return gist;
+    });
   });
 }
 
 let _autoBackupTimer = null;
 export function scheduleAutoBackup() {
-  if (!GM_getValue(GH_TOKEN_KEY, "") || !GM_getValue(GH_AUTO_BACKUP_KEY, false)) return;
+  if (!githubOAuthStorageIsSafe() || !GM_getValue(GH_TOKEN_KEY, "") || !GM_getValue(GH_AUTO_BACKUP_KEY, false)) return;
   if (_autoBackupTimer) clearTimeout(_autoBackupTimer);
   _autoBackupTimer = setTimeout(() => {
     _autoBackupTimer = null;

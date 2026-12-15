@@ -1,16 +1,17 @@
-import { GM_setValue } from "../core/gm-shim.js";
+import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
+import { assertGithubOAuthStorageSafe, GH_TOKEN_KEY, getGithubAccessToken } from "./github-oauth.js";
 import { serializeFavorites } from "../data/storage.js";
 import { MAX_FAVORITE_IMPORT_BYTES } from "../data/favorite-schema.js";
 
+export { GH_TOKEN_KEY };
+
 // ═══ GitHub Gist Backup & shared API keys ═══
 const GIST_FILENAME = "osu-local-favorites-backup.json";
-export const GH_TOKEN_KEY = "osu_github_token";
 export const OSU_API_CLIENT_ID_KEY = "osu_api_client_id";
 export const OSU_API_CLIENT_SECRET_KEY = "osu_api_client_secret";
-export const OSU_API_TOKEN_KEY = "osu_api_token";
+export const OSU_API_SESSION_KEY = "osu_api_worker_session";
 export const OSU_API_STATE_KEY = "osu_api_oauth_state";
 export const OSU_API_USERNAME_KEY = "osu_api_username";
-export const OSU_API_REDIRECT_URI = "https://osu.ppy.sh/";
 export const GH_USERNAME_KEY = "osu_github_username";
 export const GH_GIST_ID_KEY = "osu_github_gist_id";
 export const GH_GIST_URL_KEY = "osu_github_gist_url";
@@ -18,14 +19,17 @@ export const GH_AUTO_BACKUP_KEY = "osu_gist_auto_backup";
 export const GH_PRIVACY_KEY = "osu_gist_privacy";
 export const GH_LAST_SYNC_KEY = "osu_gist_last_sync";
 
-function ghApiRequest(method, path, token, body) {
+async function ghApiRequest(method, path, token, body) {
+  assertGithubOAuthStorageSafe();
+  const currentToken = token && typeof token === "object" ? GM_getValue(GH_TOKEN_KEY, token) : token;
+  const accessToken = await getGithubAccessToken(currentToken);
   return new Promise((resolve, reject) => {
     if (typeof GM_xmlhttpRequest === "undefined") return reject(new Error("GM_xmlhttpRequest is unavailable"));
     GM_xmlhttpRequest({
       method,
       url: "https://api.github.com" + path,
       headers: {
-        ...(token ? { Authorization: "token " + token } : {}),
+        ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
         Accept: "application/vnd.github+json",
         "Content-Type": "application/json",
       },

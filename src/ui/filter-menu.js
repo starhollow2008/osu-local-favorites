@@ -30,13 +30,13 @@ export function showFilterMenu(anchorEl, config, currentState, onApply) {
       const on = config.isSortActive && config.sortAsc === b._asc;
       b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
       b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
-      b.style.color = on ? "#fff" : "var(--osu-fav-secondary)";
+      b.style.color = on ? "var(--osu-fav-accent-contrast, #fff)" : "var(--osu-fav-surface-contrast, var(--osu-fav-text))";
     });
     config.sortOptions.forEach((opt) => {
       const sBtn = el("button", {
         type: "button",
         text: opt.label,
-        css: "flex:1;min-width:0;font-size:10px;font-weight:500;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:transparent;color:var(--osu-fav-secondary)",
+        css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
         on: {
           click: () => {
             if (config.isSortActive && config.sortAsc === opt.asc) return;

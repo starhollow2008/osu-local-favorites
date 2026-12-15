@@ -64,11 +64,85 @@ export const THEME_PALETTES = {
   },
 };
 
+function osuColor(token, fallback) {
+  // osu-web defines its palette on body (not :root) as HSL component variables.
+  const styles = getComputedStyle(document.body || document.documentElement);
+  const components = styles.getPropertyValue(`--hsl-${token}`).trim();
+  if (components) return `hsl(${components})`;
+  const direct = styles.getPropertyValue(`--osu-colour-${token}`).trim();
+  return direct || fallback;
+}
+
+export function getThemePalette(style) {
+  const palette = THEME_PALETTES[style] || THEME_PALETTES[THEME_DEFAULTS.style];
+  if (style !== "modern") return palette;
+  const c = palette.colors;
+  const link = osuColor("l1", osuColor("h1", c.heading));
+  const background = osuColor("b5", c["panel-bg"]);
+  const surface = osuColor("b4", c.surface);
+  const surfaceAlt = osuColor("b3", c["surface-alt"]);
+  const header = osuColor("d4", c["header-bg"]);
+  const headerLow = osuColor("d3", c["header-bg-low"]);
+  return {
+    ...palette,
+    colors: {
+      ...c,
+      "panel-bg": background,
+      "floating-button-bg": background,
+      surface,
+      "surface-alt": surfaceAlt,
+      "header-bg": header,
+      "header-bg-low": headerLow,
+      "nav-bg": surface,
+      "stats-bg": surfaceAlt,
+      divider: surfaceAlt,
+      border: header,
+      "border-strong": headerLow,
+      heading: link,
+      "username-link": link,
+      "login-link": link,
+      "chart-line": link,
+      "mode-active": link,
+      "section-bar": surfaceAlt,
+      "text-soft": readableTextColor(background),
+      text: readableTextColor(background),
+      "text-bright": readableTextColor(background),
+      secondary: readableTextColor(background),
+      "secondary-soft": readableTextColor(background),
+      "secondary-bright": readableTextColor(background),
+      muted: readableTextColor(background),
+      "muted-soft": readableTextColor(background),
+      "muted-strong": readableTextColor(background),
+      label: readableTextColor(background),
+      "nav-text": readableTextColor(surface),
+      "surface-contrast": readableTextColor(surface),
+    },
+  };
+}
+
 function darkenHex(hex, amount = 0.25) {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!m) return hex;
   const rgb = [1, 2, 3].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(m[i], 16) * (1 - amount)))));
   return "#" + rgb.map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+
+function readableTextColor(background) {
+  if (!document.body) return "#fff";
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:absolute;visibility:hidden;color:${background}`;
+  document.body.appendChild(probe);
+  const match = getComputedStyle(probe).color.match(/[\d.]+/g);
+  probe.remove();
+  if (!match || match.length < 3) return "#fff";
+  const channels = match.slice(0, 3).map((v) => {
+    const n = Number(v) / 255;
+    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const blackContrast = (luminance + 0.05) / 0.05;
+  return blackContrast >= whiteContrast ? "#111" : "#fff";
 }
 
 export function getThemeSettings() {
@@ -87,11 +161,15 @@ export function getThemeSettings() {
 export function applyTheme() {
   const t = getThemeSettings();
   const root = document.documentElement.style;
-  for (const [name, value] of Object.entries(THEME_PALETTES[t.style].colors)) {
+  const palette = getThemePalette(t.style);
+  for (const [name, value] of Object.entries(palette.colors)) {
     root.setProperty(`--osu-fav-${name}`, value);
   }
-  root.setProperty("--osu-fav-accent", t.accent);
-  root.setProperty("--osu-fav-accent-dark", darkenHex(t.accent));
+  const siteAccent = t.style === "modern" ? palette.colors.heading : t.accent;
+  const accent = t.style === "modern" && t.accent === THEME_DEFAULTS.accent ? siteAccent : t.accent;
+  root.setProperty("--osu-fav-accent", accent);
+  root.setProperty("--osu-fav-accent-dark", darkenHex(accent));
+  root.setProperty("--osu-fav-accent-contrast", readableTextColor(accent));
   root.setProperty("--osu-fav-heart-color", t.heartColor);
   root.setProperty("--osu-fav-idle-opacity", t.idleOpacity);
   root.setProperty("--osu-fav-idle-dim", t.idleDim);

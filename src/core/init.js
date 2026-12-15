@@ -25,6 +25,7 @@ import {
   THEME_HOVER_DIM_KEY,
   THEME_IDLE_DIM_KEY,
   THEME_IDLE_OPACITY_KEY,
+  THEME_STYLE_KEY,
   applyTheme,
 } from "../ui/theme.js";
 import { showUpdatePrompt } from "../ui/update-prompt.js";
@@ -106,7 +107,7 @@ function init() {
   });
   [
     THEME_ACCENT_KEY, THEME_HEART_KEY, THEME_IDLE_OPACITY_KEY,
-    THEME_IDLE_DIM_KEY, THEME_HOVER_DIM_KEY, THEME_ACTIVE_OPACITY_KEY,
+    THEME_IDLE_DIM_KEY, THEME_HOVER_DIM_KEY, THEME_ACTIVE_OPACITY_KEY, THEME_STYLE_KEY,
   ].forEach((k) => listenGM(k, applyTheme));
 
   let crossTabTimer1 = null;
@@ -194,11 +195,23 @@ function init() {
   }
 
   let timer = null;
+  let themeObserver = null;
+  let themeObservedBody = null;
+  function observeCurrentBodyTheme() {
+    if (!themeObserver || themeObservedBody === document.body || !document.body) return;
+    if (themeObservedBody) themeObserver.disconnect();
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+    themeObservedBody = document.body;
+  }
   const debouncedRefresh = () => {
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;
-      if (!document.hidden) syncPageUI(true);
+      if (!document.hidden) {
+        observeCurrentBodyTheme();
+        syncPageUI(true);
+      }
     }, 600);
   };
 
@@ -207,7 +220,9 @@ function init() {
     if (mainObserver) mainObserver.disconnect();
     if (!document.body) return;
     mainObserver = new MutationObserver(debouncedRefresh);
-    mainObserver.observe(document.body, { childList: true, subtree: true });
+    // Observe the document root so osu!'s body replacement during SPA navigation
+    // cannot leave the userscript watching a detached body forever.
+    mainObserver.observe(document.documentElement, { childList: true, subtree: true });
   }
   attachMainObserver();
 
@@ -229,8 +244,10 @@ function init() {
     document.querySelectorAll(".osu-fav-all-btn").forEach((node) => node.remove());
     invalidateButtonMarkers();
     invalidateLoginCache();
+    applyTheme();
     attachMainObserver();
     syncPageUI(true);
+    [180, 650].forEach((delay) => setTimeout(() => { if (!document.hidden) syncPageUI(true); }, delay));
     if (panelWasOpen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
     refreshFavoritesPanel(true);
   }
@@ -245,6 +262,19 @@ function init() {
   document.addEventListener("turbo:load", hardResync);
   window.addEventListener("pageshow", (e) => { if (e.persisted) hardResync(); });
 
+  // osu! can change its hue/theme without a full navigation. Watch only body
+  // theme attributes (not root style, which applyTheme itself updates).
+  let themeRefreshTimer = null;
+  themeObserver = new MutationObserver(() => {
+    if (themeRefreshTimer) clearTimeout(themeRefreshTimer);
+    themeRefreshTimer = setTimeout(() => {
+      themeRefreshTimer = null;
+      applyTheme();
+      updateFloatingHeart();
+    }, 80);
+  });
+  observeCurrentBodyTheme();
+
   // Combined SPA URL poll (800ms) + change-gated fallback DOM scan (~1.6s)
   let lastUrl = location.href;
   let panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
@@ -254,13 +284,8 @@ function init() {
     const currentUrl = location.href;
     if (currentUrl !== lastUrl) {
       lastUrl = currentUrl;
-      const reopen = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
-      restorePanelAfterNavigation = false;
-      invalidateButtonMarkers();
-      syncPageUI(false);
-      if (reopen && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
-      refreshFavoritesPanel(true);
-      debouncedRefresh();
+      restorePanelAfterNavigation = panelWasOpenAtLastUrl || restorePanelAfterNavigation;
+      hardResync();
     }
     panelWasOpenAtLastUrl = !!document.getElementById("osu-local-fav-panel");
 

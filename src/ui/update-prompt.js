@@ -38,7 +38,7 @@ export function createUpdateCard(latestVersion, { compact = false, onDismiss = (
     el("button", {
       type: "button",
       text: "Update Now",
-      css: "font-size:10px;padding:4px 10px;border:none;border-radius:3px;background:var(--osu-fav-accent);color:#fff;cursor:pointer;font-weight:600",
+      css: "font-size:10px;padding:4px 10px;border:none;border-radius:3px;background:var(--osu-fav-accent);color:var(--osu-fav-accent-contrast, #fff);cursor:pointer;font-weight:600",
       on: { click: () => { window.open(UPDATE_SCRIPT_URL, "_blank"); onUpdate(); } },
     }),
     { background: "var(--osu-fav-accent-dark)" },
@@ -51,7 +51,7 @@ export function createUpdateCard(latestVersion, { compact = false, onDismiss = (
     el(
       "div",
       { css: `background:var(--osu-fav-accent);padding:${pad} 14px;display:flex;align-items:center;justify-content:space-between;gap:8px` },
-      el("span", { css: "font-size:12px;font-weight:700;color:#fff" }, "Update available - ", el("strong", { text: `v${latestVersion}` })),
+      el("span", { css: "font-size:12px;font-weight:700;color:var(--osu-fav-accent-contrast, #fff)" }, "Update available - ", el("strong", { text: `v${latestVersion}` })),
       close,
     ),
     el(
