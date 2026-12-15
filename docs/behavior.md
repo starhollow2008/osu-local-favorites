@@ -69,6 +69,8 @@
 - On URL changes, Turbolinks/Turbo navigation, and browser history navigation, rescan page controls, reapply theme values, and retry after delayed page content mounts.
 - Accent-filled controls must select a readable foreground color from the computed accent color.
 - Page navigation must not require a manual browser reload for favorite controls or the floating indicator to appear/update.
+- Panel header Settings/Close controls and ordinary action buttons use a surface blended with 20% black (`color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)`), with the existing secondary foreground and border tokens.
+- Settings segmented controls use that darkened surface when inactive; selected accent states, switches, appearance previews, and destructive confirmation states retain their distinct semantic colors.
 
 
 ## Local Profiles panel integration
