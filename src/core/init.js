@@ -34,6 +34,8 @@ import { showUpdatePrompt } from "../ui/update-prompt.js";
 function init() {
   applyTheme();
 
+  const isMobileViewport = () => window.matchMedia?.("(max-width: 600px)").matches === true;
+
   if (!document.getElementById("osu-fav-qtip-style")) {
     const qtipStyle = document.createElement("style");
     qtipStyle.id = "osu-fav-qtip-style";
@@ -233,7 +235,7 @@ function init() {
   };
 
   function hardResync() {
-    const panelWasOpen = restorePanelAfterNavigation || !!document.getElementById("osu-local-fav-panel");
+    const panelWasOpen = !isMobileViewport() && (restorePanelAfterNavigation || !!document.getElementById("osu-local-fav-panel"));
     restorePanelAfterNavigation = false;
 
     const existingPanel = document.getElementById("osu-local-fav-panel");
@@ -298,8 +300,44 @@ function init() {
 
   [1000, 2200].forEach((ms) => setTimeout(() => syncPageUI(false), ms));
 
-  if (wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
+  if (!isMobileViewport() && wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+async function initLocalProfilesPage() {
+  // The userscript also runs on loopback so its actual panel can be opened from Local Profiles.
+  // Verify the served app before touching the page; other localhost sites are left alone.
+  try {
+    const response = await fetch(new URL("/api/app", location.origin), { cache: "no-store", credentials: "omit" });
+    if (!response.ok || (await response.json()).app !== "osu-local-profiles") return;
+  } catch (_) { return; }
+
+  applyTheme();
+  ensureHeartIndicator();
+  onFavoritesChanged(() => refreshFavoritesPanel(true));
+
+  // Modern reads the same osu-web HSL tokens as Local Profiles. A profile hue is
+  // previewed by changing --base-hue-override on <html>, without a page reload.
+  const profileThemeSignature = () => {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const bodyStyle = getComputedStyle(document.body || document.documentElement);
+    return ["--base-hue", "--base-hue-override", "--hsl-h1", "--hsl-h2", "--hsl-l1", "--hsl-l2", "--hsl-b3", "--hsl-b4", "--hsl-b5", "--hsl-c1", "--hsl-c2", "--hsl-d4", "--hsl-d5", "--hsl-f1"]
+      .map((token) => `${rootStyle.getPropertyValue(token).trim()}|${bodyStyle.getPropertyValue(token).trim()}`).join(";");
+  };
+  let lastProfileTheme = profileThemeSignature();
+  const profileThemeObserver = new MutationObserver(() => {
+    const next = profileThemeSignature();
+    if (next === lastProfileTheme) return;
+    lastProfileTheme = next;
+    applyTheme();
+    updateFloatingHeart();
+  });
+  profileThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
+  if (document.body) profileThemeObserver.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
+}
+
+const localProfilesHost = typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+if (localProfilesHost) {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void initLocalProfilesPage(); }, { once: true });
+  else void initLocalProfilesPage();
+} else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();

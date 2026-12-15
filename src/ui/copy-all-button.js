@@ -8,12 +8,8 @@ import { updateFloatingHeart } from "./floating-heart.js";
 // ═══ Copy-all button ("Favourite Beatmaps" + "Most Played Beatmaps") ═══
 export function addFavoriteAllButtons() {
   if (!/\/users\//.test(location.pathname)) return;
-  addFavoriteAllButton({
-    pageId: "beatmaps",
-    headingMatch: (t) => t.includes("Favourite") || t.includes("Favorite"),
-    gridSelector: ".page-extra__beatmapsets.js-audio--group",
-    rowSelector: ".beatmapset-panel, .beatmapsets__item",
-  });
+  // The profile's native per-beatmap favorite controls are already intercepted
+  // by Local Favorites. Do not add a competing "Favorite all" button here.
   addFavoriteAllButton({
     pageId: "historical",
     headingMatch: (t) => t.includes("Most Played"),

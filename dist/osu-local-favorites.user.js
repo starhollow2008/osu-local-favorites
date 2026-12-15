@@ -3,11 +3,13 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
-// @version      6.4.2
+// @version      6.5.0
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
 // @match        https://osu.ppy.sh/*
+// @match        http://localhost/*
+// @match        http://127.0.0.1/*
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_addValueChangeListener
@@ -19,6 +21,7 @@
 // @connect      api.github.com
 // @connect      github.com
 // @connect      workers.dev
+// @connect      127.0.0.1
 // @connect      gist.githubusercontent.com
 // @connect      assets.ppy.sh
 // @connect      b.ppy.sh
@@ -57,26 +60,27 @@
  *   20. ui/filter-menu.js           (src/ui/filter-menu.js)
  *   21. ui/collections-menu.js      (src/ui/collections-menu.js)
  *   22. api/auth-config.js          (src/api/auth-config.js)
- *   23. api/github-oauth.js         (src/api/github-oauth.js)
- *   24. api/gist-backup.js          (src/api/gist-backup.js)
- *   25. api/rate-pool.js            (src/api/rate-pool.js)
- *   26. api/osu-api.js              (src/api/osu-api.js)
- *   27. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
- *   28. data/favorite-detection.js  (src/data/favorite-detection.js)
- *   29. data/enrichment.js          (src/data/enrichment.js)
- *   30. data/reenrichment.js        (src/data/reenrichment.js)
- *   31. data/toggle-favorite.js     (src/data/toggle-favorite.js)
- *   32. ui/copy-all-button.js       (src/ui/copy-all-button.js)
- *   33. ui/floating-heart.js        (src/ui/floating-heart.js)
- *   34. ui/settings.js              (src/ui/settings.js)
- *   35. ui/main-panel.js            (src/ui/main-panel.js)
- *   36. ui/menu-commands.js         (src/ui/menu-commands.js)
- *   37. ui/guest-fallback.js        (src/ui/guest-fallback.js)
- *   38. ui/guest-downloads.js       (src/ui/guest-downloads.js)
- *   39. core/toast.js               (src/core/toast.js)
- *   40. data/version-check.js       (src/data/version-check.js)
- *   41. ui/update-prompt.js         (src/ui/update-prompt.js)
- *   42. core/init.js                (src/core/init.js)
+ *   23. api/local-profiles.js       (src/api/local-profiles.js)
+ *   24. api/github-oauth.js         (src/api/github-oauth.js)
+ *   25. api/gist-backup.js          (src/api/gist-backup.js)
+ *   26. api/rate-pool.js            (src/api/rate-pool.js)
+ *   27. api/osu-api.js              (src/api/osu-api.js)
+ *   28. data/beatmap-extraction.js  (src/data/beatmap-extraction.js)
+ *   29. data/favorite-detection.js  (src/data/favorite-detection.js)
+ *   30. data/enrichment.js          (src/data/enrichment.js)
+ *   31. data/reenrichment.js        (src/data/reenrichment.js)
+ *   32. data/toggle-favorite.js     (src/data/toggle-favorite.js)
+ *   33. ui/copy-all-button.js       (src/ui/copy-all-button.js)
+ *   34. ui/floating-heart.js        (src/ui/floating-heart.js)
+ *   35. ui/settings.js              (src/ui/settings.js)
+ *   36. ui/main-panel.js            (src/ui/main-panel.js)
+ *   37. ui/menu-commands.js         (src/ui/menu-commands.js)
+ *   38. ui/guest-fallback.js        (src/ui/guest-fallback.js)
+ *   39. ui/guest-downloads.js       (src/ui/guest-downloads.js)
+ *   40. core/toast.js               (src/core/toast.js)
+ *   41. data/version-check.js       (src/data/version-check.js)
+ *   42. ui/update-prompt.js         (src/ui/update-prompt.js)
+ *   43. core/init.js                (src/core/init.js)
  */
 (() => {
   "use strict";
@@ -91,17 +95,26 @@
   const _GM_CROSS_TAB_CHANNEL = "osu-local-favorites-cross-tab";
 
   let _crossTabChannel = null;
+  function emitGMChange(key) {
+    try {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("osu-local-favorites:gm-change", { detail: { key: key == null ? null : String(key) } }));
+    } catch (_) {}
+  }
   try {
     if (typeof BroadcastChannel === "function") {
       _crossTabChannel = new BroadcastChannel(_GM_CROSS_TAB_CHANNEL);
       if (typeof _crossTabChannel.unref === "function") _crossTabChannel.unref();
+      _crossTabChannel.addEventListener("message", (event) => emitGMChange(event?.data?.key));
     }
   } catch (_) {}
 
   let _lsCache = null;
   if (typeof window !== "undefined" && window.addEventListener) {
     window.addEventListener("storage", (e) => {
-      if (e.key === _GM_FALLBACK_LS_KEY) _lsCache = null;
+      if (e.key === _GM_FALLBACK_LS_KEY) {
+        _lsCache = null;
+        emitGMChange(null);
+      }
     });
   }
 
@@ -169,11 +182,13 @@
     if (_gmStorageWorks) {
       _nativeGM_setValue(key, value);
       signalGMChange(key);
+      emitGMChange(key);
       return;
     }
     const all = _lsCacheGet();
     all[key] = value;
     try { localStorage.setItem(_GM_FALLBACK_LS_KEY, JSON.stringify(all)); } catch (_) {}
+    emitGMChange(key);
   }
 
   function signalGMChange(key) {
@@ -942,11 +957,16 @@
     if (style !== "modern") return palette;
     const c = palette.colors;
     const link = osuColor("l1", osuColor("h1", c.heading));
+    const linkSecondary = osuColor("l2", link);
+    const accent = osuColor("h1", link);
     const background = osuColor("b5", c["panel-bg"]);
     const surface = osuColor("b4", c.surface);
     const surfaceAlt = osuColor("b3", c["surface-alt"]);
     const header = osuColor("d4", c["header-bg"]);
-    const headerLow = osuColor("d3", c["header-bg-low"]);
+    const headerLow = osuColor("d5", osuColor("d3", c["header-bg-low"]));
+    const foreground = osuColor("c1", readableTextColor(background));
+    const foregroundSecondary = osuColor("c2", foreground);
+    const foregroundMuted = osuColor("f1", foregroundSecondary);
     return {
       ...palette,
       colors: {
@@ -963,22 +983,23 @@
         border: header,
         "border-strong": headerLow,
         heading: link,
+        label: foreground,
         "username-link": link,
-        "login-link": link,
+        "login-link": linkSecondary,
+        "nav-text": foreground,
+        "text-soft": foregroundSecondary,
+        text: foreground,
+        "text-bright": foreground,
+        secondary: foregroundSecondary,
+        "secondary-soft": foregroundSecondary,
+        "secondary-bright": foreground,
+        muted: foregroundMuted,
+        "muted-soft": foregroundMuted,
+        "muted-strong": foregroundSecondary,
         "chart-line": link,
-        "mode-active": link,
+        "mode-active": accent,
         "section-bar": surfaceAlt,
-        "text-soft": readableTextColor(background),
-        text: readableTextColor(background),
-        "text-bright": readableTextColor(background),
-        secondary: readableTextColor(background),
-        "secondary-soft": readableTextColor(background),
-        "secondary-bright": readableTextColor(background),
-        muted: readableTextColor(background),
-        "muted-soft": readableTextColor(background),
-        "muted-strong": readableTextColor(background),
-        label: readableTextColor(background),
-        "nav-text": readableTextColor(surface),
+        "rank-ss": osuColor("h2", accent),
         "surface-contrast": readableTextColor(surface),
       },
     };
@@ -2857,6 +2878,137 @@
       return false;
     }
   }
+  // ━━━━━━━━━━ src/api/local-profiles.js ━━━━━━━━━━
+
+  const LOCAL_PROFILES_URL_KEY = "olf_local_profiles_url";
+  const LOCAL_PROFILES_AUTO_SYNC_KEY = "olf_local_profiles_auto_sync";
+  const LOCAL_PROFILES_CONNECTED_KEY = "olf_local_profiles_connected";
+  const LOCAL_PROFILES_DEFAULT_URL = "http://127.0.0.1:7272";
+  const IMPORT_BATCH_SIZE = 500;
+
+  let syncTail = Promise.resolve();
+
+  function normalizeLocalProfilesUrl(value) {
+    let url;
+    try { url = new URL(String(value || LOCAL_PROFILES_DEFAULT_URL).trim()); }
+    catch (_) { throw new Error("Enter a valid Local Profiles address"); }
+    if (url.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(url.hostname) ||
+        url.username || url.password || (url.pathname !== "/" && url.pathname !== "") || url.search || url.hash) {
+      throw new Error("Local Profiles must use an http loopback address, such as http://127.0.0.1:7272");
+    }
+    return url.port ? `http://127.0.0.1:${url.port}` : "http://127.0.0.1";
+  }
+
+  function request(path, { baseUrl, method = "GET", body } = {}) {
+    return new Promise((resolve, reject) => {
+      if (typeof globalThis.GM_xmlhttpRequest !== "function") {
+        reject(new Error("This userscript manager does not provide GM_xmlhttpRequest"));
+        return;
+      }
+      let url;
+      try { url = normalizeLocalProfilesUrl(baseUrl || GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL)) + path; }
+      catch (error) { reject(error); return; }
+      const headers = { Accept: "application/json" };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      globalThis.GM_xmlhttpRequest({
+        method,
+        url,
+        headers,
+        data: body === undefined ? undefined : JSON.stringify(body),
+        timeout: 15000,
+        anonymous: true,
+        onload(response) {
+          let data = response.response;
+          if (typeof data === "string") {
+            try { data = JSON.parse(data); } catch (_) {}
+          }
+          if (data == null && response.responseText) {
+            try { data = JSON.parse(response.responseText); } catch (_) { data = response.responseText; }
+          }
+          if (response.status < 200 || response.status >= 300) {
+            reject(new Error((data && data.error) || `Local Profiles returned HTTP ${response.status}`));
+            return;
+          }
+          if (!data || typeof data !== "object") {
+            reject(new Error("Local Profiles returned an invalid response"));
+            return;
+          }
+          resolve(data);
+        },
+        onerror: () => reject(new Error("Could not reach Local Profiles. Check that it is running and the address is correct.")),
+        ontimeout: () => reject(new Error("Local Profiles did not answer within 15 seconds")),
+        onabort: () => reject(new Error("Local Profiles request was cancelled")),
+      });
+    });
+  }
+
+  async function localProfilesConnect(baseUrl) {
+    const app = await request("/api/app", { baseUrl });
+    if (app.app !== "osu-local-profiles") throw new Error("That address is not osu! local profiles");
+    return app;
+  }
+
+  async function localProfilesIsRunning(baseUrl) {
+    try {
+      await localProfilesConnect(baseUrl);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function localProfilesFavoriteIds(baseUrl) {
+    await localProfilesConnect(baseUrl);
+    const profile = await request("/api/profile?mode=0", { baseUrl });
+    if (!Array.isArray(profile.favoriteIds)) throw new Error("Local Profiles did not return its favorite list");
+    return [...new Set(profile.favoriteIds.map(String).filter((id) => /^\d{1,20}$/.test(id)))];
+  }
+
+  async function localProfilesActiveProfileId(baseUrl) {
+    const state = await request("/api/state", { baseUrl });
+    const id = Number(state && state.profile && state.profile.id);
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Local Profiles did not return its active profile ID");
+    return id;
+  }
+
+  async function localProfilesImportFavoriteIds(ids, baseUrl) {
+    const clean = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter((id) => /^\d{1,20}$/.test(id) && Number(id) > 0))];
+    if (!clean.length) return { added: 0, total: 0 };
+    if (clean.length > 50000) throw new Error("A maximum of 50,000 favorites can be transferred at once");
+    await localProfilesConnect(baseUrl);
+    const profileId = await localProfilesActiveProfileId(baseUrl);
+    let added = 0, total = 0;
+    for (let offset = 0; offset < clean.length; offset += IMPORT_BATCH_SIZE) {
+      const result = await request("/api/favorites", {
+        baseUrl,
+        method: "POST",
+        body: { action: "import", profileId, beatmapsetIds: clean.slice(offset, offset + IMPORT_BATCH_SIZE).map(Number) },
+      });
+      if (result.ok !== true || !Array.isArray(result.favorites)) throw new Error("Local Profiles did not accept the favorite import");
+      added += Number(result.added) || 0;
+      total = result.favorites.length;
+    }
+    return { added, total };
+  }
+
+  function localProfilesQueueFavoriteChange(beatmapsetId, action) {
+    if (!GM_getValue(LOCAL_PROFILES_AUTO_SYNC_KEY, false)) return Promise.resolve(null);
+    if (!/^\d{1,20}$/.test(String(beatmapsetId)) || !["add", "remove"].includes(action)) return Promise.reject(new Error("Invalid favorite change"));
+    const run = async () => {
+      const baseUrl = GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL);
+      await localProfilesConnect(baseUrl);
+      const result = await request("/api/favorites", {
+        baseUrl,
+        method: "POST",
+        body: { action, beatmapsetId: Number(beatmapsetId) },
+      });
+      if (result.ok !== true) throw new Error("Local Profiles did not save the favorite change");
+      return result;
+    };
+    const next = syncTail.then(run, run);
+    syncTail = next.catch(() => {});
+    return next;
+  }
   // ━━━━━━━━━━ src/api/github-oauth.js ━━━━━━━━━━
 
   const GH_TOKEN_KEY = "osu_github_token";
@@ -4075,10 +4227,14 @@
     setFavorites(favs);
     updateFloatingHeart();
     scheduleAutoBackup();
+    localProfilesQueueFavoriteChange(beatmapId, wasFav ? "remove" : "add")
+      .catch((error) => console.warn("[osu-local-favorites] Local Profiles sync failed:", error));
     if (needsEnrich) {
       addToEnrichQueue(beatmapId);
-      enrichBeatmapData(beatmapId);
-      ensureEnrichDrainerRunning();
+      if (location.hostname === "osu.ppy.sh") {
+        enrichBeatmapData(beatmapId);
+        ensureEnrichDrainerRunning();
+      }
     }
     return !wasFav;
   }
@@ -4086,12 +4242,6 @@
 
   function addFavoriteAllButtons() {
     if (!/\/users\//.test(location.pathname)) return;
-    addFavoriteAllButton({
-      pageId: "beatmaps",
-      headingMatch: (t) => t.includes("Favourite") || t.includes("Favorite"),
-      gridSelector: ".page-extra__beatmapsets.js-audio--group",
-      rowSelector: ".beatmapset-panel, .beatmapsets__item",
-    });
     addFavoriteAllButton({
       pageId: "historical",
       headingMatch: (t) => t.includes("Most Played"),
@@ -4320,7 +4470,8 @@
     updateGuestButtonVisual();
   }
 
-  document.addEventListener("click", (e) => {
+  const isLocalProfilesHost = typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!isLocalProfilesHost) document.addEventListener("click", (e) => {
     if (e.target.closest("#osu-local-fav-panel, #osu-fav-dl-menu")) return;
     const button = e.target.closest("button, a, span.beatmapset-panel__menu-item");
     if (!button || !isFavButton(button)) return;
@@ -4706,6 +4857,20 @@
     const { makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView } = deps;
     const settingsView = el("div", { id: "osu-fav-settings" });
 
+    const liveConnectionKeys = new Set([
+      GH_TOKEN_KEY, GH_USERNAME_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_AUTO_BACKUP_KEY,
+      LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY,
+      OSU_API_SESSION_KEY, OSU_API_USERNAME_KEY,
+    ]);
+    const onGMChange = (event) => {
+      const key = event?.detail?.key;
+      if (settingsView.isConnected && settingsView.style.display !== "none" && (key == null || liveConnectionKeys.has(key))) {
+        renderSettingsView();
+        updateFooterStatus();
+      }
+    };
+    window.addEventListener("osu-local-favorites:gm-change", onGMChange);
+
     function renderSettingsView() {
       settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
       settingsView.innerHTML = "";
@@ -4753,7 +4918,7 @@
           { cls: "olf-status-row" },
           el("span", { cls: "olf-dot" }),
           el("span", { css: "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text }),
-          el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }),
+          onDisconnect ? el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }) : null,
         );
 
       const downloadJson = (filename, content, toastMsg) => {
@@ -5023,6 +5188,141 @@
           gistUrl ? el("a", { href: gistUrl, target: "_blank", text: "View on GitHub →", css: "color:var(--osu-fav-accent);text-decoration:none;flex-shrink:0" }) : null,
         ));
       }
+
+      wrap.appendChild(divider());
+
+      wrap.appendChild(sectionLabel("osu! local profiles"));
+      wrap.appendChild(hintBox({
+        text: "Transfer beatmap favorites between this userscript and the active Local Profiles profile. The connection stays on this computer.",
+      }));
+      const localProfilesUrl = styledInput({
+        type: "url",
+        value: GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL),
+        placeholder: LOCAL_PROFILES_DEFAULT_URL,
+        css: "width:100%;box-sizing:border-box;font-size:11px;margin:2px 0 6px",
+      });
+      const saveLocalProfilesUrl = () => {
+        try {
+          const normalized = normalizeLocalProfilesUrl(localProfilesUrl.value);
+          GM_setValue(LOCAL_PROFILES_URL_KEY, normalized);
+          localProfilesUrl.value = normalized;
+          return normalized;
+        } catch (error) {
+          showToast(error.message);
+          throw error;
+        }
+      };
+      localProfilesUrl.addEventListener("change", () => {
+        try {
+          saveLocalProfilesUrl();
+          renderSettingsView();
+        } catch (_) {}
+      });
+      wrap.appendChild(localProfilesUrl);
+
+      let localProfilesRunning = false;
+      let localProfilesConnected = GM_getValue(LOCAL_PROFILES_CONNECTED_KEY, null);
+      const localProfilesStatus = makeStatusRow("Checking Local Profiles...");
+      const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
+      const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
+      wrap.appendChild(localProfilesStatus);
+      const connectLocalProfilesBtn = makeFullBtn("Connect to local profiles", "margin-bottom:4px", () => {
+        let baseUrl;
+        try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+        withBusyBtn(connectLocalProfilesBtn, "Connecting...", async () => {
+          localProfilesRunning = await localProfilesIsRunning(baseUrl);
+          if (localProfilesRunning) {
+            localProfilesConnected = true;
+            GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
+            showToast("Connected to local profiles");
+          } else showToast("Local Profiles is not running");
+          setLocalProfilesStatus();
+        });
+      });
+
+      const disconnectLocalProfiles = () => {
+        localProfilesConnected = false;
+        GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, false);
+        GM_setValue(LOCAL_PROFILES_AUTO_SYNC_KEY, false);
+        showToast("Disconnected from local profiles");
+        setLocalProfilesStatus();
+        renderSettingsView();
+      };
+      const setLocalProfilesStatus = () => {
+        const connected = localProfilesConnected === true;
+        localProfilesStatusText.textContent = connected
+          ? (localProfilesRunning ? "Connected to local profiles" : "Connected to local profiles · server is not running")
+          : (localProfilesRunning ? "Local Profiles is running" : "Not connected to local profiles");
+        localProfilesStatusText.style.color = connected && localProfilesRunning ? "var(--osu-fav-text)" : "var(--osu-fav-muted)";
+        localProfilesStatusDot.style.background = connected && localProfilesRunning
+          ? "#4caf50"
+          : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
+        connectLocalProfilesBtn.style.display = connected ? "none" : "";
+        if (connectLocalProfilesBtn.parentNode !== wrap) wrap.insertBefore(connectLocalProfilesBtn, localProfilesStatus.nextSibling);
+        let disconnectBtn = wrap.querySelector("#olf-local-profiles-disconnect");
+        if (connected && !disconnectBtn) {
+          disconnectBtn = makeFullBtn("Disconnect", "margin:0 0 6px", disconnectLocalProfiles);
+          disconnectBtn.id = "olf-local-profiles-disconnect";
+          localProfilesStatus.after(disconnectBtn);
+        } else if (!connected && disconnectBtn) disconnectBtn.remove();
+      };
+      let checkingLocalProfiles = false;
+      const checkLocalProfiles = async () => {
+        if (checkingLocalProfiles || !settingsView.isConnected || settingsView.style.display === "none") return;
+        checkingLocalProfiles = true;
+        try {
+          const baseUrl = GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL);
+          localProfilesRunning = await localProfilesIsRunning(baseUrl);
+          if (localProfilesConnected === null && localProfilesRunning) {
+            localProfilesConnected = true;
+            GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
+          }
+          setLocalProfilesStatus();
+        } finally {
+          checkingLocalProfiles = false;
+        }
+      };
+      void checkLocalProfiles();
+      const localProfilesPoll = setInterval(checkLocalProfiles, 5000);
+      settingsView.addEventListener("osu-fav-settings-teardown", () => clearInterval(localProfilesPoll), { once: true });
+
+      const transferButtons = el("div", { css: "display:flex;gap:6px;margin-top:10px" });
+      const pullLocalProfilesBtn = makeFullBtn("Import favorites from Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+        let baseUrl;
+        try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+        withBusyBtn(pullLocalProfilesBtn, "Importing...", () =>
+          localProfilesFavoriteIds(baseUrl).then((ids) => {
+            const existingIds = new Set(Object.keys(getFavorites()));
+            const records = Object.fromEntries(ids.map((id) => [id, { id, favourited_at: new Date().toISOString() }]));
+            const { added } = mergeAndRefreshFavorites(records);
+            const missingMetadata = ids.filter((id) => !existingIds.has(id) && getFavorites()[id] && !getFavorites()[id].metadata_enriched);
+            if (missingMetadata.length) {
+              addManyToEnrichQueue(missingMetadata);
+              ensureEnrichDrainerRunning();
+            }
+            showToast(`Imported ${added} favorites from Local Profiles`);
+          }).catch((error) => reportError("Local Profiles import", error)),
+        );
+      });
+      const pushLocalProfilesBtn = makeFullBtn("Send favorites to Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+        let baseUrl;
+        try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+        withBusyBtn(pushLocalProfilesBtn, "Sending...", () =>
+          localProfilesImportFavoriteIds(Object.keys(getFavorites()), baseUrl).then(({ added, total }) => {
+            showToast(`Sent ${added} new favorites to Local Profiles (${total} total)`);
+          }).catch((error) => reportError("Local Profiles export", error)),
+        );
+      });
+      transferButtons.append(pullLocalProfilesBtn, pushLocalProfilesBtn);
+      wrap.appendChild(transferButtons);
+      wrap.appendChild(settingsRow(
+        "Sync favorite changes automatically",
+        makeToggleSwitch(GM_getValue(LOCAL_PROFILES_AUTO_SYNC_KEY, false), (on) => {
+          GM_setValue(LOCAL_PROFILES_AUTO_SYNC_KEY, on);
+          showToast(on ? "New favorite changes will sync to Local Profiles" : "Automatic Local Profiles sync disabled");
+        }),
+        "Adds and removes are sent to the active Local Profiles profile. Existing favorites are transferred with the buttons above.",
+      ));
 
       wrap.appendChild(divider());
 
@@ -5344,7 +5644,14 @@
       wrap.appendChild(removeAllBtn);
     }
 
-    return { element: settingsView, render: renderSettingsView };
+    return {
+      element: settingsView,
+      render: renderSettingsView,
+      destroy() {
+        window.removeEventListener("osu-local-favorites:gm-change", onGMChange);
+        settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
+      },
+    };
   }
   // ━━━━━━━━━━ src/ui/main-panel.js ━━━━━━━━━━
 
@@ -5436,6 +5743,7 @@
       flushOnPageHide(null);
       closeFilterMenu();
       clearFavoritesPanelAudio();
+      settings?.destroy?.();
       panel.remove();
       savePanelState({ ...(loadPanelState() || {}), panelOpen: false, at: Date.now() });
     }
@@ -6667,6 +6975,8 @@
   function init() {
     applyTheme();
 
+    const isMobileViewport = () => window.matchMedia?.("(max-width: 600px)").matches === true;
+
     if (!document.getElementById("osu-fav-qtip-style")) {
       const qtipStyle = document.createElement("style");
       qtipStyle.id = "osu-fav-qtip-style";
@@ -6861,7 +7171,7 @@
     };
 
     function hardResync() {
-      const panelWasOpen = restorePanelAfterNavigation || !!document.getElementById("osu-local-fav-panel");
+      const panelWasOpen = !isMobileViewport() && (restorePanelAfterNavigation || !!document.getElementById("osu-local-fav-panel"));
       restorePanelAfterNavigation = false;
 
       const existingPanel = document.getElementById("osu-local-fav-panel");
@@ -6923,10 +7233,42 @@
 
     [1000, 2200].forEach((ms) => setTimeout(() => syncPageUI(false), ms));
 
-    if (wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
+    if (!isMobileViewport() && wasPanelOpen() && !document.getElementById("osu-local-fav-panel")) showFavoritesPanel();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  async function initLocalProfilesPage() {
+    try {
+      const response = await fetch(new URL("/api/app", location.origin), { cache: "no-store", credentials: "omit" });
+      if (!response.ok || (await response.json()).app !== "osu-local-profiles") return;
+    } catch (_) { return; }
+
+    applyTheme();
+    ensureHeartIndicator();
+    onFavoritesChanged(() => refreshFavoritesPanel(true));
+
+    const profileThemeSignature = () => {
+      const rootStyle = getComputedStyle(document.documentElement);
+      const bodyStyle = getComputedStyle(document.body || document.documentElement);
+      return ["--base-hue", "--base-hue-override", "--hsl-h1", "--hsl-h2", "--hsl-l1", "--hsl-l2", "--hsl-b3", "--hsl-b4", "--hsl-b5", "--hsl-c1", "--hsl-c2", "--hsl-d4", "--hsl-d5", "--hsl-f1"]
+        .map((token) => `${rootStyle.getPropertyValue(token).trim()}|${bodyStyle.getPropertyValue(token).trim()}`).join(";");
+    };
+    let lastProfileTheme = profileThemeSignature();
+    const profileThemeObserver = new MutationObserver(() => {
+      const next = profileThemeSignature();
+      if (next === lastProfileTheme) return;
+      lastProfileTheme = next;
+      applyTheme();
+      updateFloatingHeart();
+    });
+    profileThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
+    if (document.body) profileThemeObserver.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
+  }
+
+  const localProfilesHost = typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (localProfilesHost) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void initLocalProfilesPage(); }, { once: true });
+    else void initLocalProfilesPage();
+  } else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
 })();

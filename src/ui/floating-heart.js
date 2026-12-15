@@ -142,7 +142,8 @@ export function updateFloatingHeart() {
   updateGuestButtonVisual();
 }
 
-document.addEventListener("click", (e) => {
+const isLocalProfilesHost = typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
+if (!isLocalProfilesHost) document.addEventListener("click", (e) => {
   if (e.target.closest("#osu-local-fav-panel, #osu-fav-dl-menu")) return;
   const button = e.target.closest("button, a, span.beatmapset-panel__menu-item");
   if (!button || !isFavButton(button)) return;

@@ -32,6 +32,7 @@
     "ui/filter-menu.js",
     "ui/collections-menu.js",
     "api/auth-config.js",
+    "api/local-profiles.js",
     "api/github-oauth.js",
     "api/gist-backup.js",
     "api/rate-pool.js",
