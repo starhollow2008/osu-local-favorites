@@ -112,6 +112,7 @@ export function showFavoritesPanel() {
     flushOnPageHide(null);
     closeFilterMenu();
     clearFavoritesPanelAudio();
+    settings?.destroy?.();
     panel.remove();
     savePanelState({ ...(loadPanelState() || {}), panelOpen: false, at: Date.now() });
   }

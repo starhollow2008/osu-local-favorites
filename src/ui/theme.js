@@ -78,11 +78,16 @@ export function getThemePalette(style) {
   if (style !== "modern") return palette;
   const c = palette.colors;
   const link = osuColor("l1", osuColor("h1", c.heading));
+  const linkSecondary = osuColor("l2", link);
+  const accent = osuColor("h1", link);
   const background = osuColor("b5", c["panel-bg"]);
   const surface = osuColor("b4", c.surface);
   const surfaceAlt = osuColor("b3", c["surface-alt"]);
   const header = osuColor("d4", c["header-bg"]);
-  const headerLow = osuColor("d3", c["header-bg-low"]);
+  const headerLow = osuColor("d5", osuColor("d3", c["header-bg-low"]));
+  const foreground = osuColor("c1", readableTextColor(background));
+  const foregroundSecondary = osuColor("c2", foreground);
+  const foregroundMuted = osuColor("f1", foregroundSecondary);
   return {
     ...palette,
     colors: {
@@ -99,22 +104,23 @@ export function getThemePalette(style) {
       border: header,
       "border-strong": headerLow,
       heading: link,
+      label: foreground,
       "username-link": link,
-      "login-link": link,
+      "login-link": linkSecondary,
+      "nav-text": foreground,
+      "text-soft": foregroundSecondary,
+      text: foreground,
+      "text-bright": foreground,
+      secondary: foregroundSecondary,
+      "secondary-soft": foregroundSecondary,
+      "secondary-bright": foreground,
+      muted: foregroundMuted,
+      "muted-soft": foregroundMuted,
+      "muted-strong": foregroundSecondary,
       "chart-line": link,
-      "mode-active": link,
+      "mode-active": accent,
       "section-bar": surfaceAlt,
-      "text-soft": readableTextColor(background),
-      text: readableTextColor(background),
-      "text-bright": readableTextColor(background),
-      secondary: readableTextColor(background),
-      "secondary-soft": readableTextColor(background),
-      "secondary-bright": readableTextColor(background),
-      muted: readableTextColor(background),
-      "muted-soft": readableTextColor(background),
-      "muted-strong": readableTextColor(background),
-      label: readableTextColor(background),
-      "nav-text": readableTextColor(surface),
+      "rank-ss": osuColor("h2", accent),
       "surface-contrast": readableTextColor(surface),
     },
   };

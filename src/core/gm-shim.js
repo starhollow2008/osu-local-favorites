@@ -7,17 +7,26 @@ export const _GM_CROSS_TAB_SYNC_KEY = "__osu_local_favorites_cross_tab_sync__";
 export const _GM_CROSS_TAB_CHANNEL = "osu-local-favorites-cross-tab";
 
 let _crossTabChannel = null;
+function emitGMChange(key) {
+  try {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("osu-local-favorites:gm-change", { detail: { key: key == null ? null : String(key) } }));
+  } catch (_) {}
+}
 try {
   if (typeof BroadcastChannel === "function") {
     _crossTabChannel = new BroadcastChannel(_GM_CROSS_TAB_CHANNEL);
     if (typeof _crossTabChannel.unref === "function") _crossTabChannel.unref();
+    _crossTabChannel.addEventListener("message", (event) => emitGMChange(event?.data?.key));
   }
 } catch (_) {}
 
 let _lsCache = null;
 if (typeof window !== "undefined" && window.addEventListener) {
   window.addEventListener("storage", (e) => {
-    if (e.key === _GM_FALLBACK_LS_KEY) _lsCache = null;
+    if (e.key === _GM_FALLBACK_LS_KEY) {
+      _lsCache = null;
+      emitGMChange(null);
+    }
   });
 }
 
@@ -90,11 +99,13 @@ export function GM_setValue(key, value) {
   if (_gmStorageWorks) {
     _nativeGM_setValue(key, value);
     signalGMChange(key);
+    emitGMChange(key);
     return;
   }
   const all = _lsCacheGet();
   all[key] = value;
   try { localStorage.setItem(_GM_FALLBACK_LS_KEY, JSON.stringify(all)); } catch (_) {}
+  emitGMChange(key);
 }
 
 export function signalGMChange(key) {

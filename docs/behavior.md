@@ -69,3 +69,21 @@
 - On URL changes, Turbolinks/Turbo navigation, and browser history navigation, rescan page controls, reapply theme values, and retry after delayed page content mounts.
 - Accent-filled controls must select a readable foreground color from the computed accent color.
 - Page navigation must not require a manual browser reload for favorite controls or the floating indicator to appear/update.
+
+
+## Local Profiles panel integration
+
+- The userscript continues to run on `https://osu.ppy.sh/*` as before.
+- It also matches HTTP loopback pages on `localhost` and `127.0.0.1` so the same panel can be opened from Local Profiles.
+- A loopback page is not modified until same-origin `GET /api/app` returns `app: "osu-local-profiles"`.
+- On the verified app page, the userscript reuses its existing floating-heart launcher to open/close the Local Favorites panel. It does not inject a second button into `#section-beatmaps`.
+- Local Profiles' own beatmap-card favorite buttons remain native to that app and are never intercepted by Local Favorites. Favorites and collections remain in GM storage; the bridge does not expose OAuth tokens or other credentials.
+- Modern uses Local Profiles' existing osu-web HSL tokens for backgrounds, surfaces, links, accents, headers and foreground hierarchy. When profile hue or theme tokens change on `<html>` or `<body>`, the userscript reapplies its palette and floating-heart colors without reloading.
+- The Local Profiles page does not start Local Favorites' separate osu! metadata drainer. Jobs created there remain in userscript storage and resume when the script next runs on osu.ppy.sh.
+- Batch transfer requests contain IDs only. They never request metadata fetching as part of the transfer.
+- The Local Profiles settings address defaults to `http://127.0.0.1:7272`; a `localhost` address is normalized to IPv4 loopback.
+- While Settings is open, Local Profiles availability is checked every five seconds. Going offline displays an unavailable-server status without clearing the saved connection; only the explicit Disconnect action clears it.
+- The settings connection action is labelled `Connect to local profiles`; a successful identity check displays `Connected to local profiles` with an explicit Disconnect action. Disconnect also disables automatic favorite sync.
+- The native favorite controls in Favorite Beatmaps are used directly; Local Favorites does not inject a duplicate `Favorite all` button there. The Most Played bulk action remains available.
+- osu! API, GitHub/Gist, and Local Profiles connection settings refresh while Settings remains open when their relevant userscript storage values change, including changes made by an OAuth popup or another tab.
+- The Local Profiles panel is user-opened from its page button and is not automatically opened on mobile.

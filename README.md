@@ -64,6 +64,7 @@ Everything below lives behind the ⚙ **Settings** button in the side panel head
             <li>A small status line in the panel footer always shows whether you're connected and when you last synced</li>
           </ul>
         </li>
+        <li><strong>osu! local profiles</strong> - check the loopback connection, merge favorites in either direction, or automatically send later add/remove actions to the active local profile</li>
         <li><strong>Download Mirrors</strong> - osu!'s own download link requires a real logged-in session (it 404s for guests no matter what), and some maps have downloads disabled outright. Toggle third-party mirrors - Beatconnect, NeriNyan, Sayobot, Mino - and they'll show up in the panel's <strong>Download</strong> button and as extra buttons on the beatmap page itself, styled to match osu!'s own download buttons exactly. Two more controls decide ordering (nothing is ever hidden, just reordered): <strong>Preferred video option</strong> (with video vs. no video first) and <strong>Preferred source order</strong> (official vs. mirrors first - guests always see mirrors first regardless, since Official won't work without signing in). If osu!plus is already injecting its own mirror buttons on a page, ours steps aside to avoid a duplicate row</li>
         <li><strong>Appearance</strong> - switch between <strong>Neo</strong> (the original panel palette), <strong>Modern</strong> (osu!web-inspired dark plum colors), and <strong>Classic</strong> (the old site’s light lavender palette); pick your own accent color (replaces the default pink everywhere: buttons, badges, toggles, the header bar), a separate <strong>Heart fill color</strong> for the favorite icon itself (independent of accent, so it stays visually distinct from osu!'s own heart), and four sliders for the cover-art play button and its dim overlay: idle opacity, idle dim, hover dim, and active opacity</li>
         <li><strong>Library Maintenance</strong> - a <strong>Re-enrich all maps</strong> button that re-fetches full metadata (tags, source, genre, language, BPM, status, cover) for every favorite from osu! itself. Useful after a data-format change, or if some fields look stale or were saved in an older/differently-cased format. Runs one map at a time (rate-limited) with a live progress bar, and can be cancelled mid-run</li>
@@ -102,7 +103,7 @@ Everything below lives behind the ⚙ **Settings** button in the side panel head
 - Inline audio previews with a progress bar, right on each card
 - One-click **Open** and **Download** per map (official + any mirrors you've enabled), alongside **Remove**
 - Guest download links unlocked on beatmap pages and listing cards (with & without video)
-- Bulk-import your real osu! account favorites via the "Favorite all" button on a profile page
+- Use the native favorite controls on profile pages to save beatmaps locally
 - Robust against fast scrolling and osu!'s own lazy-loaded content - a periodic background scan keeps heart states, download links, and injected buttons in sync even when a card renders between checks
 
 ## Files
@@ -124,6 +125,7 @@ npm run build       # validate modules and regenerate dist/
 npm run check      # validate source, generated files, OAuth, schema, XHR and media caching
 npm run check:oauth # exercise the shared osu! Worker client contract
 npm run check:github-oauth # exercise GitHub PKCE, callback validation and token refresh
+npm run check:local-profiles # exercise the loopback integration contract
 npm run check:worker # exercise Worker state, callback, token encryption and proxy behavior
 ```
 
@@ -140,12 +142,15 @@ defaults live in `src/data/favorite-schema.js`; collection records and import
 limits live in `src/data/collections.js`. Update those schemas when adding
 persisted fields.
 
+See [`docs/local-profiles-integration.md`](docs/local-profiles-integration.md) for the
+loopback connection, transfer behavior and API contract.
+
 ## Limitations
 
 - Purely local by default - favorites don't sync between devices unless you export/import or connect GitHub Gist backup
   - GitHub Gist backup uses the shared OAuth application's Authorization Code + PKCE flow with `gist offline_access`; the Worker exchanges codes and refreshes tokens using its private Client Secret. OAuth access/refresh tokens are stored in native userscript-manager storage; existing PAT strings remain compatible. On userscript managers with a broken `GM_setValue`/`GM_getValue` implementation the script transparently falls back to `localStorage`, which — unlike GM storage — **is** readable by page scripts (see `src/core/gm-shim.js`). osu! API access requires native userscript storage because the opaque Worker session handle is a bearer credential
 - Download mirrors (Beatconnect, NeriNyan, Sayobot, Mino) are third-party services, not affiliated with or endorsed by osu! - they're off by default except Beatconnect and NeriNyan; enable/disable them in Settings
-- Works on `osu.ppy.sh` and in future with [Local-osu!-profile](https://github.com/starhollow2008/osu-local-profiles/tree/main) pages
+- Works on `osu.ppy.sh`, with optional loopback integration to [osu! local profiles](https://github.com/starhollow2008/osu-local-profiles)
 - May need updates if osu! changes their page layout
 
 > [!IMPORTANT]

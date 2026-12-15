@@ -1,4 +1,5 @@
-import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, GH_USERNAME_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghDetectGistVisibility, ghFindExistingGist, ghGetGistContent, parseGistId } from "../api/gist-backup.js";
+import { GH_AUTO_BACKUP_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_TOKEN_KEY, GH_USERNAME_KEY, OSU_API_SESSION_KEY, OSU_API_USERNAME_KEY, ghAdoptGist, ghDetectGistVisibility, ghFindExistingGist, ghGetGistContent, parseGistId } from "../api/gist-backup.js";
+import { LOCAL_PROFILES_AUTO_SYNC_KEY, LOCAL_PROFILES_CONNECTED_KEY, LOCAL_PROFILES_DEFAULT_URL, LOCAL_PROFILES_URL_KEY, localProfilesConnect, localProfilesFavoriteIds, localProfilesImportFavoriteIds, localProfilesIsRunning, normalizeLocalProfilesUrl } from "../api/local-profiles.js";
 import { osuApiDisconnect, osuApiIsConfigured, osuApiIsConnected, osuApiStartAuth, performGistBackup, scheduleAutoBackup } from "../api/osu-api.js";
 import { authorizeGithub, githubOAuthStorageIsSafe } from "../api/github-oauth.js";
 import { PREVIEW_FULLSONG_KEY, fullSongPreviewsEnabled } from "../api/previews.js";
@@ -341,6 +342,20 @@ export function createSettingsView(deps) {
   const { makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView } = deps;
   const settingsView = el("div", { id: "osu-fav-settings" });
 
+  const liveConnectionKeys = new Set([
+    GH_TOKEN_KEY, GH_USERNAME_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_AUTO_BACKUP_KEY,
+    LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY,
+    OSU_API_SESSION_KEY, OSU_API_USERNAME_KEY,
+  ]);
+  const onGMChange = (event) => {
+    const key = event?.detail?.key;
+    if (settingsView.isConnected && settingsView.style.display !== "none" && (key == null || liveConnectionKeys.has(key))) {
+      renderSettingsView();
+      updateFooterStatus();
+    }
+  };
+  window.addEventListener("osu-local-favorites:gm-change", onGMChange);
+
   function renderSettingsView() {
     settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
     settingsView.innerHTML = "";
@@ -388,7 +403,7 @@ export function createSettingsView(deps) {
         { cls: "olf-status-row" },
         el("span", { cls: "olf-dot" }),
         el("span", { css: "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text }),
-        el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }),
+        onDisconnect ? el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }) : null,
       );
 
     const downloadJson = (filename, content, toastMsg) => {
@@ -661,6 +676,142 @@ export function createSettingsView(deps) {
         gistUrl ? el("a", { href: gistUrl, target: "_blank", text: "View on GitHub →", css: "color:var(--osu-fav-accent);text-decoration:none;flex-shrink:0" }) : null,
       ));
     }
+
+    wrap.appendChild(divider());
+
+    // ── Local Profiles integration ──
+    wrap.appendChild(sectionLabel("osu! local profiles"));
+    wrap.appendChild(hintBox({
+      text: "Transfer beatmap favorites between this userscript and the active Local Profiles profile. The connection stays on this computer.",
+    }));
+    const localProfilesUrl = styledInput({
+      type: "url",
+      value: GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL),
+      placeholder: LOCAL_PROFILES_DEFAULT_URL,
+      css: "width:100%;box-sizing:border-box;font-size:11px;margin:2px 0 6px",
+    });
+    const saveLocalProfilesUrl = () => {
+      try {
+        const normalized = normalizeLocalProfilesUrl(localProfilesUrl.value);
+        GM_setValue(LOCAL_PROFILES_URL_KEY, normalized);
+        localProfilesUrl.value = normalized;
+        return normalized;
+      } catch (error) {
+        showToast(error.message);
+        throw error;
+      }
+    };
+    localProfilesUrl.addEventListener("change", () => {
+      try {
+        saveLocalProfilesUrl();
+        renderSettingsView();
+      } catch (_) {}
+    });
+    wrap.appendChild(localProfilesUrl);
+
+    let localProfilesRunning = false;
+    let localProfilesConnected = GM_getValue(LOCAL_PROFILES_CONNECTED_KEY, null);
+    const localProfilesStatus = makeStatusRow("Checking Local Profiles...");
+    const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
+    const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
+    wrap.appendChild(localProfilesStatus);
+    const connectLocalProfilesBtn = makeFullBtn("Connect to local profiles", "margin-bottom:4px", () => {
+      let baseUrl;
+      try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+      withBusyBtn(connectLocalProfilesBtn, "Connecting...", async () => {
+        localProfilesRunning = await localProfilesIsRunning(baseUrl);
+        if (localProfilesRunning) {
+          localProfilesConnected = true;
+          GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
+          showToast("Connected to local profiles");
+        } else showToast("Local Profiles is not running");
+        setLocalProfilesStatus();
+      });
+    });
+
+    const disconnectLocalProfiles = () => {
+      localProfilesConnected = false;
+      GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, false);
+      GM_setValue(LOCAL_PROFILES_AUTO_SYNC_KEY, false);
+      showToast("Disconnected from local profiles");
+      setLocalProfilesStatus();
+      renderSettingsView();
+    };
+    const setLocalProfilesStatus = () => {
+      const connected = localProfilesConnected === true;
+      localProfilesStatusText.textContent = connected
+        ? (localProfilesRunning ? "Connected to local profiles" : "Connected to local profiles · server is not running")
+        : (localProfilesRunning ? "Local Profiles is running" : "Not connected to local profiles");
+      localProfilesStatusText.style.color = connected && localProfilesRunning ? "var(--osu-fav-text)" : "var(--osu-fav-muted)";
+      localProfilesStatusDot.style.background = connected && localProfilesRunning
+        ? "#4caf50"
+        : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
+      connectLocalProfilesBtn.style.display = connected ? "none" : "";
+      if (connectLocalProfilesBtn.parentNode !== wrap) wrap.insertBefore(connectLocalProfilesBtn, localProfilesStatus.nextSibling);
+      let disconnectBtn = wrap.querySelector("#olf-local-profiles-disconnect");
+      if (connected && !disconnectBtn) {
+        disconnectBtn = makeFullBtn("Disconnect", "margin:0 0 6px", disconnectLocalProfiles);
+        disconnectBtn.id = "olf-local-profiles-disconnect";
+        localProfilesStatus.after(disconnectBtn);
+      } else if (!connected && disconnectBtn) disconnectBtn.remove();
+    };
+    let checkingLocalProfiles = false;
+    const checkLocalProfiles = async () => {
+      if (checkingLocalProfiles || !settingsView.isConnected || settingsView.style.display === "none") return;
+      checkingLocalProfiles = true;
+      try {
+        const baseUrl = GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL);
+        localProfilesRunning = await localProfilesIsRunning(baseUrl);
+        if (localProfilesConnected === null && localProfilesRunning) {
+          localProfilesConnected = true;
+          GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
+        }
+        setLocalProfilesStatus();
+      } finally {
+        checkingLocalProfiles = false;
+      }
+    };
+    void checkLocalProfiles();
+    const localProfilesPoll = setInterval(checkLocalProfiles, 5000);
+    settingsView.addEventListener("osu-fav-settings-teardown", () => clearInterval(localProfilesPoll), { once: true });
+
+    const transferButtons = el("div", { css: "display:flex;gap:6px;margin-top:10px" });
+    const pullLocalProfilesBtn = makeFullBtn("Import favorites from Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+      let baseUrl;
+      try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+      withBusyBtn(pullLocalProfilesBtn, "Importing...", () =>
+        localProfilesFavoriteIds(baseUrl).then((ids) => {
+          const existingIds = new Set(Object.keys(getFavorites()));
+          const records = Object.fromEntries(ids.map((id) => [id, { id, favourited_at: new Date().toISOString() }]));
+          const { added } = mergeAndRefreshFavorites(records);
+          const missingMetadata = ids.filter((id) => !existingIds.has(id) && getFavorites()[id] && !getFavorites()[id].metadata_enriched);
+          if (missingMetadata.length) {
+            addManyToEnrichQueue(missingMetadata);
+            ensureEnrichDrainerRunning();
+          }
+          showToast(`Imported ${added} favorites from Local Profiles`);
+        }).catch((error) => reportError("Local Profiles import", error)),
+      );
+    });
+    const pushLocalProfilesBtn = makeFullBtn("Send favorites to Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+      let baseUrl;
+      try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+      withBusyBtn(pushLocalProfilesBtn, "Sending...", () =>
+        localProfilesImportFavoriteIds(Object.keys(getFavorites()), baseUrl).then(({ added, total }) => {
+          showToast(`Sent ${added} new favorites to Local Profiles (${total} total)`);
+        }).catch((error) => reportError("Local Profiles export", error)),
+      );
+    });
+    transferButtons.append(pullLocalProfilesBtn, pushLocalProfilesBtn);
+    wrap.appendChild(transferButtons);
+    wrap.appendChild(settingsRow(
+      "Sync favorite changes automatically",
+      makeToggleSwitch(GM_getValue(LOCAL_PROFILES_AUTO_SYNC_KEY, false), (on) => {
+        GM_setValue(LOCAL_PROFILES_AUTO_SYNC_KEY, on);
+        showToast(on ? "New favorite changes will sync to Local Profiles" : "Automatic Local Profiles sync disabled");
+      }),
+      "Adds and removes are sent to the active Local Profiles profile. Existing favorites are transferred with the buttons above.",
+    ));
 
     wrap.appendChild(divider());
 
@@ -989,5 +1140,12 @@ export function createSettingsView(deps) {
     wrap.appendChild(removeAllBtn);
   }
 
-  return { element: settingsView, render: renderSettingsView };
+  return {
+    element: settingsView,
+    render: renderSettingsView,
+    destroy() {
+      window.removeEventListener("osu-local-favorites:gm-change", onGMChange);
+      settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
+    },
+  };
 }

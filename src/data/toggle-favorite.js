@@ -1,4 +1,5 @@
 import { scheduleAutoBackup } from "../api/osu-api.js";
+import { localProfilesQueueFavoriteChange } from "../api/local-profiles.js";
 import { getBeatmapDataFromCard, getBeatmapDataFromJSON } from "./beatmap-extraction.js";
 import { addToEnrichQueue, enrichBeatmapData, ensureEnrichDrainerRunning, removeFromEnrichQueue } from "./enrichment.js";
 import { createFavoriteRecord } from "./favorite-schema.js";
@@ -33,10 +34,16 @@ export function toggleFavorite(beatmapId, card) {
   setFavorites(favs);
   updateFloatingHeart();
   scheduleAutoBackup();
+  localProfilesQueueFavoriteChange(beatmapId, wasFav ? "remove" : "add")
+    .catch((error) => console.warn("[osu-local-favorites] Local Profiles sync failed:", error));
   if (needsEnrich) {
     addToEnrichQueue(beatmapId);
-    enrichBeatmapData(beatmapId);
-    ensureEnrichDrainerRunning();
+    // The Local Profiles page is an integration surface, not an osu! page. Keep the
+    // enrichment job persisted here, but let the normal osu! page drain it later.
+    if (location.hostname === "osu.ppy.sh") {
+      enrichBeatmapData(beatmapId);
+      ensureEnrichDrainerRunning();
+    }
   }
   return !wasFav;
 }
