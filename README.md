@@ -11,7 +11,7 @@ Replaces the default "Favorite" button on [osu.ppy.sh](https://osu.ppy.sh) with 
 ### Tampermonkey Userscript
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/)
-2. **[Click here to install](https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js)** - Tampermonkey will open the installation page automatically.
+2. **[Click here to install](https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js)** - installs the latest stable release from GitHub Releases. Tampermonkey will open the installation page automatically.
 
 The script adds a **View Local Favorites** option in the Tampermonkey menu. Click it to open a side panel with all your favorites.
 
@@ -61,7 +61,7 @@ Everything below lives behind the ⚙ **Settings** button in the side panel head
             <li><strong>Private or Public</strong> - choose the Gist's visibility (GitHub doesn't allow changing this after creation, so switching creates a fresh Gist)</li>
             <li><strong>Restore from Gist</strong> - pull a backup down on a new device/browser; reconnecting also auto-detects an existing backup Gist so you don't end up with duplicates</li>
             <li><strong>Fetch from Gist</strong> - pull from any gist by pasting its ID or URL, without changing what <strong>Backup now</strong> targets. Useful on a new device before your first backup, or for grabbing someone else's shared favorites list</li>
-            <li>A small status line in the panel footer always shows whether you're connected and when you last synced</li>
+            <li>Backup connection and last-sync details are available in Settings</li>
           </ul>
         </li>
         <li><strong>osu! local profiles</strong> - check the loopback connection, merge favorites in either direction, or automatically send later add/remove actions to the active local profile</li>
@@ -89,7 +89,7 @@ Everything below lives behind the ⚙ **Settings** button in the side panel head
 - Uses the shared Local Favorites osu! OAuth application through a Cloudflare Worker; osu! access/refresh tokens stay server-side and the userscript stores only an opaque session handle
 - Floating heart button in the bottom-right corner of every osu! page
 - A side panel (☰ from the floating heart, or **View Local Favorites** in the Tampermonkey menu) to browse, search, sort, play previews, download, and manage everything
-- Periodically checks GitHub for a newer script version and shows an in-panel prompt when one's available
+- Checks the latest published GitHub Release for a newer script version and shows an in-panel prompt when one is available
 - Its accent(glow) and colour of the heart itself can be changed by accent and heart border/fill color
 
 ![Update prompt](screenshots/autoupdate_prompt.png)

@@ -365,8 +365,6 @@ export function scheduleAutoBackup() {
     performGistBackup()
       .then(() => {
         showOsuFavToast("Gist backup updated");
-        const statusEl = document.getElementById("osu-fav-footer-status");
-        if (statusEl && typeof statusEl._refresh === "function") statusEl._refresh();
       })
       .catch((err) => reportError("Gist auto-backup", err));
   }, 4000);

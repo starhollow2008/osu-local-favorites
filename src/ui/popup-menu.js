@@ -11,7 +11,9 @@ export function createPopupMenu(anchorEl, id, css) {
   const menu = el("div", { id, cls: "olf-popup", css });
   menu._anchor = anchorEl;
 
-  const dismiss = (e) => { if (!menu.contains(e.target)) cleanup(); };
+  // Let the anchor's click handler run: it decides whether this same menu
+  // should toggle closed or another menu should replace it.
+  const dismiss = (e) => { if (!menu.contains(e.target) && !anchorEl.contains(e.target)) cleanup(); };
   const onKey = (e) => { if (e.key === "Escape") cleanup(); };
   function cleanup() {
     menu.remove();

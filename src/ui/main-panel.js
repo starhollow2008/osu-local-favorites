@@ -1,5 +1,3 @@
-import { GH_AUTO_BACKUP_KEY, GH_LAST_SYNC_KEY, GH_TOKEN_KEY } from "../api/gist-backup.js";
-import { githubOAuthStorageIsSafe } from "../api/github-oauth.js";
 import { scheduleAutoBackup } from "../api/osu-api.js";
 import { fetchHinaiSong, hinaiDurationSec, previewSourceUrl, storeHinaiSongMetadata } from "../api/previews.js";
 import { GM_getValue, GM_setValue } from "../core/gm-shim.js";
@@ -222,9 +220,9 @@ export function showFavoritesPanel() {
 
   function paintChip(btn, mode, text) {
     btn.textContent = text;
-    btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "transparent";
-    btn.style.color = mode === "active" ? "#fff" : mode === "sort" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-    btn.style.borderColor = mode === "idle" ? "var(--osu-fav-border)" : "var(--osu-fav-accent)";
+    btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
+    btn.style.color = mode === "active" ? "#fff" : mode === "changed" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
+    btn.style.borderColor = mode === "changed" || mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
   }
 
   function updateFilterBtn(id) {
@@ -233,8 +231,9 @@ export function showFavoritesPanel() {
     if (!cat || !btn) return;
     const active = countActiveFilterTerms(filterState, id);
     const isSort = !!cat.sortField && currentSort === cat.sortField;
+    const changedSort = isSort && (currentSort !== "date" || sortAsc);
     const arrow = isSort ? (sortAsc ? " ↑" : " ↓") : "";
-    paintChip(btn, active ? "active" : isSort ? "sort" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
+    paintChip(btn, active || changedSort ? "changed" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
   }
   const updateFilterBtns = () => FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
 
@@ -328,21 +327,9 @@ export function showFavoritesPanel() {
     el("button", { type: "button", cls: "olf-btn", css: extraStyle, text: label, on: onClick ? { click: onClick } : undefined });
 
   const listEl = el("div", { id: "osu-fav-list" });
-  const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView });
+  const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, setView });
   const settingsView = settings.element;
   const contentArea = el("div", { cls: "olf-content" }, listEl, settingsView);
-
-  const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
-  function updateFooterStatus() {
-    const token = GM_getValue(GH_TOKEN_KEY, "");
-    const safeGitHubAuth = githubOAuthStorageIsSafe();
-    const auto = safeGitHubAuth && GM_getValue(GH_AUTO_BACKUP_KEY, false);
-    const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-    if (token && !safeGitHubAuth) footer.textContent = "GitHub backup disabled in this userscript manager";
-    else if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
-    else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
-  }
-  footer._refresh = updateFooterStatus;
 
   // ── Now Playing bar ──
   const npBg = el("div", { css: "position:absolute;inset:-14px;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;pointer-events:none" });
@@ -615,7 +602,6 @@ export function showFavoritesPanel() {
       header.style.height = "54px";
       header.style.maxHeight = "54px";
     }
-    footer.style.display = showSettings ? "block" : "none";
     nowPlayingBar.style.display = !showSettings && npAudio.src && npAudio._npCurrentId ? "flex" : "none";
     bottomBar.setAttribute("data-view", showSettings ? "settings" : "favorites");
     settingsBtn.style.color = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
@@ -988,7 +974,7 @@ export function showFavoritesPanel() {
   listEl.addEventListener("scroll", updateMobileSearchBar, { passive: true });
   window.addEventListener("resize", updateMobileSearchBar);
 
-  const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
+  const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar);
   panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
   document.body.appendChild(panel);
   unpinPanelViewport = pinToVisualViewport(panel);
@@ -1011,7 +997,6 @@ export function showFavoritesPanel() {
   listEl.addEventListener("scroll", throttledPersistPanelState, { passive: true });
   flushOnPageHide(persistPanelState);
   persistPanelState();
-  updateFooterStatus();
   updateMobileSearchBar();
 
   if (autoUpdateChecksEnabled()) {

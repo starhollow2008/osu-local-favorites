@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         osu! Local Favorites
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
-// @updateURL    https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
-// @downloadURL  https://github.com/starhollow2008/osu-local-favorites/raw/refs/heads/main/dist/osu-local-favorites.user.js
-// @version      6.5.0
+// @updateURL    https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
+// @downloadURL  https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
+// @version      6.6.0
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -804,6 +804,7 @@
   }
 
   const PANEL_CSS = [
+    '@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css");',
     "#osu-fav-list::-webkit-scrollbar,#osu-fav-settings::-webkit-scrollbar{width:4px}",
     "#osu-fav-list::-webkit-scrollbar-thumb,#osu-fav-settings::-webkit-scrollbar-thumb{background:var(--osu-fav-border);border-radius:2px}",
     "#osu-fav-list::-webkit-scrollbar-thumb:hover,#osu-fav-settings::-webkit-scrollbar-thumb:hover{background:var(--osu-fav-accent)}",
@@ -853,8 +854,6 @@
     "#osu-fav-nowplaying .osu-fav-np-artist{color:var(--osu-fav-secondary-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important;line-height:1.25!important;margin-top:3px!important}",
     "#osu-fav-nowplaying .osu-fav-np-controls{position:relative;z-index:2;display:flex;align-items:center;flex-shrink:0;gap:5px!important}",
     "#osu-fav-nowplaying .osu-fav-np-btn{background:rgba(17,17,17,.46);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;width:38px!important;height:38px!important;padding:7px!important}",
-    "#osu-fav-footer-status{width:100%;box-sizing:border-box;border-top:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);font-size:10px;color:var(--osu-fav-muted-strong);text-align:center;cursor:pointer;user-select:none;overflow:hidden;height:29px!important;min-height:29px!important;max-height:29px!important;padding:6px 14px!important;line-height:15px!important}",
-    "#osu-fav-footer-status:hover{color:var(--osu-fav-accent)}",
     "#osu-fav-bottom-bar{position:absolute;left:0;right:0;bottom:0;z-index:20;overflow:hidden;background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);box-sizing:border-box;height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important}",
     "#osu-local-fav-panel .olf-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--osu-fav-accent);padding:14px 0 8px}",
     "#osu-local-fav-panel .olf-div{height:1px;background:var(--osu-fav-divider);margin:4px 0}",
@@ -872,7 +871,7 @@
     ".olf-menu-inp{flex:1;min-width:0;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:10px;padding:4px 6px;outline:none;box-sizing:border-box}",
     `.olf-toast{position:fixed;bottom:20px;z-index:100001;background:var(--osu-fav-divider);border:1px solid var(--osu-fav-border-strong);border-radius:4px;padding:7px 14px;font-size:12px;color:var(--osu-fav-text);box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none;transition:opacity 0.2s ease;font-family:${FONT_STACK}}`,
     ".olf-toast--err{z-index:100002;max-width:320px;background:#2a1414;border-color:#6b2222;padding:8px 14px;line-height:1.4;color:#f5b8b8}",
-    "@media(max-width:600px){#osu-local-fav-panel>div:first-child{min-height:0!important;max-height:100px!important;box-sizing:border-box!important;overflow:hidden!important}#osu-local-fav-panel button[title=Settings],#osu-local-fav-panel button[title=Close]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important}#osu-local-fav-panel input[type=text]{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important}#osu-fav-nowplaying{height:76px!important;min-height:76px!important;max-height:76px!important;flex:0 0 76px!important;padding:8px 10px!important;gap:8px!important;padding-bottom:8px!important}#osu-fav-nowplaying .osu-fav-np-thumb{width:50px!important;height:50px!important}#osu-fav-nowplaying .osu-fav-np-controls{gap:3px!important}#osu-fav-nowplaying .osu-fav-np-btn{width:34px!important;height:34px!important;padding:6px!important}#osu-fav-nowplaying .osu-fav-np-title{font-size:12px!important}#osu-fav-nowplaying .osu-fav-np-artist{font-size:10px!important}#osu-fav-nowplaying .osu-fav-np-info{min-width:72px!important}#osu-fav-footer-status{height:28px!important;min-height:28px!important;max-height:28px!important;padding:6px 10px!important;line-height:14px!important}}",
+    "@media(max-width:600px){#osu-local-fav-panel>div:first-child{min-height:0!important;max-height:100px!important;box-sizing:border-box!important;overflow:hidden!important}#osu-local-fav-panel button[title=Settings],#osu-local-fav-panel button[title=Close]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important}#osu-local-fav-panel input[type=text]{height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box!important}#osu-fav-nowplaying{height:76px!important;min-height:76px!important;max-height:76px!important;flex:0 0 76px!important;padding:8px 10px!important;gap:8px!important;padding-bottom:8px!important}#osu-fav-nowplaying .osu-fav-np-thumb{width:50px!important;height:50px!important}#osu-fav-nowplaying .osu-fav-np-controls{gap:3px!important}#osu-fav-nowplaying .osu-fav-np-btn{width:34px!important;height:34px!important;padding:6px!important}#osu-fav-nowplaying .osu-fav-np-title{font-size:12px!important}#osu-fav-nowplaying .osu-fav-np-artist{font-size:10px!important}#osu-fav-nowplaying .osu-fav-np-info{min-width:72px!important}}",
   ].join("");
 
   function ensurePanelStyles() {
@@ -2336,7 +2335,7 @@
     const menu = el("div", { id, cls: "olf-popup", css });
     menu._anchor = anchorEl;
 
-    const dismiss = (e) => { if (!menu.contains(e.target)) cleanup(); };
+    const dismiss = (e) => { if (!menu.contains(e.target) && !anchorEl.contains(e.target)) cleanup(); };
     const onKey = (e) => { if (e.key === "Escape") cleanup(); };
     function cleanup() {
       menu.remove();
@@ -3793,8 +3792,6 @@
       performGistBackup()
         .then(() => {
           showOsuFavToast("Gist backup updated");
-          const statusEl = document.getElementById("osu-fav-footer-status");
-          if (statusEl && typeof statusEl._refresh === "function") statusEl._refresh();
         })
         .catch((err) => reportError("Gist auto-backup", err));
     }, 4000);
@@ -4538,9 +4535,35 @@
 
   const _visibilityChecked = new Set();
   let _settingsLabelSeq = 0;
+  const OSU_LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.698 10.362c-.1855-.2184-.4189-.3905-.7002-.5162-.2813-.1257-.6104-.1885-.9874-.1885s-.7046.0628-.9829.1885-.5088.2978-.6912.5162c-.1827.2185-.3203.4773-.413.7765-.0928.2993-.1391.6194-.1391.9605 0 .3412.0463.6584.1391.9516.0927.2933.2303.5491.413.7675.1824.2185.4129.3891.6912.5116.2783.1226.6059.1841.9829.1841s.7061-.0615.9875-.1841c.2813-.1226.5146-.2931.7002-.5116.1855-.2184.3231-.4742.413-.7675.0897-.2933.1346-.6104.1346-.9516 0-.3411-.0449-.6612-.1346-.9605-.0899-.2992-.2276-.558-.4131-.7765zm-.965 2.8096c-.1467.2484-.3875.3725-.7227.3725-.3291 0-.567-.1242-.7136-.3725-.1467-.2483-.2199-.6059-.2199-1.0727s.0732-.8243.2199-1.0727c.1466-.2482.3844-.3725.7136-.3725.3352 0 .5759.1243.7227.3725.1466.2484.2199.6059.2199 1.0727.0001.4668-.0733.8245-.2199 1.0727zm11.8894-.8303-.0898-4.3896a4.5409 4.5409 0 0 1 .6912-.0539c.2334 0 .4668.0179.7002.0539l-.0898 4.3896c-.2096.0359-.41.0538-.6015.0538a3.4957 3.4957 0 0 1-.6103-.0538zm1.3196 1.4003c0 .2215-.0179.443-.0538.6643a4.2055 4.2055 0 0 1-.6553.0538 4.1414 4.1414 0 0 1-.6642-.0538 4.0882 4.0882 0 0 1-.0539-.6553c0-.2154.018-.4367.0539-.6643a4.0876 4.0876 0 0 1 .6552-.0538c.2155 0 .4368.018.6643.0538.0359.2276.0538.446.0538.6553zm-3.2226-4.0305c.2095 0 .422.018.6373.0539v4.4614c-.1916.0659-.4443.1302-.7585.193-.3141.0629-.6418.0943-.9829.0943-.3052 0-.5985-.024-.8798-.0718-.2813-.0479-.5282-.1495-.7405-.3052-.2125-.1555-.3815-.3829-.5072-.6823-.1257-.2991-.1885-.697-.1885-1.1938V9.765a3.8725 3.8725 0 0 1 .6373-.0539c.2094 0 .4219.018.6373.0539v2.4596c0 .2455.0194.4474.0584.6059.0388.1586.0988.2843.1795.377a.6606.6606 0 0 0 .3007.1974c.1197.0391.2603.0584.4219.0584.2214 0 .407-.0209.5566-.0628V9.765a3.8218 3.8218 0 0 1 .6284-.0539zm-4.3625 2.6841c.0538.1497.0808.3321.0808.5476 0 .2215-.0464.428-.1392.6194-.0928.1916-.2274.3577-.4039.4982-.1766.1407-.3905.2514-.6418.3322-.2514.0808-.5356.1212-.8528.1212a5.2984 5.2984 0 0 1-.395-.0135 3.1226 3.1226 0 0 1-.3456-.0448 4.0482 4.0482 0 0 1-.3277-.0763 3.9336 3.9336 0 0 1-.35-.1166 2.5768 2.5768 0 0 1 .0852-.4893 3.0737 3.0737 0 0 1 .1751-.4802c.1975.0779.3844.1362.561.1751.1765.039.3605.0584.5521.0584.0838 0 .175-.0075.2738-.0225a.9945.9945 0 0 0 .2737-.0808.6467.6467 0 0 0 .2109-.1526c.0569-.0628.0853-.145.0853-.2469 0-.1436-.0434-.2469-.1302-.3097-.0868-.0628-.208-.1181-.3636-.1661l-.5565-.1616c-.3352-.0956-.5969-.2379-.7855-.4263-.1885-.1886-.2827-.4713-.2827-.8484 0-.4547.163-.8108.4892-1.0682.3261-.2573.7705-.386 1.333-.386.2334 0 .4638.021.6913.0629.2273.0419.4578.1048.6912.1885-.012.1557-.0419.3173-.0897.4847-.048.1676-.1048.3142-.1706.4398a3.58 3.58 0 0 0-.4757-.1571 2.18 2.18 0 0 0-.5477-.0673c-.2034 0-.3621.0314-.4758.0943-.1137.0629-.1705.1631-.1705.3007 0 .1317.0403.2244.1211.2783.0809.0538.1959.1048.3456.1526l.5117.1526c.1675.048.3187.1063.4533.1751.1347.0688.2498.1541.3456.2558.0958.1016.1707.2272.2246.3768zM12 0C5.3726 0 0 5.3726 0 12.0001 0 18.6273 5.3726 24 12 24c6.6275 0 12-5.3727 12-11.9999C24 5.3726 18.6275 0 12 0zm0 22.8c-5.9647 0-10.8-4.8354-10.8-10.7999S6.0353 1.2 12 1.2s10.8 4.8353 10.8 10.8001S17.9647 22.8 12 22.8z"/></svg>';
 
   const showToast = (msg) => showOsuFavToast(msg, "380px");
-  const sectionLabel = (text) => el("div", { cls: "olf-sec", text });
+  const SECTION_ICONS = {
+    About: ["fa-solid", "fa-circle-info"],
+    "osu! API": ["fa-solid", "fa-gamepad"],
+    "GitHub Gist Backup": ["fa-brands", "fa-github"],
+    "osu! local profiles": ["fa-solid", "fa-user-group"],
+    "Backup & Restore": ["fa-solid", "fa-up-down"],
+    "Download Mirrors": ["fa-brands", "fa-instalod"],
+    "Music Playback": ["fa-solid", "fa-play"],
+    "Media Cache": ["fa-solid", "fa-folder"],
+    Appearance: ["fa-solid", "fa-palette"],
+    "Library Maintenance": ["fa-solid", "fa-person-digging"],
+    "Danger Zone": ["fa-solid", "fa-triangle-exclamation"],
+  };
+  const sectionLabel = (text) => {
+    if (text === "osu! API") {
+      return el("div", { cls: "olf-sec", css: "display:flex;align-items:center;gap:7px" },
+        el("span", { html: OSU_LOGO_SVG, css: "display:inline-flex;width:16.25px;height:16.25px;align-items:center;justify-content:center;flex:0 0 16.25px" }),
+        el("span", { text }),
+      );
+    }
+    const [family, name] = SECTION_ICONS[text] || ["fas", "fa-circle-info"];
+    return el("div", { cls: "olf-sec", css: "display:flex;align-items:center;gap:7px" },
+      el("i", { cls: `${family} ${name}`, attrs: { "aria-hidden": "true" }, css: "width:16.25px;font-size:1.25em;text-align:center;flex:0 0 16.25px" }),
+      el("span", { text }),
+    );
+  };
   const divider = () => el("div", { cls: "olf-div" });
   const hintBox = (opts) => el("div", { cls: "olf-hint", ...opts });
 
@@ -4617,7 +4640,7 @@
       buttons[opt.value].setAttribute("aria-pressed", sel ? "true" : "false");
     };
 
-    const wrap = el("div", { css: "display:flex;justify-content:center;align-items:center;gap:14px;width:100%;padding:12px 0 8px;box-sizing:border-box" });
+    const wrap = el("div", { css: "display:flex;justify-content:stretch;align-items:center;gap:8px;width:100%;padding:12px 0 8px;box-sizing:border-box" });
     options.forEach((opt) => {
       const c = opt.palette.colors;
       const btn = el(
@@ -4626,7 +4649,7 @@
           type: "button",
           title: `${opt.label} appearance`,
           attrs: { "aria-label": `${opt.label} appearance preview` },
-          css: "display:flex;flex-direction:column;box-sizing:border-box;width:48px;height:96px;min-width:48px;flex:0 0 48px;padding:0;border-radius:5px;overflow:hidden;cursor:pointer;box-shadow:none;transition:border-color .15s ease,transform .15s ease",
+          css: "display:flex;flex:1 1 0;flex-direction:column;box-sizing:border-box;width:0;min-width:0;height:136px;padding:0;border-radius:5px;overflow:hidden;cursor:pointer;box-shadow:none;transition:border-color .15s ease,transform .15s ease",
           on: {
             click: () => {
               if (current === opt.value) return;
@@ -4652,7 +4675,7 @@
               box(`height:2px;width:48%;background:${c.label};border-radius:1px`),
               box(`height:8px;background:${c["surface-soft"]};border-radius:1px`),
             ),
-            box(`width:12px;flex:0 0 12px;background:${c["surface-alt"]};border-radius:1px`, undefined, box(`height:8px;margin:2px;background:${c["bio-box"]};border-radius:1px`)),
+            box(`width:20%;flex:0 0 20%;background:${c["surface-alt"]};border-radius:1px`, undefined, box(`height:8px;margin:2px;background:${c["bio-box"]};border-radius:1px`)),
           ),
         ),
         box(`height:13px;flex:0 0 13px;display:flex;align-items:center;justify-content:center;background:${c["surface-soft"]};border-top:1px solid ${c["section-bar"]};color:${c.heading};font-size:8px;font-weight:700;line-height:1`, opt.label),
@@ -4854,19 +4877,18 @@
   }
 
   function createSettingsView(deps) {
-    const { makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView } = deps;
+    const { makeBtn, formatDate, renderList, updateCollectionsBtn, setView } = deps;
     const settingsView = el("div", { id: "osu-fav-settings" });
 
     const liveConnectionKeys = new Set([
       GH_TOKEN_KEY, GH_USERNAME_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_AUTO_BACKUP_KEY,
-      LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY,
+      LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY, LOCAL_PROFILES_CONNECTED_KEY,
       OSU_API_SESSION_KEY, OSU_API_USERNAME_KEY,
     ]);
     const onGMChange = (event) => {
       const key = event?.detail?.key;
       if (settingsView.isConnected && settingsView.style.display !== "none" && (key == null || liveConnectionKeys.has(key))) {
         renderSettingsView();
-        updateFooterStatus();
       }
     };
     window.addEventListener("osu-local-favorites:gm-change", onGMChange);
@@ -4912,13 +4934,13 @@
         return result;
       };
 
-      const makeStatusRow = (text, onDisconnect) =>
+      const makeStatusRow = (text, onAction, actionLabel = "Disconnect") =>
         el(
           "div",
           { cls: "olf-status-row" },
           el("span", { cls: "olf-dot" }),
           el("span", { css: "font-size:11px;color:var(--osu-fav-text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text }),
-          onDisconnect ? el("button", { type: "button", cls: "olf-btn", text: "Disconnect", on: { click: onDisconnect } }) : null,
+          onAction ? el("button", { type: "button", cls: "olf-btn", text: actionLabel, on: { click: onAction } }) : null,
         );
 
       const downloadJson = (filename, content, toastMsg) => {
@@ -5053,7 +5075,6 @@
           GM_setValue(GH_AUTO_BACKUP_KEY, false);
           showToast("Stored GitHub credentials cleared");
           renderSettingsView();
-          updateFooterStatus();
         }));
       }
       if (!token || !safeGitHubAuth) {
@@ -5092,7 +5113,6 @@
                   ? "Connected - linked existing " + (vis ? vis + " " : "") + "backup gist"
                   : "Connected as " + user.login);
               renderSettingsView();
-              updateFooterStatus();
             } catch (err) {
               try { if (!popup.closed) popup.close(); } catch (_) {}
               reportError("GitHub connect", err);
@@ -5112,7 +5132,6 @@
           _visibilityChecked.clear();
           showToast("Disconnected from GitHub");
           renderSettingsView();
-          updateFooterStatus();
         }));
 
         wrap.appendChild(settingsRow(
@@ -5120,7 +5139,6 @@
           makeToggleSwitch(GM_getValue(GH_AUTO_BACKUP_KEY, false), (on) => {
             GM_setValue(GH_AUTO_BACKUP_KEY, on);
             showToast(on ? "Auto-backup enabled" : "Switched to manual backup");
-            updateFooterStatus();
             if (on) scheduleAutoBackup();
           }),
           "Automatically push newly added maps to the Gist",
@@ -5161,7 +5179,7 @@
         const backupNowBtn = makeBtn("Backup now", "flex:1;text-align:center;padding:6px", () =>
           withBusyBtn(backupNowBtn, "Backing up...", () =>
             performGistBackup()
-              .then(() => { showToast("Backup complete!"); updateFooterStatus(); renderSettingsView(); })
+              .then(() => { showToast("Backup complete!"); renderSettingsView(); })
               .catch((err) => reportError("Gist backup", err)),
           ),
         );
@@ -5222,24 +5240,6 @@
 
       let localProfilesRunning = false;
       let localProfilesConnected = GM_getValue(LOCAL_PROFILES_CONNECTED_KEY, null);
-      const localProfilesStatus = makeStatusRow("Checking Local Profiles...");
-      const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
-      const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
-      wrap.appendChild(localProfilesStatus);
-      const connectLocalProfilesBtn = makeFullBtn("Connect to local profiles", "margin-bottom:4px", () => {
-        let baseUrl;
-        try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
-        withBusyBtn(connectLocalProfilesBtn, "Connecting...", async () => {
-          localProfilesRunning = await localProfilesIsRunning(baseUrl);
-          if (localProfilesRunning) {
-            localProfilesConnected = true;
-            GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
-            showToast("Connected to local profiles");
-          } else showToast("Local Profiles is not running");
-          setLocalProfilesStatus();
-        });
-      });
-
       const disconnectLocalProfiles = () => {
         localProfilesConnected = false;
         GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, false);
@@ -5248,6 +5248,29 @@
         setLocalProfilesStatus();
         renderSettingsView();
       };
+      const localProfilesStatus = makeStatusRow("Checking Local Profiles...", null);
+      const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
+      const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
+      const localProfilesActionBtn = el("button", { type: "button", cls: "olf-btn", text: "Connect to local profiles", on: { click: () => {
+        if (localProfilesConnected === true) {
+          disconnectLocalProfiles();
+          return;
+        }
+        let baseUrl;
+        try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
+        withBusyBtn(localProfilesActionBtn, "Connecting...", async () => {
+          localProfilesRunning = await localProfilesIsRunning(baseUrl);
+          if (localProfilesRunning) {
+            localProfilesConnected = true;
+            GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
+            showToast("Connected to local profiles");
+          } else showToast("Local Profiles is not running");
+          setLocalProfilesStatus();
+        });
+      } } });
+      localProfilesStatus.appendChild(localProfilesActionBtn);
+      wrap.appendChild(localProfilesStatus);
+
       const setLocalProfilesStatus = () => {
         const connected = localProfilesConnected === true;
         localProfilesStatusText.textContent = connected
@@ -5257,14 +5280,8 @@
         localProfilesStatusDot.style.background = connected && localProfilesRunning
           ? "#4caf50"
           : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
-        connectLocalProfilesBtn.style.display = connected ? "none" : "";
-        if (connectLocalProfilesBtn.parentNode !== wrap) wrap.insertBefore(connectLocalProfilesBtn, localProfilesStatus.nextSibling);
-        let disconnectBtn = wrap.querySelector("#olf-local-profiles-disconnect");
-        if (connected && !disconnectBtn) {
-          disconnectBtn = makeFullBtn("Disconnect", "margin:0 0 6px", disconnectLocalProfiles);
-          disconnectBtn.id = "olf-local-profiles-disconnect";
-          localProfilesStatus.after(disconnectBtn);
-        } else if (!connected && disconnectBtn) disconnectBtn.remove();
+        localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect to local profiles";
+        localProfilesActionBtn.disabled = false;
       };
       let checkingLocalProfiles = false;
       const checkLocalProfiles = async () => {
@@ -5287,7 +5304,7 @@
       settingsView.addEventListener("osu-fav-settings-teardown", () => clearInterval(localProfilesPoll), { once: true });
 
       const transferButtons = el("div", { css: "display:flex;gap:6px;margin-top:10px" });
-      const pullLocalProfilesBtn = makeFullBtn("Import favorites from Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+      const pullLocalProfilesBtn = makeFullBtn("Import favorites from Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
         let baseUrl;
         try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
         withBusyBtn(pullLocalProfilesBtn, "Importing...", () =>
@@ -5304,7 +5321,7 @@
           }).catch((error) => reportError("Local Profiles import", error)),
         );
       });
-      const pushLocalProfilesBtn = makeFullBtn("Send favorites to Local Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
+      const pushLocalProfilesBtn = makeFullBtn("Send favorites to Profiles", "flex:1;min-width:0;text-align:center;padding:6px", () => {
         let baseUrl;
         try { baseUrl = saveLocalProfilesUrl(); } catch (_) { return; }
         withBusyBtn(pushLocalProfilesBtn, "Sending...", () =>
@@ -5851,9 +5868,9 @@
 
     function paintChip(btn, mode, text) {
       btn.textContent = text;
-      btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "transparent";
-      btn.style.color = mode === "active" ? "#fff" : mode === "sort" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
-      btn.style.borderColor = mode === "idle" ? "var(--osu-fav-border)" : "var(--osu-fav-accent)";
+      btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
+      btn.style.color = mode === "active" ? "#fff" : mode === "changed" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
+      btn.style.borderColor = mode === "changed" || mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     }
 
     function updateFilterBtn(id) {
@@ -5862,8 +5879,9 @@
       if (!cat || !btn) return;
       const active = countActiveFilterTerms(filterState, id);
       const isSort = !!cat.sortField && currentSort === cat.sortField;
+      const changedSort = isSort && (currentSort !== "date" || sortAsc);
       const arrow = isSort ? (sortAsc ? " ↑" : " ↓") : "";
-      paintChip(btn, active ? "active" : isSort ? "sort" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
+      paintChip(btn, active || changedSort ? "changed" : "idle", `${cat.label}${arrow}${active ? ` (${active})` : ""} ▾`);
     }
     const updateFilterBtns = () => FILTER_CATEGORIES.forEach((c) => updateFilterBtn(c.id));
 
@@ -5957,21 +5975,9 @@
       el("button", { type: "button", cls: "olf-btn", css: extraStyle, text: label, on: onClick ? { click: onClick } : undefined });
 
     const listEl = el("div", { id: "osu-fav-list" });
-    const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, updateFooterStatus, setView });
+    const settings = createSettingsView({ makeBtn, formatDate, renderList, updateCollectionsBtn, setView });
     const settingsView = settings.element;
     const contentArea = el("div", { cls: "olf-content" }, listEl, settingsView);
-
-    const footer = el("div", { id: "osu-fav-footer-status", on: { click: () => setView(true) } });
-    function updateFooterStatus() {
-      const token = GM_getValue(GH_TOKEN_KEY, "");
-      const safeGitHubAuth = githubOAuthStorageIsSafe();
-      const auto = safeGitHubAuth && GM_getValue(GH_AUTO_BACKUP_KEY, false);
-      const lastSync = GM_getValue(GH_LAST_SYNC_KEY, 0);
-      if (token && !safeGitHubAuth) footer.textContent = "GitHub backup disabled in this userscript manager";
-      else if (!token) footer.textContent = "⚙ Set up Gist backup in Settings";
-      else footer.textContent = `${auto ? "Auto-backup on" : "Manual backup"} · ${lastSync ? "synced " + formatDate(new Date(lastSync).toISOString()) : "not yet synced"}`;
-    }
-    footer._refresh = updateFooterStatus;
 
     const npBg = el("div", { css: "position:absolute;inset:-14px;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(12px);transform:scale(1.08);opacity:.24;pointer-events:none" });
     const npBgShade = el("div", { css: "position:absolute;inset:0;background:rgba(17,17,17,.64);pointer-events:none;z-index:1" });
@@ -6243,7 +6249,6 @@
         header.style.height = "54px";
         header.style.maxHeight = "54px";
       }
-      footer.style.display = showSettings ? "block" : "none";
       nowPlayingBar.style.display = !showSettings && npAudio.src && npAudio._npCurrentId ? "flex" : "none";
       bottomBar.setAttribute("data-view", showSettings ? "settings" : "favorites");
       settingsBtn.style.color = showSettings ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
@@ -6616,7 +6621,7 @@
     listEl.addEventListener("scroll", updateMobileSearchBar, { passive: true });
     window.addEventListener("resize", updateMobileSearchBar);
 
-    const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar, footer);
+    const bottomBar = el("div", { id: "osu-fav-bottom-bar" }, nowPlayingBar);
     panel.append(header, ...(githubBanner ? [githubBanner] : []), toolbar, contentArea, bottomBar);
     document.body.appendChild(panel);
     unpinPanelViewport = pinToVisualViewport(panel);
@@ -6639,7 +6644,6 @@
     listEl.addEventListener("scroll", throttledPersistPanelState, { passive: true });
     flushOnPageHide(persistPanelState);
     persistPanelState();
-    updateFooterStatus();
     updateMobileSearchBar();
 
     if (autoUpdateChecksEnabled()) {
@@ -6846,7 +6850,8 @@
   // ━━━━━━━━━━ src/data/version-check.js ━━━━━━━━━━
 
   const AUTO_UPDATE_CHECK_KEY = "osu_auto_update_checks";
-  const UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/starhollow2008/osu-local-favorites/refs/heads/main/dist/osu-local-favorites.user.js";
+  const RELEASE_API_URL = "https://api.github.com/repos/starhollow2008/osu-local-favorites/releases/latest";
+  const UPDATE_SCRIPT_URL = "https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js";
 
   const autoUpdateChecksEnabled = () => GM_getValue(AUTO_UPDATE_CHECK_KEY, true);
 
@@ -6882,12 +6887,16 @@
       if (typeof GM_xmlhttpRequest === "undefined") return resolve(null);
       GM_xmlhttpRequest({
         method: "GET",
-        url: UPDATE_SCRIPT_URL,
+        url: RELEASE_API_URL,
+        headers: { Accept: "application/vnd.github+json" },
         timeout: 10000,
         onload: (r) => {
+          if (r.status < 200 || r.status >= 300) return resolve(null);
           GM_setValue("osu_last_version_check", Date.now());
-          const match = (r.responseText || "").slice(0, 2048).match(/@version\s+(\d+\.\d+\.\d+)/);
-          const latest = match && isNewerVersion(currentVersion, match[1].trim()) ? match[1].trim() : null;
+          let release;
+          try { release = JSON.parse(r.responseText || "{}"); } catch (_) { return resolve(null); }
+          const match = String(release.tag_name || "").match(/^v?(\d+\.\d+\.\d+)$/);
+          const latest = !release.draft && !release.prerelease && match && isNewerVersion(currentVersion, match[1]) ? match[1] : null;
           GM_setValue("osu_latest_version", latest);
           resolve(latest);
         },
