@@ -35,6 +35,7 @@ const checks = [
   ["update actions install the latest published release asset", /releases\/latest\/download\/osu-local-favorites\.user\.js/],
   ["userscript manager update and download URLs use the release asset", (file) => /@updateURL\s+https:\/\/github\.com\/starhollow2008\/osu-local-favorites\/releases\/latest\/download\/osu-local-favorites\.user\.js/.test(file) && /@downloadURL\s+https:\/\/github\.com\/starhollow2008\/osu-local-favorites\/releases\/latest\/download\/osu-local-favorites\.user\.js/.test(file)],
   ["userscript version is 6.6.0", /@version\s+6\.6\.0/],
+  ["release asset redirect host is allowed by userscript permissions", /@connect\s+release-assets\.githubusercontent\.com/],
 ];
 
 let failed = false;
@@ -47,7 +48,7 @@ for (const [label, pattern] of checks) {
       : label.includes("re-clicking") || label.includes("outside-click") ? popupMenu
         : label.includes("footer") || label.includes("Settings no longer") ? label.includes("footer") ? panel : settings
           : label.includes("release API") || label.includes("update actions") ? updater
-            : label.includes("userscript manager") || label.includes("userscript version") ? userscriptHeader : source;
+            : label.includes("userscript manager") || label.includes("userscript version") || label.includes("release asset redirect") ? userscriptHeader : source;
   const ok = typeof pattern === "function" ? pattern(file) : pattern instanceof RegExp ? pattern.test(file) : Boolean(pattern);
   console.log(`${ok ? "PASS" : "FAIL"} ${label}`);
   failed ||= !ok;

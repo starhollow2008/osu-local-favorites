@@ -20,6 +20,7 @@
 // @connect      raw.githubusercontent.com
 // @connect      api.github.com
 // @connect      github.com
+// @connect      release-assets.githubusercontent.com
 // @connect      workers.dev
 // @connect      127.0.0.1
 // @connect      gist.githubusercontent.com
