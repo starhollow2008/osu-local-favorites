@@ -95,14 +95,14 @@ function makeSegmented(options, initial, onChange) {
       type: "button",
       text: label,
       attrs: { "aria-pressed": value === current ? "true" : "false" },
-      css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
+      css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
       on: {
         click: () => {
           if (current === value) return;
           current = value;
           options.forEach((o) => {
             const active = o.value === current;
-            btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "transparent";
+            btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
             btns[o.value].style.color = active ? "#fff" : "var(--osu-fav-muted)";
             btns[o.value].setAttribute("aria-pressed", active ? "true" : "false");
           });
@@ -196,7 +196,7 @@ function makeSlider(initialPct, onChange) {
     title: "Tap to enter a percentage",
     attrs: { "aria-label": "Edit percentage" },
     text: initialPct + "%",
-    css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:transparent;font-family:inherit;cursor:text",
+    css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);font-family:inherit;cursor:text",
   });
   const wrap = el("div", { css: "display:flex;align-items:center;gap:8px;flex-shrink:0;width:150px" }, slider, valSpan);
 
@@ -1130,7 +1130,7 @@ export function createSettingsView(deps) {
     // ── Danger Zone ──
     wrap.appendChild(sectionLabel("Danger Zone"));
     let confirmingRemoveAll = false;
-    const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:none;color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
+    const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
     const removeAllBtn = el("button", {
       text: "Remove all favorites",
       css: idleRemoveCss,

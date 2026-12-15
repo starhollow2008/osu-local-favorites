@@ -3,7 +3,7 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
-// @version      6.6.0
+// @version      6.6.1
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -815,13 +815,13 @@
     `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior-x:contain;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
     "#osu-local-fav-panel .olf-hdr{padding:10px 14px 8px;background:var(--osu-fav-surface);border-bottom:2px solid var(--osu-fav-accent);flex:0 0 auto;min-height:0;max-height:110px;box-sizing:border-box;overflow:hidden;transition:height 160ms ease,padding 160ms ease}",
     "#osu-local-fav-panel .olf-hdr-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box}",
-    "#osu-local-fav-panel .olf-icon-btn{background:none;border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
+    "#osu-local-fav-panel .olf-icon-btn{background:color-mix(in srgb,var(--osu-fav-surface) 80%,#000 20%);border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
     "#osu-local-fav-panel .olf-search{width:100%;height:40px;min-height:40px;max-height:40px;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;display:block}",
     "#osu-local-fav-panel .olf-search:focus,#osu-local-fav-panel .olf-inp:focus{border-color:var(--osu-fav-accent)}",
     "#osu-local-fav-panel .olf-toolbar{display:flex;flex-direction:column;gap:5px;padding:6px 14px;background:var(--osu-fav-surface);border-bottom:1px solid var(--osu-fav-border);flex-shrink:0}",
     "#osu-local-fav-panel .olf-chip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:stretch}",
     "#osu-local-fav-panel .olf-chip{font-size:10px;font-weight:500;padding:4px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;cursor:pointer;user-select:none;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%}",
-    "#osu-local-fav-panel .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:color-mix(in srgb,var(--osu-fav-surface) 80%,#000 20%);color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
     "#osu-local-fav-panel .olf-btn:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
     "#osu-local-fav-panel .olf-btn-full{width:100%;text-align:center;padding:6px}",
     "#osu-local-fav-panel .olf-content{flex:1 1 0%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}",
@@ -4609,14 +4609,14 @@
         type: "button",
         text: label,
         attrs: { "aria-pressed": value === current ? "true" : "false" },
-        css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "transparent"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
+        css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
         on: {
           click: () => {
             if (current === value) return;
             current = value;
             options.forEach((o) => {
               const active = o.value === current;
-              btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "transparent";
+              btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
               btns[o.value].style.color = active ? "#fff" : "var(--osu-fav-muted)";
               btns[o.value].setAttribute("aria-pressed", active ? "true" : "false");
             });
@@ -4710,7 +4710,7 @@
       title: "Tap to enter a percentage",
       attrs: { "aria-label": "Edit percentage" },
       text: initialPct + "%",
-      css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:transparent;font-family:inherit;cursor:text",
+      css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);font-family:inherit;cursor:text",
     });
     const wrap = el("div", { css: "display:flex;align-items:center;gap:8px;flex-shrink:0;width:150px" }, slider, valSpan);
 
@@ -5632,7 +5632,7 @@
 
       wrap.appendChild(sectionLabel("Danger Zone"));
       let confirmingRemoveAll = false;
-      const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:none;color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
+      const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
       const removeAllBtn = el("button", {
         text: "Remove all favorites",
         css: idleRemoveCss,
