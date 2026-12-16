@@ -3,7 +3,7 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
-// @version      6.6.1
+// @version      6.6.2
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -815,13 +815,13 @@
     `#osu-local-fav-panel{position:fixed;top:0;right:0;z-index:100000;width:min(360px,100vw);height:100vh;max-height:100dvh;background:var(--osu-fav-panel-bg);color:var(--osu-fav-text);font-family:${FONT_STACK};font-size:13px;border-left:1px solid var(--osu-fav-border);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior-x:contain;box-shadow:-2px 0 16px rgba(0,0,0,.5)}`,
     "#osu-local-fav-panel .olf-hdr{padding:10px 14px 8px;background:var(--osu-fav-surface);border-bottom:2px solid var(--osu-fav-accent);flex:0 0 auto;min-height:0;max-height:110px;box-sizing:border-box;overflow:hidden;transition:height 160ms ease,padding 160ms ease}",
     "#osu-local-fav-panel .olf-hdr-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:34px;min-height:34px;box-sizing:border-box}",
-    "#osu-local-fav-panel .olf-icon-btn{background:color-mix(in srgb,var(--osu-fav-surface) 80%,#000 20%);border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
+    "#osu-local-fav-panel .olf-icon-btn{background:var(--osu-fav-button-bg);border:1px solid var(--osu-fav-border);color:var(--osu-fav-secondary);cursor:pointer;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;max-height:34px;padding:0;border-radius:3px;font-size:13px;flex:0 0 34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}",
     "#osu-local-fav-panel .olf-search{width:100%;height:40px;min-height:40px;max-height:40px;box-sizing:border-box;padding:6px 10px;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:12px;outline:none;display:block}",
     "#osu-local-fav-panel .olf-search:focus,#osu-local-fav-panel .olf-inp:focus{border-color:var(--osu-fav-accent)}",
     "#osu-local-fav-panel .olf-toolbar{display:flex;flex-direction:column;gap:5px;padding:6px 14px;background:var(--osu-fav-surface);border-bottom:1px solid var(--osu-fav-border);flex-shrink:0}",
     "#osu-local-fav-panel .olf-chip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:stretch}",
-    "#osu-local-fav-panel .olf-chip{font-size:10px;font-weight:500;padding:4px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;cursor:pointer;user-select:none;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%}",
-    "#osu-local-fav-panel .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:color-mix(in srgb,var(--osu-fav-surface) 80%,#000 20%);color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-chip{font-size:10px;font-weight:500;padding:4px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:var(--osu-fav-button-bg);cursor:pointer;user-select:none;color:var(--osu-fav-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;box-sizing:border-box;min-width:0;width:100%}",
+    "#osu-local-fav-panel .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:var(--osu-fav-button-bg);color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
     "#osu-local-fav-panel .olf-btn:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
     "#osu-local-fav-panel .olf-btn-full{width:100%;text-align:center;padding:6px}",
     "#osu-local-fav-panel .olf-content{flex:1 1 0%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}",
@@ -842,11 +842,11 @@
     "#osu-local-fav-panel .olf-creator{font-size:10px;color:var(--osu-fav-accent);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}",
     "#osu-local-fav-panel .olf-date-row{display:flex;align-items:center;gap:5px;margin-top:1px}",
     "#osu-local-fav-panel .olf-date{font-size:9px;color:var(--osu-fav-muted-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    "#osu-local-fav-panel .olf-coll-btn{font-size:8px;font-weight:600;padding:1px 5px;border-radius:2px;flex-shrink:0;cursor:pointer;background:transparent;border:1px solid var(--osu-fav-border);color:var(--osu-fav-muted)}",
+    "#osu-local-fav-panel .olf-coll-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:8px;font-weight:600;padding:2px 6px;border-radius:2px;flex-shrink:0;cursor:pointer;background:var(--osu-fav-button-bg);border:1px solid var(--osu-fav-border);color:var(--osu-fav-muted)}",
     "#osu-local-fav-panel .osu-fav-progress-wrap{height:2px;background:var(--osu-fav-border);border-radius:1px;margin-top:3px;overflow:hidden;display:none}",
     "#osu-local-fav-panel .osu-fav-progress-bar{height:100%;width:0%;background:var(--osu-fav-accent);border-radius:1px}",
     "#osu-local-fav-panel .olf-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;justify-content:center}",
-    "#osu-local-fav-panel .olf-act{font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:none;color:var(--osu-fav-secondary);cursor:pointer;text-align:center;text-decoration:none;display:block;white-space:nowrap;width:100%;box-sizing:border-box}",
+    "#osu-local-fav-panel .olf-act{font-size:10px;padding:4px 8px;border:1px solid var(--osu-fav-border);border-radius:2px;background:var(--osu-fav-button-bg);color:var(--osu-fav-secondary);cursor:pointer;text-align:center;text-decoration:none;display:block;white-space:nowrap;width:100%;box-sizing:border-box}",
     "#osu-local-fav-panel .olf-act:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
     "#osu-local-fav-panel .olf-act-del:hover{border-color:#e55;color:#e55}",
     "#osu-fav-nowplaying{display:none;position:relative;align-items:center;border-top:1px solid var(--osu-fav-border);border-bottom:1px solid var(--osu-fav-divider);background:var(--osu-fav-surface);box-shadow:0 -3px 12px rgba(0,0,0,.35);margin-top:0;overflow:hidden;box-sizing:border-box;height:74px!important;min-height:74px!important;max-height:74px!important;flex:0 0 74px!important;padding:8px 12px!important;gap:10px!important}",
@@ -867,6 +867,8 @@
     "#osu-local-fav-panel .olf-status-row{display:flex;align-items:center;gap:6px;margin-bottom:10px}",
     "#osu-local-fav-panel .olf-dot{width:6px;height:6px;border-radius:50%;background:#4caf50;flex-shrink:0}",
     `#osu-local-fav-panel .olf-popup,.olf-popup{position:fixed;z-index:100002;background:var(--osu-fav-surface);border:1px solid var(--osu-fav-border);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.5);padding:4px;font-family:${FONT_STACK}}`,
+    ".olf-popup .olf-btn{font-size:10px;padding:3px 7px;border:1px solid var(--osu-fav-border);border-radius:3px;background:var(--osu-fav-button-bg);color:var(--osu-fav-secondary);cursor:pointer;box-sizing:border-box}",
+    ".olf-popup .olf-btn:hover{border-color:var(--osu-fav-accent);color:var(--osu-fav-accent)}",
     ".olf-menu-row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 10px;font-size:11px;color:var(--osu-fav-text);background:transparent;border:none;border-radius:3px;cursor:pointer;white-space:nowrap;box-sizing:border-box;text-decoration:none}",
     ".olf-menu-row:hover{background:var(--osu-fav-surface-alt)}",
     ".olf-menu-inp{flex:1;min-width:0;background:var(--osu-fav-panel-bg);border:1px solid var(--osu-fav-border);border-radius:3px;color:var(--osu-fav-text);font-size:10px;padding:4px 6px;outline:none;box-sizing:border-box}",
@@ -1050,6 +1052,7 @@
     for (const [name, value] of Object.entries(palette.colors)) {
       root.setProperty(`--osu-fav-${name}`, value);
     }
+    root.setProperty("--osu-fav-button-bg", "color-mix(in srgb, var(--osu-fav-surface-alt) 75%, #000 25%)");
     const siteAccent = t.style === "modern" ? palette.colors.heading : t.accent;
     const accent = t.style === "modern" && t.accent === THEME_DEFAULTS.accent ? siteAccent : t.accent;
     root.setProperty("--osu-fav-accent", accent);
@@ -1062,19 +1065,16 @@
     root.setProperty("--osu-fav-active-opacity", t.activeOpacity);
   }
 
-  const HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
-  const iconSvg = (size, label, body) =>
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-label="${label}">${body}</svg>`;
-
-  function heartSVG(filled, size = 26) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${HEART_PATH}" ${filled ? 'fill="var(--osu-fav-heart-color)"' : 'fill="none" stroke="var(--osu-fav-heart-color)" stroke-width="1.6"'}/></svg>`;
+  function heartIcon(filled, size = 26) {
+    return `<i class="${filled ? "fa-solid" : "fa-regular"} fa-heart" style="font-size:${size}px;color:var(--osu-fav-heart-color)" aria-hidden="true"></i>`;
   }
-  const playSVG = (size = 11) => iconSvg(size, "play", '<path d="M8 5v14l11-7z"/>');
-  const pauseSVG = (size = 11) => iconSvg(size, "pause", '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>');
-  const prevSVG = (size = 14) => iconSvg(size, "previous", '<path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>');
-  const nextSVG = (size = 14) => iconSvg(size, "next", '<path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>');
-  const shuffleSVG = (size = 14) => iconSvg(size, "shuffle", '<path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>');
-  const loopSVG = (size = 14) => iconSvg(size, "loop", '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/>');
+  const faIcon = (name, size) => `<i class="fa-solid ${name}" style="font-size:${size}px" aria-hidden="true"></i>`;
+  const playIcon = (size = 11) => faIcon("fa-play", size);
+  const pauseIcon = (size = 11) => faIcon("fa-pause", size);
+  const prevIcon = (size = 14) => faIcon("fa-backward-step", size);
+  const nextIcon = (size = 14) => faIcon("fa-forward-step", size);
+  const shuffleIcon = (size = 14) => faIcon("fa-shuffle", size);
+  const loopIcon = (size = 14) => faIcon("fa-repeat", size);
   // ━━━━━━━━━━ src/data/mirrors.js ━━━━━━━━━━
 
   const makeMirror = (key, label, defaultOn, videoUrl, novideoUrl) => ({
@@ -1966,7 +1966,7 @@
 
   function setCardPlayVisual(btn, dim, barWrap, playing) {
     if (btn) {
-      if (btn._playing !== playing) btn.innerHTML = playing ? pauseSVG() : playSVG();
+      if (btn._playing !== playing) btn.innerHTML = playing ? pauseIcon() : playIcon();
       btn._playing = playing;
       btn.style.opacity = playing ? "var(--osu-fav-active-opacity, 0.8)" : "var(--osu-fav-idle-opacity, 0.15)";
       btn.style.borderColor = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
@@ -1988,7 +1988,7 @@
       try { audio.currentTime = 0; } catch {}
       audio.play()?.catch?.(() => {
         setMediaSessionPlaybackState("paused");
-        if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
+        if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playIcon();
       });
     } else if (musicAutoNextEnabled() && advance) {
       advance(1, {});
@@ -2030,7 +2030,7 @@
     });
 
     audio.addEventListener("play", () => {
-      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = pauseSVG();
+      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = pauseIcon();
       setMediaSessionMetadata(audio);
       refreshMediaSessionQueueActions(audio);
       setMediaSessionPlaybackState("playing");
@@ -2038,7 +2038,7 @@
       persistPlaybackState(audio, true);
     });
     audio.addEventListener("pause", () => {
-      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
+      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playIcon();
       if (!audio.ended) setMediaSessionPlaybackState("paused");
       updateMediaSessionPosition(audio);
       persistPlaybackState(audio, true);
@@ -2599,15 +2599,16 @@
       const sortBtnEls = [];
       const paintSort = () => sortBtnEls.forEach((b) => {
         const on = config.isSortActive && config.sortAsc === b._asc;
-        b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-        b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
+        b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border-strong)";
+        b.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)";
         b.style.color = on ? "var(--osu-fav-accent-contrast, #fff)" : "var(--osu-fav-surface-contrast, var(--osu-fav-text))";
       });
       config.sortOptions.forEach((opt) => {
         const sBtn = el("button", {
           type: "button",
           text: opt.label,
-          css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
+          cls: "olf-btn",
+          css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;background:var(--osu-fav-button-bg);border:1px solid var(--osu-fav-border-strong);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
           on: {
             click: () => {
               if (config.isSortActive && config.sortAsc === opt.asc) return;
@@ -2646,7 +2647,7 @@
         ? { bg: "#215a2b", border: "#3fa54a", color: "#fff" }
         : s === "exclude"
           ? { bg: "#5a2121", border: "#c0392b", color: "#fff" }
-          : { bg: "transparent", border: "var(--osu-fav-border)", color: "var(--osu-fav-text-soft)" };
+          : { bg: "var(--osu-fav-button-bg)", border: "var(--osu-fav-border-strong)", color: "var(--osu-fav-text-soft)" };
 
     function makeRow(term) {
       const sty = styleForState(state[term.key]);
@@ -2654,7 +2655,8 @@
         "button",
         {
           type: "button",
-          css: `display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box`,
+          cls: "olf-filter-option",
+          css: `display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box;transition:background .12s,border-color .12s`,
           on: {
             click: () => {
               const cur = state[term.key];
@@ -2715,7 +2717,8 @@
         el("button", {
           type: "button",
           text: config.clearLabel || "Clear this filter",
-          css: "display:block;width:100%;text-align:center;padding:5px 8px;font-size:10px;border:none;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;box-sizing:border-box",
+          cls: "olf-btn olf-btn-full",
+          css: "display:block;width:100%;box-sizing:border-box;text-align:center;padding:5px 8px;font-size:10px;border:1px solid var(--osu-fav-border-strong);border-radius:3px;background:var(--osu-fav-button-bg);color:var(--osu-fav-muted-soft)",
           on: { click: () => { Object.keys(state).forEach((k) => delete state[k]); onApply({}); cleanup(); } },
         }),
         { color: "var(--osu-fav-accent)" },
@@ -4339,14 +4342,12 @@
   function updateHeartVisual(node, isFav) {
     const heart = node.querySelector(".fa-heart");
     if (heart) {
-      heart.classList.toggle("far", !isFav);
-      heart.classList.toggle("fas", isFav);
+      heart.classList.toggle("fa-regular", !isFav);
+      heart.classList.toggle("fa-solid", isFav);
     }
-    const svg = node.querySelector("svg");
-    if (svg) {
-      svg.style.color = isFav ? "var(--osu-fav-heart-color)" : "";
-      svg.style.fill = isFav ? "currentColor" : "";
-      svg.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
+    if (heart) {
+      heart.style.color = "var(--osu-fav-heart-color)";
+      heart.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
     }
     node.setAttribute("aria-pressed", isFav ? "true" : "false");
     node.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
@@ -4363,8 +4364,8 @@
   function setGuestButtonState(btn, fav) {
     const heart = btn.querySelector(".fa-heart");
     if (heart) {
-      heart.classList.toggle("far", !fav);
-      heart.classList.toggle("fas", fav);
+      heart.classList.toggle("fa-regular", !fav);
+      heart.classList.toggle("fa-solid", fav);
       heart.style.color = "var(--osu-fav-heart-color)";
     }
     btn.setAttribute("data-orig-title", fav ? "remove from local favorites" : "save to local favorites");
@@ -4375,7 +4376,7 @@
     if (ind._lastFav === fav && ind._lastDragging === dragging) return;
     ind._lastFav = fav;
     ind._lastDragging = dragging;
-    ind.innerHTML = heartSVG(fav);
+    ind.innerHTML = heartIcon(fav);
     ind.style.border = `1px solid var(${fav ? "--osu-fav-accent" : "--osu-fav-border"})`;
     ["box-shadow", "filter", "text-shadow"].forEach((p) => ind.style.setProperty(p, "none", "important"));
     ind.style.opacity = dragging ? "0.85" : "";
@@ -4383,6 +4384,13 @@
 
   function ensureHeartIndicator() {
     if (document.getElementById("osu-local-fav-ind")) return;
+    if (!document.getElementById("osu-fav-font-awesome")) {
+      const fontAwesome = document.createElement("link");
+      fontAwesome.id = "osu-fav-font-awesome";
+      fontAwesome.rel = "stylesheet";
+      fontAwesome.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
+      document.head.appendChild(fontAwesome);
+    }
     const ind = document.createElement("div");
     ind.id = "osu-local-fav-ind";
     ind.title = "View local favorites (hold + drag to move)";
@@ -4561,7 +4569,7 @@
     }
     const [family, name] = SECTION_ICONS[text] || ["fas", "fa-circle-info"];
     return el("div", { cls: "olf-sec", css: "display:flex;align-items:center;gap:7px" },
-      el("i", { cls: `${family} ${name}`, attrs: { "aria-hidden": "true" }, css: "width:16.25px;font-size:1.25em;text-align:center;flex:0 0 16.25px" }),
+      el("i", { cls: `${family} ${name}`, attrs: { "aria-hidden": "true" }, css: `width:16.25px;font-size:${name === "fa-github" ? "1.6em" : "1.25em"};text-align:center;flex:0 0 16.25px` }),
       el("span", { text }),
     );
   };
@@ -4609,14 +4617,14 @@
         type: "button",
         text: label,
         attrs: { "aria-pressed": value === current ? "true" : "false" },
-        css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
+        css: `font-size:10px;font-weight:500;padding:3px 10px;border:none;border-radius:2px;cursor:pointer;background:${value === current ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)"};color:${value === current ? "#fff" : "var(--osu-fav-muted)"}`,
         on: {
           click: () => {
             if (current === value) return;
             current = value;
             options.forEach((o) => {
               const active = o.value === current;
-              btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
+              btns[o.value].style.background = active ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)";
               btns[o.value].style.color = active ? "#fff" : "var(--osu-fav-muted)";
               btns[o.value].setAttribute("aria-pressed", active ? "true" : "false");
             });
@@ -4710,7 +4718,7 @@
       title: "Tap to enter a percentage",
       attrs: { "aria-label": "Edit percentage" },
       text: initialPct + "%",
-      css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);font-family:inherit;cursor:text",
+      css: "font-size:10px;color:var(--osu-fav-muted-soft);width:46px;min-height:28px;text-align:right;flex-shrink:0;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:var(--osu-fav-button-bg);font-family:inherit;cursor:text",
     });
     const wrap = el("div", { css: "display:flex;align-items:center;gap:8px;flex-shrink:0;width:150px" }, slider, valSpan);
 
@@ -4914,9 +4922,7 @@
         el("button", { type: "button", cls: "olf-btn olf-btn-full", css: extraCss, text: label, on: onClick ? { click: onClick } : undefined });
 
       const makeProviderBtn = (provider, label, color, onClick) => {
-        const logo = provider === "osu"
-          ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.698 10.362c-.1855-.2184-.4189-.3905-.7002-.5162-.2813-.1257-.6104-.1885-.9874-.1885s-.7046.0628-.9829.1885-.5088.2978-.6912.5162c-.1827.2185-.3203.4773-.413.7765-.0928.2993-.1391.6194-.1391.9605 0 .3412.0463.6584.1391.9516.0927.2933.2303.5491.413.7675.1824.2185.4129.3891.6912.5116.2783.1226.6059.1841.9829.1841s.7061-.0615.9875-.1841c.2813-.1226.5146-.2931.7002-.5116.1855-.2184.3231-.4742.413-.7675.0897-.2931.1346-.6104.1346-.9516 0-.3411-.0449-.6612-.1346-.9605-.0899-.2992-.2276-.558-.4131-.7765zm-.965 2.8096c-.1467.2484-.3875.3725-.7227.3725-.3291 0-.567-.1241-.7136-.3725-.1467-.2483-.2199-.6059-.2199-1.0727s.0732-.8243.2199-1.0727c.1466-.2482.3844-.3725.7136-.3725.3352 0 .5759.1243.7227.3725.1466.2484.2199.6059.2199 1.0727.0001.4668-.0733.8245-.2199 1.0727zm11.8894-.8303-.0898-4.3896a4.5409 4.5409 0 0 1 .6912-.0539c.2334 0 .4668.0179.7002.0539l-.0898 4.3896c-.2096.0359-.41.0538-.6015.0538a3.4957 3.4957 0 0 1-.6103-.0538zm1.3196 1.4003c0 .2215-.0179.443-.0538.6643a4.2055 4.2055 0 0 1-.6553.0538 4.1414 4.1414 0 0 1-.6642-.0538 4.0882 4.0882 0 0 1-.0539-.6553c0-.2154.018-.4367.0539-.6643a4.0876 4.0876 0 0 1 .6552-.0538c.2155 0 .4368.018.6643.0538.0359.2276.0538.446.0538.6553zm-3.2226-4.0305c.2095 0 .422.018.6373.0539v4.4614c-.1916.0659-.4443.1302-.7585.193-.3141.0629-.6418.0943-.9829.0943-.3052 0-.5985-.024-.8798-.0718-.2813-.0479-.5282-.1495-.7405-.3052-.2125-.1555-.3815-.3829-.5072-.6823-.1257-.2991-.1885-.697-.1885-1.1938V9.765a3.8725 3.8725 0 0 1 .6373-.0539c.2094 0 .4219.018.6373.0539v2.4596c0 .2455.0194.4474.0584.6059.0388.1586.0988.2843.1795.377a.6606.6606 0 0 0 .3007.1974c.1197.0391.2603.0584.4219.0584.2214 0 .407-.0209.5566-.0628V9.765a3.8218 3.8218 0 0 1 .6284-.0539zm-4.3625 2.6841c.0538.1497.0808.3321.0808.5476 0 .2215-.0464.428-.1392.6194-.0928.1916-.2274.3577-.4039.4982-.1766.1407-.3905.2514-.6418.3322-.2514.0808-.5356.1212-.8528.1212a5.2984 5.2984 0 0 1-.395-.0135 3.1226 3.1226 0 0 1-.3456-.0448 4.0482 4.0482 0 0 1-.3277-.0763 3.9336 3.9336 0 0 1-.35-.1166 2.5768 2.5768 0 0 1 .0852-.4893 3.0737 3.0737 0 0 1 .1751-.4802c.1975.0779.3844.1362.561.1751.1765.039.3605.0584.5521.0584.0838 0 .175-.0075.2738-.0225a.9945.9945 0 0 0 .2737-.0808.6467.6467 0 0 0 .2109-.1526c.0569-.0628.0853-.145.0853-.2469 0-.1436-.0434-.2469-.1302-.3097-.0868-.0628-.208-.1181-.3636-.1661l-.5565-.1616c-.3352-.0956-.5969-.2379-.7855-.4263-.1885-.1886-.2827-.4713-.2827-.8484 0-.4547.163-.8108.4892-1.0682.3261-.2573.7705-.386 1.333-.386.2334 0 .4638.0211.6913.0629.2273.0419.4578.1048.6912.1885-.012.1557-.0419.3173-.0897.4847-.048.1676-.1048.3142-.1706.4398a3.58 3.58 0 0 0-.4757-.1571 2.18 2.18 0 0 0-.5477-.0673c-.2034 0-.3621.0314-.4758.0943-.1137.0629-.1705.1631-.1705.3007 0 .1317.0403.2244.1211.2783.0809.0538.1959.1048.3456.1526l.5117.1526c.1675.048.3187.1063.4533.1751.1347.0688.2498.1541.3456.2558.0958.1016.1707.2272.2246.3768zM12 0C5.3726 0 0 5.3726 0 12.0001 0 18.6273 5.3726 24 12 24c6.6275 0 12-5.3727 12-11.9999C24 5.3726 18.6275 0 12 0zm0 22.8c-5.9647 0-10.8-4.8354-10.8-10.7999C1.2 6.0353 6.0353 1.2 12 1.2s10.8 4.8353 10.8 10.8001C22.8 17.9646 17.9647 22.8 12 22.8z"/></svg>'
-          : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+        const logo = provider === "osu" ? OSU_LOGO_SVG : "<i class=\"fa-brands fa-github\" style=\"font-size:20px;line-height:1\" aria-hidden=\"true\"></i>";
         const button = el("button", {
           type: "button", cls: "olf-btn olf-btn-full",
           css: `margin-bottom:4px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;text-align:center;color:${color};border-color:${color};font-weight:600`,
@@ -4973,13 +4979,6 @@
           fileInput,
         );
       };
-
-      settingsView.addEventListener("osu-fav-settings-teardown", () => {
-        if (!_activeGithubDeviceFlow) return;
-        clearTimeout(_activeGithubDeviceFlow.timer);
-        cancelGithubDeviceFlow(_activeGithubDeviceFlow.sessionId);
-        _activeGithubDeviceFlow = null;
-      }, { once: true });
 
       const appendGistFetchBlock = (authToken, afterMerge) => {
         const fetchInput = styledInput({ type: "text", placeholder: "Gist ID or URL", css: "flex:1;min-width:0;font-size:11px" });
@@ -5632,7 +5631,7 @@
 
       wrap.appendChild(sectionLabel("Danger Zone"));
       let confirmingRemoveAll = false;
-      const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%);color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
+      const idleRemoveCss = "font-size:10px;padding:6px 10px;border:1px solid var(--osu-fav-muted-strong);border-radius:3px;background:var(--osu-fav-button-bg);color:var(--osu-fav-muted-soft);cursor:pointer;width:100%";
       const removeAllBtn = el("button", {
         text: "Remove all favorites",
         css: idleRemoveCss,
@@ -5790,8 +5789,7 @@
     });
     const settingsBtn = hover.accent(
       el("button", {
-        cls: "olf-icon-btn",
-        text: "⚙",
+        cls: "olf-icon-btn fa-solid fa-sliders",
         title: "Settings",
         attrs: { "aria-label": "Settings" },
         on: { click: () => setView(!settingsOpen) },
@@ -5869,7 +5867,7 @@
 
     function paintChip(btn, mode, text) {
       btn.textContent = text;
-      btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
+      btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)";
       btn.style.color = mode === "active" ? "#fff" : mode === "changed" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
       btn.style.borderColor = mode === "changed" || mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     }
@@ -5937,10 +5935,15 @@
       },
     });
     function updateCollectionsBtn() {
-      if (!activeCollectionId) return paintChip(collectionsBtn, "idle", "📁 All ▾");
+      if (!activeCollectionId) return paintCollectionChip("idle", "All");
       const col = getCollections()[activeCollectionId];
-      if (!col) { activeCollectionId = ""; return paintChip(collectionsBtn, "idle", "📁 All ▾"); }
-      paintChip(collectionsBtn, "active", `📁 ${col.name} ▾`);
+      if (!col) { activeCollectionId = ""; return paintCollectionChip("idle", "All"); }
+      paintCollectionChip("active", col.name);
+    }
+    function paintCollectionChip(mode, label) {
+      paintChip(collectionsBtn, mode, "");
+      const icon = el("i", { cls: "fa-solid fa-folder", attrs: { "aria-hidden": "true" } });
+      collectionsBtn.replaceChildren(document.createTextNode(`${label} `), icon, document.createTextNode(" ▾"));
     }
     updateCollectionsBtn();
     filterRow.appendChild(collectionsBtn);
@@ -5949,7 +5952,8 @@
       el("button", {
         type: "button",
         text: "Clear all filters",
-        css: "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer",
+        cls: "olf-btn olf-btn-full",
+        css: "font-size:10px;padding:3px 6px;color:var(--osu-fav-muted-soft)",
         on: {
           click: () => {
             closeFilterMenu();
@@ -5999,13 +6003,13 @@
       btn.style.color = active ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
     };
 
-    const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
+    const npShuffleBtn = npIconBtn(shuffleIcon, "Shuffle", () => {
       const on = !musicShuffleEnabled();
       GM_setValue(MUSIC_SHUFFLE_KEY, on);
       if (!on) npAudio._shufflePreviousId = null;
       setNpToggleActive(npShuffleBtn, on);
     });
-    const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
+    const npLoopBtn = npIconBtn(loopIcon, "Loop", () => {
       const on = !musicLoopEnabled();
       GM_setValue(MUSIC_LOOP_KEY, on);
       setNpToggleActive(npLoopBtn, on);
@@ -6013,9 +6017,9 @@
     setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
     setNpToggleActive(npLoopBtn, musicLoopEnabled());
 
-    const npBackBtn = npIconBtn(prevSVG, "Previous", () => queueAdvance(-1));
-    const npNextBtn = npIconBtn(nextSVG, "Next", () => queueAdvance(1));
-    const npPlayBtn = npIconBtn(playSVG, "Play/Pause", () => {
+    const npBackBtn = npIconBtn(prevIcon, "Previous", () => queueAdvance(-1));
+    const npNextBtn = npIconBtn(nextIcon, "Next", () => queueAdvance(1));
+    const npPlayBtn = npIconBtn(playIcon, "Play/Pause", () => {
       const audio = window._osuFavAudio;
       if (!audio) return;
       if (audio._npCurrentId && !audio.src) {
@@ -6207,7 +6211,7 @@
         npAudio._sessionResumeAt = saved.position;
         npTitle.textContent = npAudio._npCurrentTitle;
         npArtist.textContent = npAudio._npCurrentArtist;
-        npPlayBtn.innerHTML = playSVG();
+        npPlayBtn.innerHTML = playIcon();
         nowPlayingBar.style.display = "flex";
       }
     }
@@ -6233,7 +6237,7 @@
       npTitle.textContent = npAudio._npCurrentTitle || "";
       npArtist.textContent = npAudio._npCurrentArtist || "";
       setNpArtwork(favoriteCoverUrl(getFavorites()[npAudio._npCurrentId], npAudio._npCurrentId));
-      npPlayBtn.innerHTML = npAudio.paused ? playSVG() : pauseSVG();
+      npPlayBtn.innerHTML = npAudio.paused ? playIcon() : pauseIcon();
       npProgressBar.style.width = npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
       syncCurrentCardUI();
     }
@@ -6297,7 +6301,8 @@
     }
 
     function paintCollBtn(btn, n) {
-      btn.textContent = n ? `✓ ${n}` : "+ Playlist";
+      const icon = el("i", { cls: n ? "fa-solid fa-check" : "fa-solid fa-plus", attrs: { "aria-hidden": "true" } });
+      btn.replaceChildren(icon, document.createTextNode(n ? ` ${n}` : " Collection"));
       btn.title = n ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage` : "Add to a collection";
       btn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
       btn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
@@ -6520,7 +6525,7 @@
         const previewUrl = previewSourceUrl(id, f.preview || `https://b.ppy.sh/preview/${id}.mp3`);
         const previewBtn = el("button", {
           cls: "osu-fav-preview-btn",
-          html: playSVG(),
+          html: playIcon(),
           title: "Preview audio",
           on: {
             click: (e) => {

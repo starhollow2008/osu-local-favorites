@@ -28,15 +28,16 @@ export function showFilterMenu(anchorEl, config, currentState, onApply) {
     const sortBtnEls = [];
     const paintSort = () => sortBtnEls.forEach((b) => {
       const on = config.isSortActive && config.sortAsc === b._asc;
-      b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
-      b.style.background = on ? "var(--osu-fav-accent)" : "transparent";
+      b.style.borderColor = on ? "var(--osu-fav-accent)" : "var(--osu-fav-border-strong)";
+      b.style.background = on ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)";
       b.style.color = on ? "var(--osu-fav-accent-contrast, #fff)" : "var(--osu-fav-surface-contrast, var(--osu-fav-text))";
     });
     config.sortOptions.forEach((opt) => {
       const sBtn = el("button", {
         type: "button",
         text: opt.label,
-        css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;cursor:pointer;box-sizing:border-box;border:1px solid var(--osu-fav-border);background:var(--osu-fav-surface);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
+        cls: "olf-btn",
+        css: "flex:1;min-width:0;font-size:10px;font-weight:600;padding:4px;border-radius:3px;background:var(--osu-fav-button-bg);border:1px solid var(--osu-fav-border-strong);color:var(--osu-fav-surface-contrast, var(--osu-fav-text));appearance:none;font-family:inherit",
         on: {
           click: () => {
             if (config.isSortActive && config.sortAsc === opt.asc) return;
@@ -75,7 +76,7 @@ export function showFilterMenu(anchorEl, config, currentState, onApply) {
       ? { bg: "#215a2b", border: "#3fa54a", color: "#fff" }
       : s === "exclude"
         ? { bg: "#5a2121", border: "#c0392b", color: "#fff" }
-        : { bg: "transparent", border: "var(--osu-fav-border)", color: "var(--osu-fav-text-soft)" };
+        : { bg: "var(--osu-fav-button-bg)", border: "var(--osu-fav-border-strong)", color: "var(--osu-fav-text-soft)" };
 
   function makeRow(term) {
     const sty = styleForState(state[term.key]);
@@ -83,7 +84,8 @@ export function showFilterMenu(anchorEl, config, currentState, onApply) {
       "button",
       {
         type: "button",
-        css: `display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box`,
+        cls: "olf-filter-option",
+        css: `display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:11px;border:1px solid ${sty.border};border-radius:3px;background:${sty.bg};color:${sty.color};cursor:pointer;box-sizing:border-box;transition:background .12s,border-color .12s`,
         on: {
           click: () => {
             const cur = state[term.key];
@@ -144,7 +146,8 @@ export function showFilterMenu(anchorEl, config, currentState, onApply) {
       el("button", {
         type: "button",
         text: config.clearLabel || "Clear this filter",
-        css: "display:block;width:100%;text-align:center;padding:5px 8px;font-size:10px;border:none;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer;box-sizing:border-box",
+        cls: "olf-btn olf-btn-full",
+        css: "display:block;width:100%;box-sizing:border-box;text-align:center;padding:5px 8px;font-size:10px;border:1px solid var(--osu-fav-border-strong);border-radius:3px;background:var(--osu-fav-button-bg);color:var(--osu-fav-muted-soft)",
         on: { click: () => { Object.keys(state).forEach((k) => delete state[k]); onApply({}); cleanup(); } },
       }),
       { color: "var(--osu-fav-accent)" },

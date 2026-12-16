@@ -10,7 +10,7 @@ import {
   setMediaSessionPlaybackState,
   updateMediaSessionPosition,
 } from "./media-session.js";
-import { pauseSVG, playSVG } from "./theme.js";
+import { pauseIcon, playIcon } from "./theme.js";
 
 const PLAYBACK_SAVE_INTERVAL_MS = 5000;
 const SHORT_CLIP_MAX_SECONDS = 35;
@@ -25,7 +25,7 @@ function persistPlaybackState(audio, force = false) {
 
 export function setCardPlayVisual(btn, dim, barWrap, playing) {
   if (btn) {
-    if (btn._playing !== playing) btn.innerHTML = playing ? pauseSVG() : playSVG();
+    if (btn._playing !== playing) btn.innerHTML = playing ? pauseIcon() : playIcon();
     btn._playing = playing;
     btn.style.opacity = playing ? "var(--osu-fav-active-opacity, 0.8)" : "var(--osu-fav-idle-opacity, 0.15)";
     btn.style.borderColor = playing ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
@@ -47,7 +47,7 @@ function handleTrackEnded(audio, advance) {
     try { audio.currentTime = 0; } catch {}
     audio.play()?.catch?.(() => {
       setMediaSessionPlaybackState("paused");
-      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
+      if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playIcon();
     });
   } else if (musicAutoNextEnabled() && advance) {
     advance(1, {});
@@ -89,7 +89,7 @@ export function ensureAudio() {
   });
 
   audio.addEventListener("play", () => {
-    if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = pauseSVG();
+    if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = pauseIcon();
     setMediaSessionMetadata(audio);
     refreshMediaSessionQueueActions(audio);
     setMediaSessionPlaybackState("playing");
@@ -97,7 +97,7 @@ export function ensureAudio() {
     persistPlaybackState(audio, true);
   });
   audio.addEventListener("pause", () => {
-    if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playSVG();
+    if (audio._npPlayBtn) audio._npPlayBtn.innerHTML = playIcon();
     if (!audio.ended) setMediaSessionPlaybackState("paused");
     updateMediaSessionPosition(audio);
     persistPlaybackState(audio, true);

@@ -17,7 +17,7 @@ import { FILTER_CATEGORIES, buildFilterPlan, collectSectionsFor, countActiveFilt
 import { clearFavoritesPanelAudio, updateFloatingHeart } from "./floating-heart.js";
 import { clearMediaSession, setMediaSessionMetadata } from "./media-session.js";
 import { createSettingsView } from "./settings.js";
-import { loopSVG, nextSVG, pauseSVG, playSVG, prevSVG, shuffleSVG } from "./theme.js";
+import { loopIcon, nextIcon, pauseIcon, playIcon, prevIcon, shuffleIcon } from "./theme.js";
 import { createUpdateCard } from "./update-prompt.js";
 import { nextQueueIndex } from "../data/shuffle-navigation.js";
 
@@ -140,8 +140,7 @@ export function showFavoritesPanel() {
   });
   const settingsBtn = hover.accent(
     el("button", {
-      cls: "olf-icon-btn",
-      text: "⚙",
+      cls: "olf-icon-btn fa-solid fa-sliders",
       title: "Settings",
       attrs: { "aria-label": "Settings" },
       on: { click: () => setView(!settingsOpen) },
@@ -220,7 +219,7 @@ export function showFavoritesPanel() {
 
   function paintChip(btn, mode, text) {
     btn.textContent = text;
-    btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)";
+    btn.style.background = mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-button-bg)";
     btn.style.color = mode === "active" ? "#fff" : mode === "changed" ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
     btn.style.borderColor = mode === "changed" || mode === "active" ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
   }
@@ -288,10 +287,15 @@ export function showFavoritesPanel() {
     },
   });
   function updateCollectionsBtn() {
-    if (!activeCollectionId) return paintChip(collectionsBtn, "idle", "📁 All ▾");
+    if (!activeCollectionId) return paintCollectionChip("idle", "All");
     const col = getCollections()[activeCollectionId];
-    if (!col) { activeCollectionId = ""; return paintChip(collectionsBtn, "idle", "📁 All ▾"); }
-    paintChip(collectionsBtn, "active", `📁 ${col.name} ▾`);
+    if (!col) { activeCollectionId = ""; return paintCollectionChip("idle", "All"); }
+    paintCollectionChip("active", col.name);
+  }
+  function paintCollectionChip(mode, label) {
+    paintChip(collectionsBtn, mode, "");
+    const icon = el("i", { cls: "fa-solid fa-folder", attrs: { "aria-hidden": "true" } });
+    collectionsBtn.replaceChildren(document.createTextNode(`${label} `), icon, document.createTextNode(" ▾"));
   }
   updateCollectionsBtn();
   filterRow.appendChild(collectionsBtn);
@@ -300,7 +304,8 @@ export function showFavoritesPanel() {
     el("button", {
       type: "button",
       text: "Clear all filters",
-      css: "width:100%;box-sizing:border-box;font-size:10px;padding:3px 6px;border:1px solid var(--osu-fav-border);border-radius:3px;background:transparent;color:var(--osu-fav-muted-soft);cursor:pointer",
+      cls: "olf-btn olf-btn-full",
+      css: "font-size:10px;padding:3px 6px;color:var(--osu-fav-muted-soft)",
       on: {
         click: () => {
           closeFilterMenu();
@@ -351,13 +356,13 @@ export function showFavoritesPanel() {
     btn.style.color = active ? "var(--osu-fav-accent)" : "var(--osu-fav-secondary)";
   };
 
-  const npShuffleBtn = npIconBtn(shuffleSVG, "Shuffle", () => {
+  const npShuffleBtn = npIconBtn(shuffleIcon, "Shuffle", () => {
     const on = !musicShuffleEnabled();
     GM_setValue(MUSIC_SHUFFLE_KEY, on);
     if (!on) npAudio._shufflePreviousId = null;
     setNpToggleActive(npShuffleBtn, on);
   });
-  const npLoopBtn = npIconBtn(loopSVG, "Loop", () => {
+  const npLoopBtn = npIconBtn(loopIcon, "Loop", () => {
     const on = !musicLoopEnabled();
     GM_setValue(MUSIC_LOOP_KEY, on);
     setNpToggleActive(npLoopBtn, on);
@@ -365,9 +370,9 @@ export function showFavoritesPanel() {
   setNpToggleActive(npShuffleBtn, musicShuffleEnabled());
   setNpToggleActive(npLoopBtn, musicLoopEnabled());
 
-  const npBackBtn = npIconBtn(prevSVG, "Previous", () => queueAdvance(-1));
-  const npNextBtn = npIconBtn(nextSVG, "Next", () => queueAdvance(1));
-  const npPlayBtn = npIconBtn(playSVG, "Play/Pause", () => {
+  const npBackBtn = npIconBtn(prevIcon, "Previous", () => queueAdvance(-1));
+  const npNextBtn = npIconBtn(nextIcon, "Next", () => queueAdvance(1));
+  const npPlayBtn = npIconBtn(playIcon, "Play/Pause", () => {
     const audio = window._osuFavAudio;
     if (!audio) return;
     if (audio._npCurrentId && !audio.src) {
@@ -559,7 +564,7 @@ export function showFavoritesPanel() {
       npAudio._sessionResumeAt = saved.position;
       npTitle.textContent = npAudio._npCurrentTitle;
       npArtist.textContent = npAudio._npCurrentArtist;
-      npPlayBtn.innerHTML = playSVG();
+      npPlayBtn.innerHTML = playIcon();
       nowPlayingBar.style.display = "flex";
     }
   }
@@ -585,7 +590,7 @@ export function showFavoritesPanel() {
     npTitle.textContent = npAudio._npCurrentTitle || "";
     npArtist.textContent = npAudio._npCurrentArtist || "";
     setNpArtwork(favoriteCoverUrl(getFavorites()[npAudio._npCurrentId], npAudio._npCurrentId));
-    npPlayBtn.innerHTML = npAudio.paused ? playSVG() : pauseSVG();
+    npPlayBtn.innerHTML = npAudio.paused ? playIcon() : pauseIcon();
     npProgressBar.style.width = npAudio.duration ? (npAudio.currentTime / npAudio.duration) * 100 + "%" : "0%";
     syncCurrentCardUI();
   }
@@ -649,7 +654,8 @@ export function showFavoritesPanel() {
   }
 
   function paintCollBtn(btn, n) {
-    btn.textContent = n ? `✓ ${n}` : "+ Playlist";
+    const icon = el("i", { cls: n ? "fa-solid fa-check" : "fa-solid fa-plus", attrs: { "aria-hidden": "true" } });
+    btn.replaceChildren(icon, document.createTextNode(n ? ` ${n}` : " Collection"));
     btn.title = n ? `In ${n} collection${n > 1 ? "s" : ""} - click to manage` : "Add to a collection";
     btn.style.borderColor = n ? "var(--osu-fav-accent)" : "var(--osu-fav-border)";
     btn.style.color = n ? "var(--osu-fav-accent)" : "var(--osu-fav-muted)";
@@ -872,7 +878,7 @@ export function showFavoritesPanel() {
       const previewUrl = previewSourceUrl(id, f.preview || `https://b.ppy.sh/preview/${id}.mp3`);
       const previewBtn = el("button", {
         cls: "osu-fav-preview-btn",
-        html: playSVG(),
+        html: playIcon(),
         title: "Preview audio",
         on: {
           click: (e) => {
