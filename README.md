@@ -1,43 +1,30 @@
 # osu! Local Favorites
 
-Store osu! beatmap favorites locally in your browser. No server-side limits, no account needed - with optional GitHub Gist backup if you want your list to follow you across devices.
+Save osu! beatmap favorites locally in your browser, without an account or server-side limits. Optionally back up and sync your list with a GitHub Gist.
 
 ## What it does
 
-Replaces the default "Favorite" button on [osu.ppy.sh](https://osu.ppy.sh) with local browser storage. Your favorites stay on your machine (or your own private Gist, if you choose to back them up).
+Replaces osu!'s **Favorite** button with local storage. Your list stays in your browser unless you choose to back it up.
 
 ## How to install
 
 ### Tampermonkey Userscript
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/)
-2. **[Click here to install](https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js)** - installs the latest stable release from GitHub Releases. Tampermonkey will open the installation page automatically.
+1. Install [Tampermonkey](https://www.tampermonkey.net/).
+2. **[Install osu! Local Favorites](https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js)**.
 
-The script adds a **View Local Favorites** option in the Tampermonkey menu. Click it to open a side panel with all your favorites.
 
 ### Firefox for Android media controls
 
-For a duration, seek timeline, and playback progress in Android's system media notification or lock screen, use **Firefox for Android 156 or newer**. Older Firefox Android releases expose track artwork and play/pause controls but do not pass a web page's Media Session position state through to Android, so the system player shows `00:00 — 00:00`. Mozilla enabled the timeline support in Firefox 156 ([bug 2063332](https://bugzilla.mozilla.org/show_bug.cgi?id=2063332)).
+For playback duration, seeking, and progress in Android media notifications or the lock screen, use **Firefox for Android 156 or newer**. Earlier versions support artwork and play/pause, but not the Media Session timeline ([Mozilla bug 2063332](https://bugzilla.mozilla.org/show_bug.cgi?id=2063332)).
 
-Browser Extensions
-> **Heavily deprecated browser extension**
-this is behind by about 2.5.1v releases [158 commits behind check here](https://github.com/starhollow2008/osu-local-favorites/compare/v3.4.2...main)
-> The old browser-extension build (`manifest.json`, `content.js`, `popup.*`, `background.js`, etc.) is no longer maintained or included in this repository - only the archived v3.4.2 release below still has those files. All active development happens on the Tampermonkey userscript.
+### Legacy browser extension
 
-1. Download `osu-favorites-extension.zip` or `osu-favorites-extension.xpi` from the [last extension release](https://github.com/starhollow2008/osu-local-favorites/releases/tag/v3.4.2)
-2. Unzip
-3. Go to `chrome://extensions/`, enable Developer mode
-4. Click **Load unpacked** and select the unzipped folder
-
-For Firefox
-1. Download `osu-favorites-extension.xpi` from the [last extension release](https://github.com/starhollow2008/osu-local-favorites/releases/tag/v3.4.2) (.xpi file)
-2. To install it in Firefox go to `about:debugging` → `This Firefox` → `Load Temporary Add-on` → pick the .xpi file*(temporary - it will be removed after browser restart)*
-
-Or clone the repo and load it directly:```git clone https://github.com/starhollow2008/osu-local-favorites.git``` Then load the folder in `chrome://extensions/`.
+The browser extension is discontinued. The last build is available in the [v3.4.2 release](https://github.com/starhollow2008/osu-local-favorites/releases/tag/v3.4.2); active development is userscript-only.
 
 ## Side Panel Demo
 
-Search, sort, preview, and download every favorite without leaving the panel - including per-map access to any download mirrors you've enabled.
+Search, sort, preview, open, and download favorites from the side panel.
 
 | Side panel |
 | :---: |
@@ -47,35 +34,27 @@ Search, sort, preview, and download every favorite without leaving the panel - i
 
 ### Settings
 
-Everything below lives behind the ⚙ **Settings** button in the side panel header:
+The side panel's **Settings** include:
 
 <table>
   <tr>
     <td width="33%" valign="top"><img src="screenshots/settings_full.png" width="100%" alt="Settings panel"></td>
     <td valign="top">
       <ul>
-        <li><strong>Backup &amp; Restore</strong> - export your whole library to a JSON file, or import one back in (merges, skips duplicates)</li>
-        <li><strong>GitHub Gist Backup</strong> - connect a GitHub account with a one-click OAuth authorization popup using PKCE (<code>gist</code> permission only) and back your favorites up to a Gist:
-          <ul>
-            <li><strong>Manual or Auto</strong> - flip a switch to have every new/removed favorite pushed automatically, or trigger backups yourself with <strong>Backup now</strong></li>
-            <li><strong>Private or Public</strong> - choose the Gist's visibility (GitHub doesn't allow changing this after creation, so switching creates a fresh Gist)</li>
-            <li><strong>Restore from Gist</strong> - pull a backup down on a new device/browser; reconnecting also auto-detects an existing backup Gist so you don't end up with duplicates</li>
-            <li><strong>Fetch from Gist</strong> - pull from any gist by pasting its ID or URL, without changing what <strong>Backup now</strong> targets. Useful on a new device before your first backup, or for grabbing someone else's shared favorites list</li>
-            <li>Backup connection and last-sync details are available in Settings</li>
-          </ul>
-        </li>
-        <li><strong>osu! local profiles</strong> - check the loopback connection, merge favorites in either direction, or automatically send later add/remove actions to the active local profile</li>
-        <li><strong>Download Mirrors</strong> - osu!'s own download link requires a real logged-in session (it 404s for guests no matter what), and some maps have downloads disabled outright. Toggle third-party mirrors - Beatconnect, NeriNyan, Sayobot, Mino - and they'll show up in the panel's <strong>Download</strong> button and as extra buttons on the beatmap page itself, styled to match osu!'s own download buttons exactly. Two more controls decide ordering (nothing is ever hidden, just reordered): <strong>Preferred video option</strong> (with video vs. no video first) and <strong>Preferred source order</strong> (official vs. mirrors first - guests always see mirrors first regardless, since Official won't work without signing in). If osu!plus is already injecting its own mirror buttons on a page, ours steps aside to avoid a duplicate row</li>
-        <li><strong>Appearance</strong> - switch between <strong>Neo</strong> (the original panel palette), <strong>Modern</strong> (osu!web-inspired dark plum colors), and <strong>Classic</strong> (the old site’s light lavender palette); pick your own accent color (replaces the default pink everywhere: buttons, badges, toggles, the header bar), a separate <strong>Heart fill color</strong> for the favorite icon itself (independent of accent, so it stays visually distinct from osu!'s own heart), and four sliders for the cover-art play button and its dim overlay: idle opacity, idle dim, hover dim, and active opacity</li>
-        <li><strong>Library Maintenance</strong> - a <strong>Re-enrich all maps</strong> button that re-fetches full metadata (tags, source, genre, language, BPM, status, cover) for every favorite from osu! itself. Useful after a data-format change, or if some fields look stale or were saved in an older/differently-cased format. Runs one map at a time (rate-limited) with a live progress bar, and can be cancelled mid-run</li>
-        <li><strong>Danger Zone</strong> - remove all favorites, with a two-click confirmation</li>
+        <li><strong>Backup &amp; Restore</strong> - import or export your library as JSON.</li>
+        <li><strong>GitHub Gist</strong> - connect with OAuth, create private or public backups, sync automatically or manually, and restore from any Gist ID or URL.</li>
+        <li><strong>osu! local profiles</strong> - check the local connection, transfer favorites, and sync future changes.</li>
+        <li><strong>Download Mirrors</strong> - enable Beatconnect, NeriNyan, Sayobot, or Mino and choose download preferences.</li>
+        <li><strong>Appearance</strong> - choose a theme, accent and heart colors, and cover-art playback effects.</li>
+        <li><strong>Library Maintenance</strong> - refresh metadata for all saved maps, with progress and cancellation.</li>
+        <li><strong>Danger Zone</strong> - remove all favorites.</li>
       </ul>
     </td>
   </tr>
 </table>
 
 
-## If you go onto a beatmap that is favorited you will see the heart icon has changed its color
+## Favorite indicator
 
 | Normally | On a favorited beatmap |
 | :---: | :---: |
@@ -83,75 +62,49 @@ Everything below lives behind the ⚙ **Settings** button in the side panel head
 
 ## How it works
 
-- Intercepts favorite button clicks on beatmap pages and listing pages
-- Blocks osu!'s server-side favorite API calls (and the login redirect they'd otherwise trigger)
-- Stores favorites locally via `GM_setValue`/`GM_getValue`, with an optional encrypted-in-transit backup to a GitHub Gist
-- Uses the shared Local Favorites osu! OAuth application through a Cloudflare Worker; osu! access/refresh tokens stay server-side and the userscript stores only an opaque session handle
-- Floating heart button in the bottom-right corner of every osu! page
-- A side panel (☰ from the floating heart, or **View Local Favorites** in the Tampermonkey menu) to browse, search, sort, play previews, download, and manage everything
-- Checks the latest published GitHub Release for a newer script version and shows an in-panel prompt when one is available
-- Its accent(glow) and colour of the heart itself can be changed by accent and heart border/fill color
+- Saves favorites from beatmap pages, listing cards, and profile pages without signing in.
+- Stores data in userscript storage; optional GitHub Gist backup syncs across devices.
+- Browse, search, sort, preview, open, download, and remove maps in the side panel.
+- Adds a floating heart indicator and optional download mirrors to osu! pages.
+- Checks GitHub Releases for updates and notifies you in the panel.
+- Customize the panel theme, accent, and favorite-heart color.
+- Optionally integrates with [osu! local profiles](https://github.com/starhollow2008/osu-local-profiles).
 
 ![Update prompt](screenshots/autoupdate_prompt.png)
 
 *Example screenshot - the version number and exact wording will reflect whatever the actual latest release is, not necessarily what's shown here.*
-
-## Features
-
-- Favorite beatmaps from detail pages or listing cards, without needing to sign in
-- Search and sort favorites in the side panel (by date added, title, artist, or status)
-- Inline audio previews with a progress bar, right on each card
-- One-click **Open** and **Download** per map (official + any mirrors you've enabled), alongside **Remove**
-- Guest download links unlocked on beatmap pages and listing cards (with & without video)
-- Use the native favorite controls on profile pages to save beatmaps locally
-- Robust against fast scrolling and osu!'s own lazy-loaded content - a periodic background scan keeps heart states, download links, and injected buttons in sync even when a card renders between checks
-
-## Files
-
-| File | Purpose |
-|------|---------|
-| `osu-local-favorites.user.js` | The Tampermonkey userscript - this *is* the extension |
-| `icons/` | Icons used in the panel header and browser toolbar |
-| `screenshots/` | Images used in this README |
-| `worker/` | Cloudflare Worker + Durable Object for shared osu! OAuth; no Pages site or VPS |
-| `LICENSE` | MIT license |
 
 ## Development
 
 Node.js 18 or newer is required. The repository has no runtime npm dependencies.
 
 ```sh
-npm run build       # validate modules and regenerate dist/
-npm run check      # validate source, generated files, OAuth, schema, XHR and media caching
-npm run check:oauth # exercise the shared osu! Worker client contract
-npm run check:github-oauth # exercise GitHub PKCE, callback validation and token refresh
-npm run check:local-profiles # exercise the loopback integration contract
-npm run check:worker # exercise Worker state, callback, token encryption and proxy behavior
+npm run build                  # build the userscript
+npm run check                  # run the full validation suite
+npm run check:oauth            # test osu! OAuth
+npm run check:github-oauth     # test GitHub OAuth
+npm run check:local-profiles   # test local profiles integration
+npm run check:worker           # test Worker behavior
 ```
 
-The shared osu! and GitHub OAuth services are hosted on the same Cloudflare Worker
-with a SQLite-backed Durable Object; GitHub Pages is not required. See
-[`worker/README.md`](worker/README.md) for one-time OAuth app registration, Worker
-deployment, and secret setup. GitHub backup uses Authorization Code + PKCE, with
-the GitHub Client Secret kept exclusively in Cloudflare Worker secrets.
+The shared osu! and GitHub OAuth services run on a Cloudflare Worker with a
+SQLite-backed Durable Object. See [`worker/README.md`](worker/README.md) for setup
+and deployment. GitHub backup uses Authorization Code + PKCE; its Client Secret
+stays in Worker secrets.
 
-Edit files under `src/`; `dist/osu-local-favorites.user.js` and
-`dist/comments.md` are generated by the build. `build/modules.json` defines the
-concatenation order, so add every new source module there. Favorite fields and
-defaults live in `src/data/favorite-schema.js`; collection records and import
-limits live in `src/data/collections.js`. Update those schemas when adding
-persisted fields.
+Edit `src/`; `dist/` is generated. Add new modules to `build/modules.json`.
+Favorite and collection schemas live in `src/data/favorite-schema.js` and
+`src/data/collections.js`.
 
-See [`docs/local-profiles-integration.md`](docs/local-profiles-integration.md) for the
-loopback connection, transfer behavior and API contract.
+See [`docs/local-profiles-integration.md`](docs/local-profiles-integration.md) for
+the local profiles API and sync behavior.
 
 ## Limitations
 
-- Purely local by default - favorites don't sync between devices unless you export/import or connect GitHub Gist backup
-  - GitHub Gist backup uses the shared OAuth application's Authorization Code + PKCE flow with `gist offline_access`; the Worker exchanges codes and refreshes tokens using its private Client Secret. OAuth access/refresh tokens are stored in native userscript-manager storage; existing PAT strings remain compatible. On userscript managers with a broken `GM_setValue`/`GM_getValue` implementation the script transparently falls back to `localStorage`, which — unlike GM storage — **is** readable by page scripts (see `src/core/gm-shim.js`). osu! API access requires native userscript storage because the opaque Worker session handle is a bearer credential
-- Download mirrors (Beatconnect, NeriNyan, Sayobot, Mino) are third-party services, not affiliated with or endorsed by osu! - they're off by default except Beatconnect and NeriNyan; enable/disable them in Settings
-- Works on `osu.ppy.sh`, with optional loopback integration to [osu! local profiles](https://github.com/starhollow2008/osu-local-profiles)
-- May need updates if osu! changes their page layout
+- Favorites are local by default. Use JSON export/import or GitHub Gist backup to move them between devices.
+- Download mirrors are third-party services, not affiliated with osu!. Beatconnect and NeriNyan are enabled by default; manage mirrors in Settings.
+- Supports `osu.ppy.sh`, with optional [osu! local profiles](https://github.com/starhollow2008/osu-local-profiles) integration.
+- Site changes may require userscript updates.
 
 > [!IMPORTANT]
 > AI And Quality Disclaimers:
@@ -163,3 +116,7 @@ loopback connection, transfer behavior and API contract.
 ## License
 
 [MIT](https://github.com/starhollow2008/osu-local-favorites/blob/main/LICENSE)
+
+## Credits
+
+Icons - Font Awesome
