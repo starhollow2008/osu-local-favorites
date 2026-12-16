@@ -5,7 +5,7 @@ import { isFavButton } from "../data/favorite-detection.js";
 import { isFavorited } from "../data/storage.js";
 import { toggleFavorite } from "../data/toggle-favorite.js";
 import { showFavoritesPanel } from "./main-panel.js";
-import { heartSVG } from "./theme.js";
+import { heartIcon } from "./theme.js";
 
 // ═══ Floating heart, native heart visuals & click interception ═══
 const IND_POS_KEY = "osu_fav_ind_pos";
@@ -13,14 +13,12 @@ const IND_POS_KEY = "osu_fav_ind_pos";
 export function updateHeartVisual(node, isFav) {
   const heart = node.querySelector(".fa-heart");
   if (heart) {
-    heart.classList.toggle("far", !isFav);
-    heart.classList.toggle("fas", isFav);
+    heart.classList.toggle("fa-regular", !isFav);
+    heart.classList.toggle("fa-solid", isFav);
   }
-  const svg = node.querySelector("svg");
-  if (svg) {
-    svg.style.color = isFav ? "var(--osu-fav-heart-color)" : "";
-    svg.style.fill = isFav ? "currentColor" : "";
-    svg.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
+  if (heart) {
+    heart.style.color = "var(--osu-fav-heart-color)";
+    heart.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
   }
   node.setAttribute("aria-pressed", isFav ? "true" : "false");
   node.setAttribute("data-osu-fav-active", isFav ? "1" : "0");
@@ -37,8 +35,8 @@ export function updateHeartVisual(node, isFav) {
 export function setGuestButtonState(btn, fav) {
   const heart = btn.querySelector(".fa-heart");
   if (heart) {
-    heart.classList.toggle("far", !fav);
-    heart.classList.toggle("fas", fav);
+    heart.classList.toggle("fa-regular", !fav);
+    heart.classList.toggle("fa-solid", fav);
     heart.style.color = "var(--osu-fav-heart-color)";
   }
   btn.setAttribute("data-orig-title", fav ? "remove from local favorites" : "save to local favorites");
@@ -49,7 +47,7 @@ function indApplyVisual(ind, fav, dragging) {
   if (ind._lastFav === fav && ind._lastDragging === dragging) return;
   ind._lastFav = fav;
   ind._lastDragging = dragging;
-  ind.innerHTML = heartSVG(fav);
+  ind.innerHTML = heartIcon(fav);
   ind.style.border = `1px solid var(${fav ? "--osu-fav-accent" : "--osu-fav-border"})`;
   ["box-shadow", "filter", "text-shadow"].forEach((p) => ind.style.setProperty(p, "none", "important"));
   ind.style.opacity = dragging ? "0.85" : "";
@@ -57,6 +55,15 @@ function indApplyVisual(ind, fav, dragging) {
 
 export function ensureHeartIndicator() {
   if (document.getElementById("osu-local-fav-ind")) return;
+  // The floating indicator exists before the panel is opened, so it cannot
+  // depend on the panel stylesheet's lazy Font Awesome @import.
+  if (!document.getElementById("osu-fav-font-awesome")) {
+    const fontAwesome = document.createElement("link");
+    fontAwesome.id = "osu-fav-font-awesome";
+    fontAwesome.rel = "stylesheet";
+    fontAwesome.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
+    document.head.appendChild(fontAwesome);
+  }
   const ind = document.createElement("div");
   ind.id = "osu-local-fav-ind";
   ind.title = "View local favorites (hold + drag to move)";

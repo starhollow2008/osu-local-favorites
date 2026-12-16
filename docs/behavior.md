@@ -69,8 +69,11 @@
 - On URL changes, Turbolinks/Turbo navigation, and browser history navigation, rescan page controls, reapply theme values, and retry after delayed page content mounts.
 - Accent-filled controls must select a readable foreground color from the computed accent color.
 - Page navigation must not require a manual browser reload for favorite controls or the floating indicator to appear/update.
-- Panel header Settings/Close controls and ordinary action buttons use a surface blended with 20% black (`color-mix(in srgb, var(--osu-fav-surface) 80%, #000 20%)`), with the existing secondary foreground and border tokens.
-- Settings segmented controls use that darkened surface when inactive; selected accent states, switches, appearance previews, and destructive confirmation states retain their distinct semantic colors.
+- Panel header controls, ordinary action buttons, filter chips, collection controls, popup controls, and Settings idle controls share one centralized root theme token blended with 25% black (`--osu-fav-button-bg`, defined in `applyTheme()` from `color-mix(in srgb, var(--osu-fav-surface-alt) 75%, #000 25%)`). Using the alternate surface keeps button fills distinct from both the panel and popup surfaces; dropdown inactive controls also use the stronger border token.
+- Selected accent states, include/exclude filter states, switches, appearance previews, preview overlays, native osu! controls, and destructive confirmation states retain their distinct semantic colors and specialized behavior.
+- UI icons use the Font Awesome 6.7.2 stylesheet consistently, including the collection folder, playback controls, favorite hearts, Settings section icons, and GitHub provider button. Preserve the official osu! SVG brand mark in Settings and osu! provider UI rather than substituting a generic gamepad icon.
+- The collection selector displays its label before the folder icon. Card membership actions use a Font Awesome plus/check icon and the “Collection” label, never the legacy “+ Playlist” text; keep the icon and label aligned as one inline-flex control.
+- In dropdown filter menus, inactive sort options, off-state filter terms, and the clear-filter action use the centralized button surface; active sort, include (green), and exclude (red) states remain distinct.
 
 
 ## Local Profiles panel integration
