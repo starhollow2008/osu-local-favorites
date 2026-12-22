@@ -1,9 +1,13 @@
 <p align="center">
-  <img src="icons/icon128.png"
-    width="420">
+  <img src="icons/icon128.png" />
+  </p>
+<h1 align="center">osu! Local Favorites</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/starhollow2008/osu-local-favorites?style=for-the-badge&logo=github" />
+  <img src="https://img.shields.io/github/downloads/starhollow2008/osu-local-favorites/total?style=for-the-badge&logo=github" />
+  <img src="https://img.shields.io/github/languages/top/starhollow2008/osu-local-favorites?style=for-the-badge" />
 </p>
-<h1 align="center">osu! Local Favorites
-</h1>
 
 Save osu! beatmap favorites locally in your browser, without an account or server-side limits. Optionally back up and sync your list with a GitHub Gist.
 
