@@ -1,4 +1,9 @@
-# osu! Local Favorites
+<p align="center">
+  <img src="icons/icon128.png"
+    width="420">
+</p>
+<h1 align="center">osu! Local Favorites
+</h1>
 
 Save osu! beatmap favorites locally in your browser, without an account or server-side limits. Optionally back up and sync your list with a GitHub Gist.
 
