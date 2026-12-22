@@ -703,7 +703,7 @@ export function createSettingsView(deps) {
       type: "url",
       value: GM_getValue(LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_DEFAULT_URL),
       placeholder: LOCAL_PROFILES_DEFAULT_URL,
-      css: "width:100%;box-sizing:border-box;font-size:11px;margin:2px 0 6px",
+      css: "flex:1;min-width:0;width:100%;box-sizing:border-box;font-size:11px;margin:0",
     });
     const saveLocalProfilesUrl = () => {
       try {
@@ -722,8 +722,6 @@ export function createSettingsView(deps) {
         renderSettingsView();
       } catch (_) {}
     });
-    wrap.appendChild(localProfilesUrl);
-
     let localProfilesRunning = false;
     let localProfilesConnected = GM_getValue(LOCAL_PROFILES_CONNECTED_KEY, null);
     const disconnectLocalProfiles = () => {
@@ -751,11 +749,12 @@ export function createSettingsView(deps) {
           GM_setValue(LOCAL_PROFILES_CONNECTED_KEY, true);
           showToast("Connected to local profiles");
         } else showToast("Local Profiles is not running");
-        setLocalProfilesStatus();
-      });
+      }).finally(setLocalProfilesStatus);
     } } });
-    localProfilesStatus.appendChild(localProfilesActionBtn);
-    wrap.appendChild(localProfilesStatus);
+    const localProfilesConnectionRow = el("div", {
+      css: "display:flex;align-items:center;gap:6px;margin:2px 0 6px;min-width:0",
+    }, localProfilesUrl, localProfilesActionBtn);
+    wrap.appendChild(localProfilesConnectionRow);
 
     const setLocalProfilesStatus = () => {
       const connected = localProfilesConnected === true;
@@ -768,7 +767,15 @@ export function createSettingsView(deps) {
         : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
       localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect to local profiles";
       localProfilesActionBtn.disabled = false;
+      localProfilesConnectionRow.className = connected ? "olf-status-row" : "";
+      localProfilesConnectionRow.style.cssText = connected
+        ? ""
+        : "display:flex;align-items:center;gap:6px;margin:2px 0 6px;min-width:0";
+      localProfilesConnectionRow.replaceChildren(...(connected
+        ? [localProfilesStatusDot, localProfilesStatusText, localProfilesActionBtn]
+        : [localProfilesUrl, localProfilesActionBtn]));
     };
+    setLocalProfilesStatus();
     let checkingLocalProfiles = false;
     const checkLocalProfiles = async () => {
       if (checkingLocalProfiles || !settingsView.isConnected || settingsView.style.display === "none") return;

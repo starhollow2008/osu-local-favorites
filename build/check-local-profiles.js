@@ -84,8 +84,9 @@ async function main() {
   assert.match(settings, /Connect to local profiles/);
   assert.match(settings, /Connected to local profiles/);
   assert.match(settings, /LOCAL_PROFILES_CONNECTED_KEY/);
-  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\.", null\)/, "Local Profiles status is rendered in the shared provider status row");
-  assert.match(settings, /localProfilesStatus\.appendChild\(localProfilesActionBtn\)/, "Connect and Disconnect occupy the same inline action slot");
+  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\.", null\)/, "Local Profiles uses the shared provider status-row styling");
+  assert.match(settings, /const localProfilesConnectionRow = el\("div", \{[\s\S]*?\}, localProfilesUrl, localProfilesActionBtn\)/, "address and Connect share one row while disconnected");
+  assert.match(settings, /localProfilesConnectionRow\.replaceChildren\(\.\.\.\(connected[\s\S]*?\[localProfilesStatusDot, localProfilesStatusText, localProfilesActionBtn\][\s\S]*?: \[localProfilesUrl, localProfilesActionBtn\]/, "connecting replaces the address field with the connected status indicator");
   assert.match(settings, /localProfilesActionBtn\.textContent = connected \? "Disconnect" : "Connect to local profiles"/, "the inline action changes between Connect and Disconnect");
   assert.match(settings, /GM_setValue\(LOCAL_PROFILES_CONNECTED_KEY, false\)/, "only explicit disconnect clears the connection state");
   assert.match(settings, /server is not running/, "offline availability is shown without disconnecting the saved connection");
