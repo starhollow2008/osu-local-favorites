@@ -58,7 +58,7 @@ const checks = [
   ["release API is the source of latest-version metadata", (file) => /releases\/latest/.test(file) && /JSON\.parse\(r\.responseText/.test(file)],
   ["update actions install the latest published release asset", /releases\/latest\/download\/osu-local-favorites\.user\.js/],
   ["userscript manager update and download URLs use the release asset", (file) => /@updateURL\s+https:\/\/github\.com\/starhollow2008\/osu-local-favorites\/releases\/latest\/download\/osu-local-favorites\.user\.js/.test(file) && /@downloadURL\s+https:\/\/github\.com\/starhollow2008\/osu-local-favorites\/releases\/latest\/download\/osu-local-favorites\.user\.js/.test(file)],
-  ["userscript version is 6.6.2", /@version\s+6\.6\.2/],
+  ["userscript version is 6.6.3", /@version\s+6\.6\.3/],
   ["release asset redirect host is allowed by userscript permissions", /@connect\s+release-assets\.githubusercontent\.com/],
 ];
 

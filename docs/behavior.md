@@ -88,7 +88,7 @@
 - Batch transfer requests contain IDs only. They never request metadata fetching as part of the transfer.
 - The Local Profiles settings address defaults to `http://127.0.0.1:7272`; a `localhost` address is normalized to IPv4 loopback.
 - While Settings is open, Local Profiles availability is checked every five seconds. Going offline displays an unavailable-server status without clearing the saved connection; only the explicit Disconnect action clears it.
-- The settings connection action is labelled `Connect to local profiles`; a successful identity check displays `Connected to local profiles` with an explicit Disconnect action. Disconnect also disables automatic favorite sync.
+- While disconnected, the Local Profiles address field and `Connect` action share one row. After a successful identity check, that address field is replaced by the same dot-and-status indicator used for provider connections, with an explicit `Disconnect` action. Disconnect restores the address field and disables automatic favorite sync.
 - The native favorite controls in Favorite Beatmaps are used directly; Local Favorites does not inject a duplicate `Favorite all` button there. The Most Played bulk action remains available.
 - osu! API, GitHub/Gist, and Local Profiles connection settings refresh while Settings remains open when their relevant userscript storage values change, including changes made by an OAuth popup or another tab.
 - The Local Profiles panel is user-opened from its page button and is not automatically opened on mobile.

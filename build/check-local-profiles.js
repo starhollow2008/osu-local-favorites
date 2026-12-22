@@ -81,12 +81,13 @@ async function main() {
   const floating = fs.readFileSync(path.join(ROOT, "src/ui/floating-heart.js"), "utf8");
   assert.match(floating, /if \(!isLocalProfilesHost\) document\.addEventListener\("click"/, "Local Profiles native beatmap favorite buttons are not intercepted");
   const settings = fs.readFileSync(path.join(ROOT, "src/ui/settings.js"), "utf8");
-  assert.match(settings, /Connect to local profiles/);
+  assert.match(settings, /text: "Connect"/);
   assert.match(settings, /Connected to local profiles/);
   assert.match(settings, /LOCAL_PROFILES_CONNECTED_KEY/);
-  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\.", null\)/, "Local Profiles status is rendered in the shared provider status row");
-  assert.match(settings, /localProfilesStatus\.appendChild\(localProfilesActionBtn\)/, "Connect and Disconnect occupy the same inline action slot");
-  assert.match(settings, /localProfilesActionBtn\.textContent = connected \? "Disconnect" : "Connect to local profiles"/, "the inline action changes between Connect and Disconnect");
+  assert.match(settings, /const localProfilesStatus = makeStatusRow\("Checking Local Profiles\.\.\.", null\)/, "Local Profiles uses the shared provider status-row styling");
+  assert.match(settings, /const localProfilesConnectionRow = el\("div", \{[\s\S]*?\}, localProfilesUrl, localProfilesActionBtn\)/, "address and Connect share one row while disconnected");
+  assert.match(settings, /localProfilesConnectionRow\.replaceChildren\(\.\.\.\(connected[\s\S]*?\[localProfilesStatusDot, localProfilesStatusText, localProfilesActionBtn\][\s\S]*?: \[localProfilesUrl, localProfilesActionBtn\]/, "connecting replaces the address field with the connected status indicator");
+  assert.match(settings, /localProfilesActionBtn\.textContent = connected \? "Disconnect" : "Connect"/, "the inline action changes between Connect and Disconnect");
   assert.match(settings, /GM_setValue\(LOCAL_PROFILES_CONNECTED_KEY, false\)/, "only explicit disconnect clears the connection state");
   assert.match(settings, /server is not running/, "offline availability is shown without disconnecting the saved connection");
   assert.match(settings, /LOCAL_PROFILES_URL_KEY, LOCAL_PROFILES_AUTO_SYNC_KEY, LOCAL_PROFILES_CONNECTED_KEY/, "Local Profiles connection changes hot reload Settings");
