@@ -735,7 +735,7 @@ export function createSettingsView(deps) {
     const localProfilesStatus = makeStatusRow("Checking Local Profiles...", null);
     const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
     const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
-    const localProfilesActionBtn = el("button", { type: "button", cls: "olf-btn", text: "Connect to local profiles", on: { click: () => {
+    const localProfilesActionBtn = el("button", { type: "button", cls: "olf-btn", text: "Connect", on: { click: () => {
       if (localProfilesConnected === true) {
         disconnectLocalProfiles();
         return;
@@ -765,7 +765,7 @@ export function createSettingsView(deps) {
       localProfilesStatusDot.style.background = connected && localProfilesRunning
         ? "#4caf50"
         : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
-      localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect to local profiles";
+      localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect";
       localProfilesActionBtn.disabled = false;
       localProfilesConnectionRow.className = connected ? "olf-status-row" : "";
       localProfilesConnectionRow.style.cssText = connected

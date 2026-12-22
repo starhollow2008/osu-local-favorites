@@ -3,7 +3,7 @@
 // @namespace    https://github.com/starhollow2008/osu-local-favorites
 // @updateURL    https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
 // @downloadURL  https://github.com/starhollow2008/osu-local-favorites/releases/latest/download/osu-local-favorites.user.js
-// @version      6.6.2
+// @version      6.6.3
 // @icon         https://github.com/starhollow2008/osu-local-favorites/blob/main/icons/icon48.png?raw=true
 // @description  Store osu! beatmap favorites locally instead of on osu!'s servers. Works without sign-in.
 // @author       Starhollow2008 | FlareonGhh
@@ -5252,7 +5252,7 @@
       const localProfilesStatus = makeStatusRow("Checking Local Profiles...", null);
       const localProfilesStatusDot = localProfilesStatus.querySelector(".olf-dot");
       const localProfilesStatusText = localProfilesStatus.querySelector("span:last-of-type");
-      const localProfilesActionBtn = el("button", { type: "button", cls: "olf-btn", text: "Connect to local profiles", on: { click: () => {
+      const localProfilesActionBtn = el("button", { type: "button", cls: "olf-btn", text: "Connect", on: { click: () => {
         if (localProfilesConnected === true) {
           disconnectLocalProfiles();
           return;
@@ -5282,7 +5282,7 @@
         localProfilesStatusDot.style.background = connected && localProfilesRunning
           ? "#4caf50"
           : localProfilesRunning ? "#d6a64b" : "var(--osu-fav-muted)";
-        localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect to local profiles";
+        localProfilesActionBtn.textContent = connected ? "Disconnect" : "Connect";
         localProfilesActionBtn.disabled = false;
         localProfilesConnectionRow.className = connected ? "olf-status-row" : "";
         localProfilesConnectionRow.style.cssText = connected
