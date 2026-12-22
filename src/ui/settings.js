@@ -367,6 +367,7 @@ function makeColorInput(root, initialHex, onChange) {
 export function createSettingsView(deps) {
   const { makeBtn, formatDate, renderList, updateCollectionsBtn, setView } = deps;
   const settingsView = el("div", { id: "osu-fav-settings" });
+  let settingsLiveRefreshTimer = null;
 
   const liveConnectionKeys = new Set([
     GH_TOKEN_KEY, GH_USERNAME_KEY, GH_GIST_ID_KEY, GH_GIST_URL_KEY, GH_LAST_SYNC_KEY, GH_PRIVACY_KEY, GH_AUTO_BACKUP_KEY,
@@ -382,6 +383,10 @@ export function createSettingsView(deps) {
   window.addEventListener("osu-local-favorites:gm-change", onGMChange);
 
   function renderSettingsView() {
+    if (settingsLiveRefreshTimer) {
+      clearInterval(settingsLiveRefreshTimer);
+      settingsLiveRefreshTimer = null;
+    }
     settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
     settingsView.innerHTML = "";
     const wrap = el("div", { css: "padding:0 14px 20px" });
@@ -500,7 +505,6 @@ export function createSettingsView(deps) {
         GM_setValue(AUTO_UPDATE_CHECK_KEY, on);
         showToast(on ? "Automatic update checks enabled" : "Automatic update checks disabled");
       }),
-      "Check for new script versions on page load and when opening this panel",
     ));
     const checkUpdateBtn = makeFullBtn("Check for update", "margin-bottom:4px", () =>
       withBusyBtn(checkUpdateBtn, "Checking...", () =>
@@ -623,7 +627,6 @@ export function createSettingsView(deps) {
           showToast(on ? "Auto-backup enabled" : "Switched to manual backup");
           if (on) scheduleAutoBackup();
         }),
-        "Automatically push newly added maps to the Gist",
       ));
 
       const privacy = GM_getValue(GH_PRIVACY_KEY, "private");
@@ -821,7 +824,6 @@ export function createSettingsView(deps) {
         GM_setValue(LOCAL_PROFILES_AUTO_SYNC_KEY, on);
         showToast(on ? "New favorite changes will sync to Local Profiles" : "Automatic Local Profiles sync disabled");
       }),
-      "Adds and removes are sent to the active Local Profiles profile. Existing favorites are transferred with the buttons above.",
     ));
 
     wrap.appendChild(divider());
@@ -929,17 +931,14 @@ export function createSettingsView(deps) {
     wrap.appendChild(settingsRow(
       "Default download mirror",
       makeDropdown([{ value: "", label: "Not set - show options" }, ...getAllDownloadDestinations().map((d) => ({ value: d.key, label: d.label }))], GM_getValue(DL_DEFAULT_MIRROR_KEY, ""), (v) => GM_setValue(DL_DEFAULT_MIRROR_KEY, v)),
-      "Skips the dropdown and downloads straight from this source. Falls back to showing the dropdown if it's disabled or unavailable (e.g. Official while signed out).",
     ));
     wrap.appendChild(settingsRow(
       "Preferred video option",
       makeSegmented([{ value: "video", label: "With video" }, { value: "novideo", label: "No video" }], GM_getValue(DL_VIDEO_PREF_KEY, "video"), (v) => GM_setValue(DL_VIDEO_PREF_KEY, v)),
-      "Only reorders - every option stays available in the dropdown",
     ));
     wrap.appendChild(settingsRow(
       "Preferred source order",
       makeSegmented([{ value: "official", label: "Official first" }, { value: "mirrors", label: "Mirrors first" }], GM_getValue(DL_SOURCE_PREF_KEY, "official"), (v) => GM_setValue(DL_SOURCE_PREF_KEY, v)),
-      "Guests always see mirrors first - Official won't work without signing in",
     ));
 
     wrap.appendChild(divider());
@@ -958,10 +957,12 @@ export function createSettingsView(deps) {
     ));
     [
       ["Full-length previews", fullSongPreviewsEnabled(), PREVIEW_FULLSONG_KEY, fullSongSubtitle],
-      ["Loop track", musicLoopEnabled(), MUSIC_LOOP_KEY, "Replays the current song instead of stopping when it ends"],
-      ["Autoplay", musicAutoNextEnabled(), MUSIC_AUTONEXT_KEY, "Plays the next favorite automatically when a track ends - ignored while Loop track is on"],
-      ["Shuffle", musicShuffleEnabled(), MUSIC_SHUFFLE_KEY, "Picks the next favorite at random instead of going in list order"],
     ].forEach(([label, init, key, sub]) => wrap.appendChild(settingsRow(label, makeToggleSwitch(init, (on) => GM_setValue(key, on)), sub)));
+    [
+      ["Loop track", musicLoopEnabled(), MUSIC_LOOP_KEY],
+      ["Autoplay", musicAutoNextEnabled(), MUSIC_AUTONEXT_KEY],
+      ["Shuffle", musicShuffleEnabled(), MUSIC_SHUFFLE_KEY],
+    ].forEach(([label, init, key]) => wrap.appendChild(settingsRow(label, makeToggleSwitch(init, (on) => GM_setValue(key, on)))));
 
     wrap.appendChild(settingsRow(
       "Preview volume",
@@ -969,7 +970,6 @@ export function createSettingsView(deps) {
         GM_setValue(MUSIC_VOLUME_KEY, Math.round(frac * 100));
         if (window._osuFavAudio) window._osuFavAudio.volume = frac;
       }),
-      "Applies to both the panel's preview player and the Now Playing bar",
     ));
 
     wrap.appendChild(divider());
@@ -1008,7 +1008,6 @@ export function createSettingsView(deps) {
         cacheDurationMode(),
         (v) => { GM_setValue(CACHE_DURATION_KEY, v); renderSettingsView(); },
       ),
-      "How long a cached cover/preview stays valid before it's re-fetched",
     ));
     if (cacheDurationMode() === "custom") {
       wrap.appendChild(makeNumberRow("Custom duration (minutes)", 1, 1, cacheCustomMinutes(), 60, (n) => GM_setValue(CACHE_CUSTOM_MINUTES_KEY, n)));
@@ -1030,7 +1029,6 @@ export function createSettingsView(deps) {
         cacheSizeMode(),
         (v) => { GM_setValue(CACHE_SIZE_KEY, v); pruneMediaCache(true).then(refreshCacheStats); renderSettingsView(); },
       ),
-      "When the cache grows past this, the oldest copies are removed first",
     ));
     if (cacheSizeMode() === "custom") {
       wrap.appendChild(makeNumberRow("Custom size limit (MB)", 10, 10, cacheSizeCustomMb(), 512, (n) => {
@@ -1043,7 +1041,7 @@ export function createSettingsView(deps) {
     refreshCacheStats();
     const clearCacheBtn = makeFullBtn("Clear cache", "", () =>
       withBusyBtn(clearCacheBtn, "Clearing…", () =>
-        cacheClearAll().then(() => { cacheStatsText.textContent = "Nothing cached yet"; }),
+        cacheClearAll().then(refreshCacheStats),
       ),
     );
     wrap.appendChild(clearCacheBtn);
@@ -1059,11 +1057,11 @@ export function createSettingsView(deps) {
       (style) => { GM_setValue(THEME_STYLE_KEY, style); applyTheme(); updateFloatingHeart(); renderSettingsView(); },
     ));
     wrap.appendChild(settingsRow("Accent color", makeColorInput(settingsView, theme.accent, (hex) => { GM_setValue(THEME_ACCENT_KEY, hex); applyTheme(); })));
-    wrap.appendChild(settingsRow("Heart fill color", makeColorInput(settingsView, theme.heartColor, (hex) => { GM_setValue(THEME_HEART_KEY, hex); applyTheme(); }), "Independent of accent - keeps our heart distinct from osu!'s own"));
+    wrap.appendChild(settingsRow("Heart fill color", makeColorInput(settingsView, theme.heartColor, (hex) => { GM_setValue(THEME_HEART_KEY, hex); applyTheme(); })));
 
     [
       ["Play button idle opacity", theme.idleOpacity, THEME_IDLE_OPACITY_KEY],
-      ["Cover dim on idle", theme.idleDim, THEME_IDLE_DIM_KEY, "Baseline darkening on cover art before you hover - 0 leaves it untouched"],
+      ["Cover dim on idle", theme.idleDim, THEME_IDLE_DIM_KEY],
       ["Cover dim on hover", theme.hoverDim, THEME_HOVER_DIM_KEY],
       ["Play button active opacity", theme.activeOpacity, THEME_ACTIVE_OPACITY_KEY],
     ].forEach(([label, val, key, sub]) =>
@@ -1089,14 +1087,18 @@ export function createSettingsView(deps) {
     wrap.appendChild(hintBox({
       text: "Re-fetches full metadata - tags, source, genre, language, BPM, status, cover - for every favorited map. Useful if fields look stale or were saved in an older, differently-formatted version. Runs one map at a time to respect osu!'s rate limits.",
     }));
-    const currentFavorites = getFavorites();
-    const queueLen = getEnrichQueue().filter((id) => currentFavorites[id] && !currentFavorites[id].metadata_enriched).length;
-    if (queueLen > 0) {
-      wrap.appendChild(el("div", {
-        css: "font-size:10px;color:var(--osu-fav-accent);line-height:1.5;margin-bottom:8px",
-        text: `${queueLen} map${queueLen === 1 ? "" : "s"} missing genre/tags/language - filling in automatically in the background as you browse (no need to run the button below for these).`,
-      }));
-    }
+    const queueStatus = el("div", {
+      css: "font-size:10px;color:var(--osu-fav-accent);line-height:1.5;margin-bottom:8px",
+    });
+    const refreshLibraryStatus = () => {
+      const favorites = getFavorites();
+      const queueLen = getEnrichQueue().filter((id) => favorites[id] && !favorites[id].metadata_enriched).length;
+      queueStatus.textContent = queueLen
+        ? `${queueLen} map${queueLen === 1 ? "" : "s"} missing genre/tags/language - filling in automatically in the background as you browse.`
+        : "";
+      queueStatus.style.display = queueLen ? "" : "none";
+      if (!isReenrichRunning()) reenrichBtn.textContent = `Re-enrich all maps (${Object.keys(favorites).length})`;
+    };
     const reenrichBtn = hover.accent(
       el("button", {
         id: "osu-fav-reenrich-btn",
@@ -1105,6 +1107,7 @@ export function createSettingsView(deps) {
       }),
       () => !isReenrichRunning(),
     );
+    wrap.appendChild(queueStatus);
     wrap.append(
       reenrichBtn,
       el(
@@ -1115,6 +1118,15 @@ export function createSettingsView(deps) {
       ),
     );
     updateReenrichmentUI(false, false);
+    refreshLibraryStatus();
+
+    // Cache writes and enrichment can continue while Settings is open. Refresh
+    // these summaries periodically so another tab/background work is reflected.
+    settingsLiveRefreshTimer = setInterval(() => {
+      if (!settingsView.isConnected || settingsView.style.display === "none") return;
+      refreshCacheStats();
+      refreshLibraryStatus();
+    }, 2500);
 
     wrap.appendChild(divider());
 
@@ -1155,6 +1167,10 @@ export function createSettingsView(deps) {
     element: settingsView,
     render: renderSettingsView,
     destroy() {
+      if (settingsLiveRefreshTimer) {
+        clearInterval(settingsLiveRefreshTimer);
+        settingsLiveRefreshTimer = null;
+      }
       window.removeEventListener("osu-local-favorites:gm-change", onGMChange);
       settingsView.dispatchEvent(new Event("osu-fav-settings-teardown"));
     },

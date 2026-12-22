@@ -1,6 +1,6 @@
 # Stripped comments
 
-80 comments were removed from [`osu-local-favorites.user.js`](./osu-local-favorites.user.js) by `npm run build` - the built script ships without them.
+81 comments were removed from [`osu-local-favorites.user.js`](./osu-local-favorites.user.js) by `npm run build` - the built script ships without them.
 
 Each entry links to the **line of the built userscript** the comment was attached to: the
 line it documented, or the first code line after it when the comment sat on its own. The
@@ -48,15 +48,15 @@ Not listed here, because they stay in the built file:
 32. [`src/data/toggle-favorite.js`](#data-toggle-favorite-js) - 2 comments, [first](./osu-local-favorites.user.js#L4204)
 33. [`src/ui/copy-all-button.js`](#ui-copy-all-button-js) - 2 comments, [first](./osu-local-favorites.user.js#L4244)
 34. [`src/ui/floating-heart.js`](#ui-floating-heart-js) - 2 comments, [first](./osu-local-favorites.user.js#L4340)
-35. [`src/ui/settings.js`](#ui-settings-js) - 13 comments, [first](./osu-local-favorites.user.js#L4549)
-36. [`src/ui/main-panel.js`](#ui-main-panel-js) - 4 comments, [first](./osu-local-favorites.user.js#L5675)
-37. [`src/ui/menu-commands.js`](#ui-menu-commands-js) - 1 comments, [first](./osu-local-favorites.user.js#L6696)
-38. [`src/ui/guest-fallback.js`](#ui-guest-fallback-js) - 1 comments, [first](./osu-local-favorites.user.js#L6721)
-39. [`src/ui/guest-downloads.js`](#ui-guest-downloads-js) - 1 comments, [first](./osu-local-favorites.user.js#L6761)
-40. [`src/core/toast.js`](#core-toast-js) - 1 comments, [first](./osu-local-favorites.user.js#L6840)
-41. [`src/data/version-check.js`](#data-version-check-js) - 1 comments, [first](./osu-local-favorites.user.js#L6858)
-42. [`src/ui/update-prompt.js`](#ui-update-prompt-js) - 1 comments, [first](./osu-local-favorites.user.js#L6916)
-43. [`src/core/init.js`](#core-init-js) - 9 comments, [first](./osu-local-favorites.user.js#L6990)
+35. [`src/ui/settings.js`](#ui-settings-js) - 14 comments, [first](./osu-local-favorites.user.js#L4549)
+36. [`src/ui/main-panel.js`](#ui-main-panel-js) - 4 comments, [first](./osu-local-favorites.user.js#L5689)
+37. [`src/ui/menu-commands.js`](#ui-menu-commands-js) - 1 comments, [first](./osu-local-favorites.user.js#L6710)
+38. [`src/ui/guest-fallback.js`](#ui-guest-fallback-js) - 1 comments, [first](./osu-local-favorites.user.js#L6735)
+39. [`src/ui/guest-downloads.js`](#ui-guest-downloads-js) - 1 comments, [first](./osu-local-favorites.user.js#L6775)
+40. [`src/core/toast.js`](#core-toast-js) - 1 comments, [first](./osu-local-favorites.user.js#L6854)
+41. [`src/data/version-check.js`](#data-version-check-js) - 1 comments, [first](./osu-local-favorites.user.js#L6872)
+42. [`src/ui/update-prompt.js`](#ui-update-prompt-js) - 1 comments, [first](./osu-local-favorites.user.js#L6930)
+43. [`src/core/init.js`](#core-init-js) - 9 comments, [first](./osu-local-favorites.user.js#L7004)
 
 ---
 
@@ -531,7 +531,7 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/settings.js`
 
-13 comments · userscript [L4549](./osu-local-favorites.user.js#L4549) - [L5632](./osu-local-favorites.user.js#L5632)
+14 comments · userscript [L4549](./osu-local-favorites.user.js#L4549) - [L5642](./osu-local-favorites.user.js#L5642)
 
 **[L4549](./osu-local-favorites.user.js#L4549)** · src L26
 
@@ -545,43 +545,43 @@ Not listed here, because they stay in the built file:
 // ── Custom HSV color picker ──
 ```
 
-**[L5009](./osu-local-favorites.user.js#L5009)** · src L488
+**[L5014](./osu-local-favorites.user.js#L5014)** · src L493
 
 ```js
 // ── About / version / update check ──
 ```
 
-**[L5041](./osu-local-favorites.user.js#L5041)** · src L521
+**[L5045](./osu-local-favorites.user.js#L5045)** · src L525
 
 ```js
 // ── osu! API v2 (OAuth) ──
 ```
 
-**[L5060](./osu-local-favorites.user.js#L5060)** · src L541
+**[L5064](./osu-local-favorites.user.js#L5064)** · src L545
 
 ```js
 // ── GitHub Gist Backup ──
 ```
 
-**[L5212](./osu-local-favorites.user.js#L5212)** · src L694
+**[L5215](./osu-local-favorites.user.js#L5215)** · src L697
 
 ```js
 // ── Local Profiles integration ──
 ```
 
-**[L5346](./osu-local-favorites.user.js#L5346)** · src L829
+**[L5348](./osu-local-favorites.user.js#L5348)** · src L831
 
 ```js
 // ── Backup & Restore (Export / Import) ──
 ```
 
-**[L5438](./osu-local-favorites.user.js#L5438)** · src L922
+**[L5440](./osu-local-favorites.user.js#L5440)** · src L924
 
 ```js
 // ── Download Mirrors ──
 ```
 
-**[L5462](./osu-local-favorites.user.js#L5462)** · src L947
+**[L5461](./osu-local-favorites.user.js#L5461)** · src L946
 
 ```js
 // ── Music Playback ──
@@ -593,19 +593,26 @@ Not listed here, because they stay in the built file:
 // ── Media Cache ──
 ```
 
-**[L5566](./osu-local-favorites.user.js#L5566)** · src L1053
+**[L5564](./osu-local-favorites.user.js#L5564)** · src L1051
 
 ```js
 // ── Appearance ──
 ```
 
-**[L5599](./osu-local-favorites.user.js#L5599)** · src L1087
+**[L5597](./osu-local-favorites.user.js#L5597)** · src L1085
 
 ```js
 // ── Library Maintenance ──
 ```
 
-**[L5632](./osu-local-favorites.user.js#L5632)** · src L1121
+**[L5634](./osu-local-favorites.user.js#L5634)** · src L1123
+
+```js
+// Cache writes and enrichment can continue while Settings is open. Refresh
+// these summaries periodically so another tab/background work is reflected.
+```
+
+**[L5642](./osu-local-favorites.user.js#L5642)** · src L1133
 
 ```js
 // ── Danger Zone ──
@@ -614,27 +621,27 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/main-panel.js`
 
-4 comments · userscript [L5675](./osu-local-favorites.user.js#L5675) - [L5987](./osu-local-favorites.user.js#L5987)
+4 comments · userscript [L5689](./osu-local-favorites.user.js#L5689) - [L6001](./osu-local-favorites.user.js#L6001)
 
-**[L5675](./osu-local-favorites.user.js#L5675)** · src L24
+**[L5689](./osu-local-favorites.user.js#L5689)** · src L24
 
 ```js
 // ═══ Favorites panel ═══
 ```
 
-**[L5780](./osu-local-favorites.user.js#L5780)** · src L130
+**[L5794](./osu-local-favorites.user.js#L5794)** · src L130
 
 ```js
 // ── Header ──
 ```
 
-**[L5865](./osu-local-favorites.user.js#L5865)** · src L216
+**[L5879](./osu-local-favorites.user.js#L5879)** · src L216
 
 ```js
 // ── Toolbar ──
 ```
 
-**[L5987](./osu-local-favorites.user.js#L5987)** · src L339
+**[L6001](./osu-local-favorites.user.js#L6001)** · src L339
 
 ```js
 // ── Now Playing bar ──
@@ -643,9 +650,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/menu-commands.js`
 
-1 comments · userscript [L6696](./osu-local-favorites.user.js#L6696) - [L6696](./osu-local-favorites.user.js#L6696)
+1 comments · userscript [L6710](./osu-local-favorites.user.js#L6710) - [L6710](./osu-local-favorites.user.js#L6710)
 
-**[L6696](./osu-local-favorites.user.js#L6696)** · src L5
+**[L6710](./osu-local-favorites.user.js#L6710)** · src L5
 
 ```js
 // ═══ Menu commands ═══
@@ -654,9 +661,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/guest-fallback.js`
 
-1 comments · userscript [L6721](./osu-local-favorites.user.js#L6721) - [L6721](./osu-local-favorites.user.js#L6721)
+1 comments · userscript [L6735](./osu-local-favorites.user.js#L6735) - [L6735](./osu-local-favorites.user.js#L6735)
 
-**[L6721](./osu-local-favorites.user.js#L6721)** · src L6
+**[L6735](./osu-local-favorites.user.js#L6735)** · src L6
 
 ```js
 // ═══ Guest-mode fallback heart button ═══
@@ -665,9 +672,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/guest-downloads.js`
 
-1 comments · userscript [L6761](./osu-local-favorites.user.js#L6761) - [L6761](./osu-local-favorites.user.js#L6761)
+1 comments · userscript [L6775](./osu-local-favorites.user.js#L6775) - [L6775](./osu-local-favorites.user.js#L6775)
 
-**[L6761](./osu-local-favorites.user.js#L6761)** · src L4
+**[L6775](./osu-local-favorites.user.js#L6775)** · src L4
 
 ```js
 // ═══ Guest downloads & mirror buttons ═══
@@ -676,9 +683,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/core/toast.js`
 
-1 comments · userscript [L6840](./osu-local-favorites.user.js#L6840) - [L6840](./osu-local-favorites.user.js#L6840)
+1 comments · userscript [L6854](./osu-local-favorites.user.js#L6854) - [L6854](./osu-local-favorites.user.js#L6854)
 
-**[L6840](./osu-local-favorites.user.js#L6840)** · src L3
+**[L6854](./osu-local-favorites.user.js#L6854)** · src L3
 
 ```js
 // ═══ Toast helper ═══
@@ -687,9 +694,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/data/version-check.js`
 
-1 comments · userscript [L6858](./osu-local-favorites.user.js#L6858) - [L6858](./osu-local-favorites.user.js#L6858)
+1 comments · userscript [L6872](./osu-local-favorites.user.js#L6872) - [L6872](./osu-local-favorites.user.js#L6872)
 
-**[L6858](./osu-local-favorites.user.js#L6858)** · src L3
+**[L6872](./osu-local-favorites.user.js#L6872)** · src L3
 
 ```js
 // ═══ Version check & update helper ═══
@@ -698,9 +705,9 @@ Not listed here, because they stay in the built file:
 
 ## `src/ui/update-prompt.js`
 
-1 comments · userscript [L6916](./osu-local-favorites.user.js#L6916) - [L6916](./osu-local-favorites.user.js#L6916)
+1 comments · userscript [L6930](./osu-local-favorites.user.js#L6930) - [L6930](./osu-local-favorites.user.js#L6930)
 
-**[L6916](./osu-local-favorites.user.js#L6916)** · src L5
+**[L6930](./osu-local-favorites.user.js#L6930)** · src L5
 
 ```js
 // ═══ Update prompt & card UI ═══
@@ -709,60 +716,60 @@ Not listed here, because they stay in the built file:
 
 ## `src/core/init.js`
 
-9 comments · userscript [L6990](./osu-local-favorites.user.js#L6990) - [L7264](./osu-local-favorites.user.js#L7264)
+9 comments · userscript [L7004](./osu-local-favorites.user.js#L7004) - [L7278](./osu-local-favorites.user.js#L7278)
 
-**[L6990](./osu-local-favorites.user.js#L6990)** · src L33
+**[L7004](./osu-local-favorites.user.js#L7004)** · src L33
 
 ```js
 // ═══ Init ═══
 ```
 
-**[L7038](./osu-local-favorites.user.js#L7038)** · src L82
+**[L7052](./osu-local-favorites.user.js#L7052)** · src L82
 
 ```js
 // ═══ Cross-tab sync ═══
 ```
 
-**[L7104](./osu-local-favorites.user.js#L7104)** · src L149
+**[L7118](./osu-local-favorites.user.js#L7118)** · src L149
 
 ```js
 // Visibility: track store changes across tab switches + keep Android MediaSession alive + catch up UI.
 ```
 
-**[L7179](./osu-local-favorites.user.js#L7179)** · src L225
+**[L7193](./osu-local-favorites.user.js#L7193)** · src L225
 
 ```js
 // Observe the document root so osu!'s body replacement during SPA navigation
 // cannot leave the userscript watching a detached body forever.
 ```
 
-**[L7183](./osu-local-favorites.user.js#L7183)** · src L231
+**[L7197](./osu-local-favorites.user.js#L7197)** · src L231
 
 ```js
 // ═══ Turbolinks / SPA resiliency ═══
 ```
 
-**[L7218](./osu-local-favorites.user.js#L7218)** · src L267
+**[L7232](./osu-local-favorites.user.js#L7232)** · src L267
 
 ```js
 // osu! can change its hue/theme without a full navigation. Watch only body
 // theme attributes (not root style, which applyTheme itself updates).
 ```
 
-**[L7229](./osu-local-favorites.user.js#L7229)** · src L280
+**[L7243](./osu-local-favorites.user.js#L7243)** · src L280
 
 ```js
 // Combined SPA URL poll (800ms) + change-gated fallback DOM scan (~1.6s)
 ```
 
-**[L7255](./osu-local-favorites.user.js#L7255)** · src L307
+**[L7269](./osu-local-favorites.user.js#L7269)** · src L307
 
 ```js
 // The userscript also runs on loopback so its actual panel can be opened from Local Profiles.
 // Verify the served app before touching the page; other localhost sites are left alone.
 ```
 
-**[L7264](./osu-local-favorites.user.js#L7264)** · src L318
+**[L7278](./osu-local-favorites.user.js#L7278)** · src L318
 
 ```js
 // Modern reads the same osu-web HSL tokens as Local Profiles. A profile hue is
